@@ -805,14 +805,14 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 /* 1. Standard & Compact Narrow Phones (<= 400px width: Galaxy S/A, iPhone SE/Mini) */
 @media (max-width: 400px) {
   .hud-top-split { gap: 4px; }
-  .hud-left-stack { width: 51%; min-width: 0; gap: 4px; }
+  .hud-left-stack { width: 48.5%; min-width: 0; gap: 4px; }
   .mockup-hud-box { padding: 4px 6px; border-width: 1.5px; }
   .stage-title { font-size: 10.2px; }
   .rank-title-full { font-size: 9.8px; }
   .btn-promote { padding: 1px 5px; font-size: 8px; }
   .mockup-pin-bar { padding: 2.5px 5px; font-size: 8.5px; }
   .hud-icon-bar { gap: 3px; }
-  .mockup-sq-btn { padding: 3px 4.5px; font-size: 9.5px; border-width: 1.5px; }
+  .mockup-sq-btn { padding: 3px 3.5px; font-size: 9.5px; border-width: 1.5px; }
   .sky-currency-line { font-size: 9.2px; gap: 4px; }
   .sky-sub-line { font-size: 8.2px; gap: 4px; }
   .tube-gauge-col { width: 40px; }
@@ -828,9 +828,9 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 
 /* 2. Extra-Narrow Phones (<= 350px: Galaxy Z Fold Cover Screen, iPhone SE1 320px) */
 @media (max-width: 350px) {
-  .hud-left-stack { width: 49%; }
+  .hud-left-stack { width: 45.5%; }
   .hud-icon-bar { gap: 2px; }
-  .mockup-sq-btn { padding: 2px 3.5px; font-size: 8.6px; }
+  .mockup-sq-btn { padding: 2px 2.5px; font-size: 8.4px; }
   .stage-title, .rank-title-full { font-size: 9.2px; }
   .sky-currency-line { font-size: 8.4px; gap: 3px; }
   .tube-gauge-col { width: 33px; }

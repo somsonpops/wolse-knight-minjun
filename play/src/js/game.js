@@ -2817,6 +2817,55 @@
     return new Blob([u8], { type: mime });
   }
 
+  // ALWAYS-ON SCREEN (KEEP AWAKE) TOGGLE — Android native FLAG_KEEP_SCREEN_ON / Web Screen Wake Lock API
+  const KEEP_AWAKE_KEY = 'WOLSE_KNIGHT_MINJUN_V6_KEEP_AWAKE';
+  const btnKeepAwake = document.getElementById('btn-keep-awake');
+  let keepAwakeOn = false;
+  try { keepAwakeOn = localStorage.getItem(KEEP_AWAKE_KEY) === '1'; } catch (_) {}
+  let wakeLockSentinel = null;
+  const hasNativeKeepAwake = () => !!(window.GameNative && typeof window.GameNative.setKeepScreenOn === 'function');
+  async function applyKeepAwake() {
+    if (hasNativeKeepAwake()) {
+      try { window.GameNative.setKeepScreenOn(keepAwakeOn); } catch (_) {}
+      return true;
+    }
+    if (!('wakeLock' in navigator)) return false;
+    try {
+      if (keepAwakeOn && !document.hidden && !wakeLockSentinel) {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      } else if (!keepAwakeOn && wakeLockSentinel) {
+        const s = wakeLockSentinel; wakeLockSentinel = null;
+        await s.release();
+      }
+      return true;
+    } catch (_) { return false; }
+  }
+  function syncKeepAwakeBtn() {
+    if (!btnKeepAwake) return;
+    btnKeepAwake.textContent = keepAwakeOn ? '🔆' : '💤';
+    btnKeepAwake.classList.toggle('active-toggle', keepAwakeOn);
+    btnKeepAwake.title = keepAwakeOn ? '화면 항상 켜짐: ON (터치하여 끄기)' : '화면 항상 켜짐: OFF (터치하여 켜기)';
+  }
+  if (btnKeepAwake) {
+    btnKeepAwake.addEventListener('click', async () => {
+      keepAwakeOn = !keepAwakeOn;
+      try { localStorage.setItem(KEEP_AWAKE_KEY, keepAwakeOn ? '1' : '0'); } catch (_) {}
+      syncKeepAwakeBtn();
+      sound.playSfx('deed_stamp');
+      const ok = await applyKeepAwake();
+      if (keepAwakeOn) showToast(ok ? '🔆 화면 항상 켜짐 ON — 방치 중에도 화면이 꺼지지 않습니다!' : '⚠️ 이 브라우저는 화면 켜짐 유지를 지원하지 않습니다 (앱 버전 권장)');
+      else showToast('💤 화면 항상 켜짐 OFF — 기기 기본 화면 꺼짐 시간 적용');
+    });
+  }
+  // Wake Lock is auto-released when the tab is hidden → re-acquire on return
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && keepAwakeOn) applyKeepAwake(); });
+  syncKeepAwakeBtn();
+  if (keepAwakeOn) {
+    applyKeepAwake();
+    window.addEventListener('pointerdown', () => { if (keepAwakeOn) applyKeepAwake(); }, { once: true, passive: true });
+  }
+
   const snapshotModalEl = document.getElementById('snapshot-modal');
   const snapshotPreviewCanvas = document.getElementById('snapshot-preview-canvas');
   const btnSnapshot = document.getElementById('btn-snapshot');

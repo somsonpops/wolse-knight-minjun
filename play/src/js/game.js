@@ -15,7 +15,7 @@
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoBoss'];
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
   const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/';
-  const KAKAO_JS_KEY = ''; // 카카오 디벨로퍼스 JavaScript 키 입력 시 웹에서도 공식 피드 말풍선 전송!
+  const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const gfx = new V6.GraphicsManagerV6();
   gfx.applyDOM();

@@ -58,17 +58,23 @@
           loadImg(dotImages, `stance_${st}_f${f}`, `public/assets/sliced/dot/stance_${st}_f${f}.png`);
         }
       }
-      for (let i = 0; i < 32; i++) {
+      for (let h = 0; h < 16; h++) {
+        loadImg(artImages, `sd_hero_${h}`, `public/assets/sliced/art/sd_hero_${h}.png`);
+        loadImg(dotImages, `sd_hero_${h}`, `public/assets/sliced/dot/sd_hero_${h}.png`);
+      }
+      for (let i = 0; i < 64; i++) {
         loadImg(artImages, `weapon_${i}`, `public/assets/sliced/art/weapon_${i}.png`);
         loadImg(dotImages, `weapon_${i}`, `public/assets/sliced/dot/weapon_${i}.png`);
       }
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 26; i++) {
         loadImg(artImages, `monster_${i}`, `public/assets/sliced/art/monster_${i}.png`);
         loadImg(dotImages, `monster_${i}`, `public/assets/sliced/dot/monster_${i}.png`);
       }
       for (let i = 0; i < 10; i++) {
         loadImg(artImages, `companion_${i}`, `public/assets/sliced/art/companion_${i}.png`);
         loadImg(dotImages, `companion_${i}`, `public/assets/sliced/dot/companion_${i}.png`);
+        loadImg(artImages, `pet_${i}`, `public/assets/sliced/art/pet_${i}.png`);
+        loadImg(dotImages, `pet_${i}`, `public/assets/sliced/dot/pet_${i}.png`);
       }
       loadImg(artImages, 'golden_goblin', 'public/assets/sliced/art/golden_goblin.png');
       loadImg(dotImages, 'golden_goblin', 'public/assets/sliced/dot/golden_goblin.png');
@@ -82,7 +88,13 @@
         ['manhattan', 'bg_biome_7_manhattan.jpg'],
         ['dubai', 'bg_biome_8_dubai.jpg'],
         ['lunar', 'bg_biome_9_lunar_city.jpg'],
-        ['galaxy', 'bg_biome_10_galaxy_citadel.jpg']
+        ['galaxy', 'bg_biome_10_galaxy_citadel.jpg'],
+        ['tokyo', 'bg_biome_11_tokyo.jpg'],
+        ['paris', 'bg_biome_12_paris.jpg'],
+        ['london', 'bg_biome_13_london.jpg'],
+        ['mars', 'bg_biome_14_mars.jpg'],
+        ['saturn', 'bg_biome_15_saturn.jpg'],
+        ['blackhole', 'bg_biome_16_blackhole.jpg']
       ];
       bgFiles.forEach(([k, fn]) => loadImg(bgImages, k, `public/assets/${fn}`));
     } catch (_) {}
@@ -222,23 +234,28 @@
     return (skinId || 0) >= 4 ? 1 : 0;
   }
 
-  function getCombatHeroSprite(skinId, actionFrame, forceMode) {
-    const st = getCombatStanceIdx(skinId);
-    const af = Math.max(0, Math.min(3, actionFrame || 0));
+  function getSdHeroSprite(skinId, forceMode) {
+    const idx = Math.max(0, Math.min(15, Math.floor(skinId || 0)));
     const mode = currentMode(forceMode);
-    const k = `stance_${st}_f${af}`;
-    if (mode === 'RETRO_DOT') {
-      return dotImages[k] || getHeroSprite(skinId, af, forceMode);
-    }
-    return artImages[k] || getHeroSprite(skinId, af, forceMode);
+    const k = `sd_hero_${idx}`;
+    if (mode === 'RETRO_DOT') return dotImages[k] || getHeroSprite(idx % 8, 0, forceMode);
+    return artImages[k] || getHeroSprite(idx % 8, 0, forceMode);
+  }
+
+  function getPetSprite(petIdx, forceMode) {
+    const idx = Math.max(0, Math.min(9, Math.floor(petIdx || 0)));
+    const mode = currentMode(forceMode);
+    const k = `pet_${idx}`;
+    if (mode === 'RETRO_DOT') return dotImages[k] || getGoldenGoblinSprite(forceMode);
+    return artImages[k] || getGoldenGoblinSprite(forceMode);
+  }
+
+  function getCombatHeroSprite(skinId, actionFrame, forceMode) {
+    return getSdHeroSprite(skinId, forceMode);
   }
 
   function getCombatHeroHandOverlay(skinId, actionFrame, forceMode) {
-    const mode = currentMode(forceMode);
-    if (mode === 'RETRO_DOT') return null;
-    const st = getCombatStanceIdx(skinId);
-    const af = Math.max(0, Math.min(3, actionFrame || 0));
-    return artImages[`stance_${st}_f${af}_hand`] || null;
+    return null;
   }
 
   function getWeaponDotCanvas(id) {
@@ -257,12 +274,16 @@
   }
 
   function getWeaponSprite(weaponId, forceMode) {
+    const D = root.GAME_DATA;
     const raw = Math.max(0, Math.floor(weaponId || 0));
-    const id = raw < 32 ? raw : (24 + ((raw - 32) % 8));
+    const wData = D && D.getWeaponData ? D.getWeaponData(raw) : null;
+    const sprId = (wData && typeof wData.spriteId === 'number')
+      ? (wData.spriteId % 64)
+      : (raw < 64 ? raw : (32 + ((raw - 64) % 32)));
     const mode = currentMode(forceMode);
-    const k = `weapon_${id}`;
-    if (mode === 'RETRO_DOT') return dotImages[k] || getWeaponDotCanvas(Math.min(23, id));
-    return artImages[k] || buildHdVectorFromDot(getWeaponDotCanvas(Math.min(23, id)), `hd_${k}`);
+    const k = `weapon_${sprId}`;
+    if (mode === 'RETRO_DOT') return dotImages[k] || getWeaponDotCanvas(sprId % 24);
+    return artImages[k] || buildHdVectorFromDot(getWeaponDotCanvas(sprId % 24), `hd_${k}`);
   }
 
   function getMonsterDotCanvas(type, isBoss) {
@@ -390,6 +411,8 @@
     onAssetsUpdated,
     getHeroSprite,
     getHeroHandOverlay,
+    getSdHeroSprite,
+    getPetSprite,
     getCombatHeroSprite,
     getCombatHeroHandOverlay,
     getWeaponSprite,

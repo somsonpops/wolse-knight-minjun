@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>월세기사 김민준 V6.0 : 집행검으로 신도시 매입</title>
-  <link rel="stylesheet" href="src/css/style.css?v=85" />
+  <link rel="stylesheet" href="src/css/style.css?v=86" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="월세기사 김민준" />
@@ -102,8 +102,8 @@
 
         <div class="auto-toggle-row">
           <div>
-            <div class="pixel-font auto-row-title">⬆️ 자동 호봉 승급</div>
-            <div class="auto-row-sub">일반 호봉 자동 승급 · <span style="color:#7dd3fc;">유리천장 앞에서는 자동 정지</span></div>
+            <div class="pixel-font auto-row-title">⬆️ 자동 호봉 승급 &amp; 유리천장 돌파</div>
+            <div class="auto-row-sub">일반 호봉 승급 및 <span style="color:#7dd3fc;">유리천장 돌파 심사까지 완전 자동 진행</span></div>
           </div>
           <button class="auto-switch-btn pixel-font" id="auto-sw-promote" tabindex="-1">OFF</button>
         </div>
@@ -170,15 +170,26 @@
 
         <div class="setting-row">
           <div class="setting-head pixel-font">
-            <span>⚔️ 타격·모루 효과음 (16종 SFX)</span>
+            <span>⚔️ 전투·타격 효과음 (16종 SFX)</span>
             <div style="display:flex;align-items:center;gap:6px;">
               <span id="set-sfx-pct" style="color:#38bdf8;">78%</span>
               <button class="mini-btn active-toggle" id="set-sfx-toggle" tabindex="-1">🔊 ON</button>
             </div>
           </div>
           <input type="range" min="0" max="100" value="78" class="vol-slider" id="set-sfx-vol" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head pixel-font">
+            <span>🔔 버튼·UI 터치음</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="set-ui-pct" style="color:#34d399;">65%</span>
+              <button class="mini-btn active-toggle" id="set-ui-toggle" tabindex="-1">🔊 ON</button>
+            </div>
+          </div>
+          <input type="range" min="0" max="100" value="65" class="vol-slider" id="set-ui-vol" />
           <div style="display:flex;gap:6px;margin-top:6px;">
-            <button class="mini-btn" id="btn-test-sfx" style="flex:1;padding:5px;" tabindex="-1">🔨 모루 타격음 미리듣기</button>
+            <button class="mini-btn" id="btn-test-sfx" style="flex:1;padding:5px;" tabindex="-1">🔨 타격음 미리듣기</button>
             <button class="mini-btn btn-danger-reset" id="btn-reset" style="padding:5px 10px;" tabindex="-1">🗑️ 초기화</button>
           </div>
         </div>
@@ -248,18 +259,19 @@
         <div class="hud-top-split">
           <!-- TOP-LEFT 3 CLEAN STEEL-BEVELED MOCKUP BOXES -->
           <div class="hud-left-stack">
-            <!-- Box 1: Stage & Boss HP Bar -->
-            <div class="mockup-hud-box stage-banner" title="클릭하여 몬스터/수문장 모션 보기">
+            <!-- Box 1: Stage, Full Monster Name & Boss HP Bar (Zero truncation!) -->
+            <div class="mockup-hud-box stage-banner" title="클릭하여 몬스터 정보 &amp; 지역/천문학 상식 보기">
               <div class="stage-head-line">
                 <span class="stage-title pixel-font" id="stage-title">제1지구: 노량진 밤골목</span>
                 <span class="boss-tag pixel-font" id="boss-tag" style="display:none;">[BOSS]</span>
                 <span class="wave-tag pixel-font" id="wave-tag">1/5</span>
               </div>
+              <div class="enemy-fullname-row pixel-font" id="boss-name-mini">꼰대 직장상사 김부장</div>
               <div class="boss-hp-bar-frame" id="boss-hp-frame">
                 <div class="boss-hp-fill" id="boss-hp-fill" style="width:100%;"></div>
                 <div class="boss-hp-overlay">
-                  <span class="boss-name-mini pixel-font" id="boss-name-mini">노량진 밤골목 순찰</span>
-                  <span class="boss-hp-pct pixel-font" id="boss-hp-pct">전투력 20</span>
+                  <span class="zone-region-mini pixel-font" id="zone-region-mini">🇰🇷 대한민국</span>
+                  <span class="boss-hp-pct pixel-font" id="boss-hp-pct">전투력 24</span>
                 </div>
               </div>
               <button class="boss-retry-mini pixel-font" id="btn-boss-challenge" style="display:none;" tabindex="-1">🔥 수문장 보스 재도전</button>
@@ -318,8 +330,8 @@
          ZONE 2 (24%): EXACT SYMMETRICAL ui_target_mockup.jpg ANVIL FORGE PANEL
          ====================================================================== -->
     <section class="anvil-dock" id="anvil-dock">
-      <!-- Top Centered Floating Fever/Forge Ribbon -->
-      <div class="anvil-ribbon pixel-font" id="anvil-ribbon-txt">🔥 집행검 모루 대장간 · ANVIL FORGE 🔥</div>
+      <!-- Top Centered Floating Forge Ribbon (Shows FEVER ONLY when Fever is active!) -->
+      <div class="anvil-ribbon pixel-font" id="anvil-ribbon-txt">⚒️ 집행검 모루 대장간</div>
 
       <!-- Left Tall Vertical Flame Glass Tube (장인의 분노) -->
       <div class="tube-gauge-col" id="fury-tube-wrap" title="장인의 분노 (100% 시 확정 강화)">
@@ -348,9 +360,9 @@
             <span class="weapon-stars-tag" id="wpn-stars-tag">★</span>
           </div>
           <div class="forge-right-stats pixel-font">
-            <div class="forge-stat-atk" id="wpn-atk-txt">공격력: 20</div>
-            <div class="forge-stat-mult" id="fever-chip-txt">모루 피버: 0%</div>
-            <div class="forge-stat-bonus" id="bonus-chance-txt">대성공 +2강: 16%</div>
+            <div class="forge-stat-atk" id="wpn-atk-txt">공격력: 22~28</div>
+            <div class="forge-stat-mult" id="fever-chip-txt">치명타: 12%</div>
+            <div class="forge-stat-bonus" id="bonus-chance-txt">치명딜: 44~56</div>
           </div>
         </div>
 
@@ -401,7 +413,7 @@
         </button>
         <button class="deck-btn active pixel-font" data-tab="enchant" tabindex="-1">
           <img src="public/assets/ui/tab_icon_enchant.png" alt="" class="deck-ico" />
-          <span>집행검</span>
+          <span>검·스킨</span>
         </button>
         <button class="deck-btn pixel-font" data-tab="armor" tabindex="-1">
           <img src="public/assets/ui/tab_icon_armor.png" alt="" class="deck-ico" />
@@ -410,7 +422,7 @@
         </button>
         <button class="deck-btn pixel-font" data-tab="companions" tabindex="-1">
           <img src="public/assets/ui/tab_icon_companions.png" alt="" class="deck-ico" />
-          <span>용병</span>
+          <span>용병·펫</span>
         </button>
       </div>
 
@@ -435,11 +447,11 @@
   </div>
 
   <!-- Classical ordered scripts: works immediately on local file:/// double-click AND Capacitor WebView -->
-  <script src="src/js/data.js?v=85"></script>
-  <script src="src/js/motionEngineV6.js?v=85"></script>
-  <script src="src/js/soundEngineV6.js?v=85"></script>
-  <script src="src/js/graphicsAndModalV6.js?v=85"></script>
-  <script src="src/js/pixelEngine.js?v=85"></script>
-  <script src="src/js/game.js?v=85"></script>
+  <script src="src/js/data.js?v=86"></script>
+  <script src="src/js/motionEngineV6.js?v=86"></script>
+  <script src="src/js/soundEngineV6.js?v=86"></script>
+  <script src="src/js/graphicsAndModalV6.js?v=86"></script>
+  <script src="src/js/pixelEngine.js?v=86"></script>
+  <script src="src/js/game.js?v=86"></script>
 </body>
 </html>

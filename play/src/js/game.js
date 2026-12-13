@@ -101,6 +101,18 @@
     discoveredArmorKeys: ['helm_0', 'shoulder_0', 'chest_0', 'glove_0', 'boots_0', 'sub_0'],
     realEstates: {},
     companions: {},
+    pets: {},
+    equippedPets: [],
+    selectedHeroSkin: null,
+    selectedWeaponSkin: null,
+    subTabEnchant: 'enchant',
+    subTabComp: 'companions',
+    qKills: 0,
+    qBoss: 0,
+    qEnhance: 0,
+    qBoxes: 0,
+    qPromote: 0,
+    repeatQuestLv: {},
     relics: {},
     landmarks: {},
     enchants: [
@@ -341,6 +353,26 @@
     const lmLv  = id => (S.landmarks && S.landmarks[id]) || 0;
     const reLv  = id => S.realEstates[id] || 0;
     const compLv = id => S.companions[id] || 0;
+    const petLv = id => (S.pets && S.pets[id]) || 0;
+
+    // Aggregate all 10 SD Companion Pets stackable passive buffs!
+    let petAtkPct = 0, petCashPct = 0, petStonePct = 0, petCritChance = 0, petCritDmg = 0;
+    let petAtkSpeedPct = 0, petBossDmgPct = 0, petBoxDrop = 0;
+    (D.PETS || []).forEach(p => {
+      const lv = petLv(p.id);
+      if (lv <= 0) return;
+      const val = lv * p.perLv;
+      if (p.buffType === 'atkPct') petAtkPct += val;
+      else if (p.buffType === 'cashPct') petCashPct += val;
+      else if (p.buffType === 'stonePct') petStonePct += val;
+      else if (p.buffType === 'critChance') petCritChance += val;
+      else if (p.buffType === 'critDmg') petCritDmg += val;
+      else if (p.buffType === 'atkSpeed') petAtkSpeedPct += val;
+      else if (p.buffType === 'bossDmg') petBossDmgPct += val;
+      else if (p.buffType === 'boxDrop') petBoxDrop += val;
+      else if (p.buffType === 'allCashStone') { petCashPct += val; petStonePct += val; }
+      else if (p.buffType === 'allAtkMult') { petAtkPct += val; petCritDmg += val * 0.6; }
+    });
 
     const totalSubCount = (S.rebirthCount || 0) + (S.claimedDistrictLots || 0);
     const subAtkMult = Math.pow(1.38, Math.min(40, totalSubCount)) * Math.pow(1.12, Math.max(0, totalSubCount - 40));
@@ -389,10 +421,10 @@
       * Math.pow(2.8, S.transcendStars || 0)
       * Math.pow(1.16, S.weaponPlus)
       * qualMeta.atkMult
-      * (1 + (S.unlockedSwords.length - 1) * 0.20)
+      * (1 + (S.unlockedSwords.length - 1) * 0.22)
       * armorAtkMult
       * (1 + reLv('re_10') * 0.15 + reLv('re_14') * 0.25)
-      * (1 + compLv('al_10') * 0.14)
+      * (1 + compLv('al_10') * 0.16)
       * (1 + relLv('rel_padding') * 0.50)
       * subAtkMult
       * lmAtkMult
@@ -400,18 +432,23 @@
       * (Math.pow(1.32, Math.min(200, S.rankIdx)) * (1 + (S.rankStep - 1) * 0.05) * Math.pow(2.5, S.rankTranscend || 0))
       * rankAwakAtkMult
       * (1 + ench.atkPct / 100)
+      * (1 + petAtkPct / 100)
     ));
-    const critChance = Math.min(92, 10 + ench.critChance + compLv('al_7') * 1.2);
-    const critDmg = 180 + ench.critDmg + compLv('al_8') * 20 + S.grudgeStacks * 15;
+    const critChance = Math.min(95, Number((12 + ench.critChance + compLv('al_7') * 1.5 + petCritChance).toFixed(1)));
+    const critDmg = Math.round(200 + ench.critDmg + compLv('al_8') * 24 + petCritDmg + S.grudgeStacks * 15);
+    const atkMin = Math.max(1, Math.floor(atk * 0.90));
+    const atkMax = Math.max(2, Math.floor(atk * 1.15));
+    const critMin = Math.max(2, Math.floor(atkMin * (critDmg / 100)));
+    const critMax = Math.max(3, Math.floor(atkMax * (critDmg / 100)));
 
     const rankTransCashMult = Math.pow(2.0, S.rankTranscend || 0) * rankAwakCashMult;
-    const capitalMult = (1 + relLv('rel_passbook') * 0.45) * (1 + compLv('al_3') * 0.07) * (1 + ench.cashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * mkt.cashM;
-    const stoneMult = (1 + relLv('rel_stone') * 0.35 + reLv('re_12') * 0.12) * (1 + compLv('al_5') * 0.06) * (1 + ench.stonePct / 100) * subStoneMult * lmStoneMult * mkt.stoneM;
+    const capitalMult = (1 + relLv('rel_passbook') * 0.45) * (1 + compLv('al_3') * 0.08) * (1 + ench.cashPct / 100) * (1 + petCashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * mkt.cashM * 1.65;
+    const stoneMult = (1 + relLv('rel_stone') * 0.35 + reLv('re_12') * 0.12) * (1 + compLv('al_5') * 0.07) * (1 + ench.stonePct / 100) * (1 + petStonePct / 100) * subStoneMult * lmStoneMult * mkt.stoneM * 1.55;
     const costDiscount = Math.max(0.25, (1 - Math.min(13, relLv('rel_rate')) * 0.05) * mkt.costM);
 
-    // Baseline Rank/District passive dividend + Real Estate portfolio rent & stone mining (never stuck at 0!)
-    const baseCashPerSec = (15 + S.rankIdx * 35) * Math.pow(1.14, Math.min(220, Math.max(0, S.maxStage - 1))) * 0.25;
-    const baseStonePerSec = 0.25 + S.maxStage * 0.05 + S.rankIdx * 0.15;
+    // Baseline Rank/District passive dividend + Real Estate portfolio rent & stone mining (snappy dopamine curve!)
+    const baseCashPerSec = (24 + S.rankIdx * 48) * Math.pow(1.14, Math.min(220, Math.max(0, S.maxStage - 1))) * 0.35;
+    const baseStonePerSec = 0.45 + S.maxStage * 0.08 + S.rankIdx * 0.20;
     let cashPerSec = baseCashPerSec, stonePerSec = baseStonePerSec;
     D.REAL_ESTATES.forEach(re => {
       const lv = reLv(re.id);
@@ -436,22 +473,30 @@
       ceilingPassRate = Math.min(95, Number((cMeta.baseRate + creditBonus + S.grudgeStacks * 2.2 + relLv('rel_hammer') * 1.8 + (mkt.id === 'rally' ? 8.0 : 0)).toFixed(1)));
     }
 
-    const boxDropChance = Math.min(78, (12 + compLv('al_1') * 1.5 + relLv('rel_box') * 2.5) * mkt.boxM);
+    const boxDropChance = Math.min(85, (16 + compLv('al_1') * 1.5 + relLv('rel_box') * 2.5 + petBoxDrop) * mkt.boxM);
     const autoAnvilSpeed = (1 + reLv('re_6') * 0.06) * (S.feverTimer > 0 ? 1.8 : 1.0);
     const successRate = Math.min(100, Math.round(Math.max(18, 92 - S.weaponPlus * 6.0) + relLv('rel_anvil') * 2.2 + mkt.anvilAdd));
 
-    let rawStoneCost = (4 + S.weaponTier * 5 + S.weaponPlus * 3) * Math.pow(2.10, Math.min(35, S.weaponTier)) * Math.pow(1.65, Math.max(0, S.weaponTier - 35)) * qualMeta.costMult * lmCostDisc;
-    if (S.weaponPlus >= 12) rawStoneCost *= 2.8;
-    else if (S.weaponPlus >= 10) rawStoneCost *= 1.45;
+    let rawStoneCost = (4 + S.weaponTier * 4 + S.weaponPlus * 3) * Math.pow(1.88, Math.min(55, S.weaponTier)) * Math.pow(1.55, Math.max(0, S.weaponTier - 55)) * qualMeta.costMult * lmCostDisc;
+    if (S.weaponPlus >= 12) rawStoneCost *= 2.4;
+    else if (S.weaponPlus >= 10) rawStoneCost *= 1.38;
     if (S.feverTimer > 0) rawStoneCost *= 0.75;
 
+    const activeHeroSkin = (typeof S.selectedHeroSkin === 'number' && S.selectedHeroSkin >= 0 && S.selectedHeroSkin < 16)
+      ? S.selectedHeroSkin : rankObj.skin;
+    const activeWeaponSkin = (typeof S.selectedWeaponSkin === 'number' && S.selectedWeaponSkin >= 0)
+      ? S.selectedWeaponSkin : S.weaponTier;
+
     return {
-      atk, critChance, critDmg, laborEff: rankObj.laborEff, capitalMult, stoneMult, costDiscount,
+      atk, atkMin, atkMax, critChance, critDmg, critMin, critMax,
+      petAtkSpeedMult: 1 + Math.min(2.0, petAtkSpeedPct / 100),
+      activeHeroSkin, activeWeaponSkin,
+      laborEff: rankObj.laborEff, capitalMult, stoneMult, costDiscount,
       cashPerSec, stonePerSec, rankObj, creditScore: Math.floor(creditScore),
       atStep10, isCeilingGate, promoteCost, ceilingPassRate, ceilingName,
       boxDropChance, autoAnvilSpeed, successRate, enhanceStoneCost: Math.max(3, Math.floor(rawStoneCost)),
       minArmorTier, weakestSlot, setResonanceMult, avgArmorPlus, armorPolishMult, armorAtkMult, armorCapitalMult, mkt,
-      bossDmgPct: ench.bossDmg + compLv('al_4') * 10 + lmLv('lm_skyline') * 25, wData,
+      bossDmgPct: ench.bossDmg + compLv('al_4') * 12 + lmLv('lm_skyline') * 25 + petBossDmgPct, wData,
       totalSubCount, subAtkMult, subCashMult, lmAtkMult, lmCashMult, lmStoneMult,
       lmSkipLv: lmLv('lm_skip'), lmForgeLv: lmLv('lm_forge'),
       feverDur: 15.0 + lmLv('lm_forge') * 1.5
@@ -498,6 +543,7 @@
     S.cash -= st.promoteCost;
     if (!st.atStep10) {
       S.rankStep++;
+      S.qPromote = (S.qPromote || 0) + 1;
       sound.playSfx('deed_stamp');
       showToast(`📈 주거 호봉 상승! [${st.rankObj.title} ${S.rankStep}/10호봉]`);
       updateHUD(); return;
@@ -505,6 +551,7 @@
     if (!st.isCeilingGate) {
       S.rankStep = 1;
       S.rankIdx++;
+      S.qPromote = (S.qPromote || 0) + 1;
       const nextR = D.getSocialRank(S.rankIdx);
       sound.playSfx('anvil_great2');
       showToast(`🎉 신분 계급 승격! [계급 ${S.rankIdx + 1}: ${nextR.title}] 입성!`);
@@ -517,6 +564,7 @@
       const breakRelicBonus = 10 + Math.min(200, S.rankIdx * 2);
       S.relicPts = (S.relicPts || 0) + breakRelicBonus;
       S.rankIdx++;
+      S.qPromote = (S.qPromote || 0) + 1;
       const nextR = D.getSocialRank(S.rankIdx);
       if (nextR.awakening > 0 && nextR.rankInCycle === 1) {
         showToast(`🌟 [${nextR.awakening}차 각성] 돌입!! ${nextR.shortTitle}부터 초월 승급! (공×3 · 월세×2.5 · 🏅+${breakRelicBonus})`);
@@ -538,6 +586,7 @@
     const n = Math.min(count, Math.floor(S.boxes));
     if (n <= 0) { if (!silent) showToast('📦 택배 보급상자가 없습니다!'); return; }
     S.boxes -= n;
+    S.qBoxes = (S.qBoxes || 0) + n;
     let upgradedCount = 0, goldenTriggered = 0, bestDropMsg = '';
     const maxDropTier = Math.min(15, Math.floor(S.maxStage / 15));
 
@@ -673,16 +722,21 @@
     if (isBoss) bossTimer = 25.0;
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
 
-    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.24));
+    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.16));
     if (isBoss) {
       const bIdx = (S.stage - 1) % D.BOSSES.length;
-      enemies.push({ x: 404, y: GROUND_Y + 4, hp: hpBase * 15.0, maxHp: hpBase * 15.0, isBoss: true, type: bIdx, flash: 0, name: D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
+      const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
+      const vObj = D.MONSTER_VARIANTS[vIdx];
+      enemies.push({ x: 396, y: GROUND_Y + 4, hp: Math.max(10, Math.floor(hpBase * 8.5)), maxHp: Math.max(10, Math.floor(hpBase * 8.5)), isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
       for (let i = 0; i < 3; i++) {
-        const mIdx = (S.stage * 2 + i) % D.MONSTERS.length;
+        const mIdx = (S.stage * 3 + S.wave + i) % D.MONSTERS.length;
+        const vIdx = (S.stage + S.wave + i) % D.MONSTER_VARIANTS.length;
+        const vObj = D.MONSTER_VARIANTS[vIdx];
         const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + i) % D.ELITE_PREFIXES.length] : '';
-        const eliteMult = pref ? 1.45 : 1;
-        enemies.push({ x: 336 + i * 48, y: GROUND_Y + (i % 2) * 6, hp: Math.floor(hpBase * eliteMult), maxHp: Math.floor(hpBase * eliteMult), isBoss: false, type: mIdx, flash: 0, name: pref + D.MONSTERS[mIdx], breathPhase: i * 1.9, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 0.9 + i * 0.55, lungeOffset: 0 });
+        // Rebalanced: snappy normal mobs melt fast so stage grinding feels super gratifying!
+        const mobHp = Math.max(5, Math.floor(hpBase * (pref ? 0.56 : 0.40)));
+        enemies.push({ x: 328 + i * 44, y: GROUND_Y + (i % 2) * 5, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: i * 1.9, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 0.9 + i * 0.55, lungeOffset: 0 });
       }
     }
   }
@@ -719,7 +773,7 @@
   }
 
   function damageEnemy(enemy, rawDmg, isCrit, stats, colorOverride) {
-    let dmg = rawDmg;
+    let dmg = rawDmg * (0.90 + Math.random() * 0.25);
     if (enemy.isBoss) dmg *= (1 + stats.bossDmgPct / 100);
     if (isCrit) dmg *= (stats.critDmg / 100);
     dmg = Math.max(1, Math.floor(dmg));
@@ -740,12 +794,15 @@
       deadCorpses.push({ x: enemy.x, y: enemy.y - (enemy.isBoss ? 68 : 40), vx: (enemy.isBoss ? 140 : 195) + Math.random() * 75, vy: -(enemy.isBoss ? 170 : 210) - Math.random() * 45, rot: 0, vRot: 7.5 + Math.random() * 5.5, type: enemy.type, isBoss: enemy.isBoss, sz: enemy.isBoss ? 150 : 86, life: 0.62, maxLife: 0.62 });
       sound.playSfx('coin_drop');
 
-      const cashDrop = Math.max(1, Math.floor(32 * Math.pow(1.16, Math.min(250, S.stage - 1)) * (enemy.isBoss ? 5 : 1) * stats.laborEff));
+      S.qKills = (S.qKills || 0) + 1;
+      if (enemy.isBoss) S.qBoss = (S.qBoss || 0) + 1;
+
+      const cashDrop = Math.max(2, Math.floor(85 * Math.pow(1.16, Math.min(250, S.stage - 1)) * (enemy.isBoss ? 7 : 1) * Math.max(0.25, stats.laborEff) * Math.pow(stats.capitalMult, 0.35)));
       S.cash += cashDrop;
       addFloatText(enemy.x, enemy.y - 46, '+' + fmtKR(cashDrop), '#34d399', false);
 
-      if (enemy.isBoss || Math.random() < 0.28) {
-        const stDrop = Math.max(1, Math.floor(((enemy.isBoss ? 3 : 1) + S.stage * 0.12) * Math.pow(stats.stoneMult, 0.65)));
+      if (enemy.isBoss || Math.random() < 0.45) {
+        const stDrop = Math.max(1, Math.floor(((enemy.isBoss ? 6 : 2) + S.stage * 0.20) * Math.pow(stats.stoneMult, 0.65)));
         S.stones += stDrop;
       }
       if (enemy.isBoss && S.stage >= 10) {
@@ -774,10 +831,16 @@
       enemies = enemies.filter(e => e !== enemy);
       if (enemies.length === 0) {
         if (inBossFight) {
+          const prevZone = D.getZoneInfo(S.stage);
           S.stage++;
           if (S.stage > S.maxStage) S.maxStage = S.stage;
+          const nextZone = D.getZoneInfo(S.stage);
           S.wave = 1;
-          showToast(`🎉 신도시 제 ${S.stage - 1}지구 돌파!`);
+          if (nextZone.name !== prevZone.name) {
+            showToast(`🚀 새 구역 [${nextZone.name}] 입성! ${nextZone.fact}`);
+          } else {
+            showToast(`🎉 제 ${S.stage - 1}지구 돌파!`);
+          }
           if (S.activeTab === 'realestate') renderActiveTab();
         } else {
           S.wave++;
@@ -811,6 +874,7 @@
     const stats = getStats();
     if (S.stones < stats.enhanceStoneCost) { showToast('💎 강화석이 부족합니다!'); return; }
     S.stones -= stats.enhanceStoneCost;
+    S.qEnhance = (S.qEnhance || 0) + 1;
 
     if (S.feverTimer <= 0) {
       S.feverCharge = Math.min(100, (S.feverCharge || 0) + 9);
@@ -895,29 +959,31 @@
     const pad = pw * 0.03;
     const wBobY = pad + Math.sin(previewAngle * 2) * 3;
     const drawSz = pw - pad * 2;
+    const visWpnId = (stats && typeof stats.activeWeaponSkin === 'number') ? stats.activeWeaponSkin : S.weaponTier;
     const qMeta = getWeaponQualityMeta(S.weaponQuality);
     if (qMeta.gleam >= 2) {
       ctx.save();
       ctx.shadowColor = qMeta.glow;
       ctx.shadowBlur = qMeta.gleam >= 3 ? 16 : 10;
-      ctx.drawImage(P.getWeaponSprite(S.weaponTier), pad, wBobY, drawSz, drawSz);
+      ctx.drawImage(P.getWeaponSprite(visWpnId), pad, wBobY, drawSz, drawSz);
       ctx.restore();
     } else {
-      ctx.drawImage(P.getWeaponSprite(S.weaponTier), pad, wBobY, drawSz, drawSz);
+      ctx.drawImage(P.getWeaponSprite(visWpnId), pad, wBobY, drawSz, drawSz);
     }
     drawBladeSparkles(ctx, pad, wBobY, drawSz, S.weaponQuality, heroAnimTimer);
   }
 
   function computeHeroKinematics12Phase() {
-    const baseFootX = 186, baseFootY = GROUND_Y;
-    const heroW = 124, heroH = 124;
+    const baseFootX = 198, baseFootY = GROUND_Y;
+    // Charming SD 2.5-head Gundam-SD / Kim Bong-sik proportion!
+    const heroW = 98, heroH = 98;
     const inAttack = attackAnimElapsed < attackAnimDur;
     const pose = inAttack
       ? V6.MotionEngine.evaluate12PhasePose('attack', attackAnimElapsed / attackAnimDur)
       : V6.MotionEngine.evaluate12PhasePose('run', (heroAnimTimer * 1.45) % 1);
 
-    const footX = baseFootX + pose.offX * 1.45;
-    const footY = baseFootY + pose.offY * 1.35;
+    const footX = baseFootX + pose.offX * 1.35;
+    const footY = baseFootY + pose.offY * 1.25;
     const drawX = footX - heroW * 0.5;
     const drawY = footY - heroH;
 
@@ -933,34 +999,11 @@
 
   function resolveBiomeKey(stage, tab, isBoss) {
     if (tab === 'dungeon' || isBoss) return 'underground';
-    if (stage >= 650) {
-      const cosmicCycle = ['galaxy', 'lunar', 'dubai', 'manhattan'];
-      return cosmicCycle[Math.floor((stage - 650) / 200) % cosmicCycle.length];
-    }
-    if (stage >= 480) return 'lunar';
-    if (stage >= 360) return 'dubai';
-    if (stage >= 260) return 'manhattan';
-    if (stage >= 180) return 'banpo';
-    if (stage >= 106) return 'gangnam';
-    if (stage >= 54) return 'pangyo';
-    if (stage >= 20) return 'newtown';
-    return 'alleys';
+    return D.getZoneInfo(stage).bg || 'alleys';
   }
 
   function getDistrictBiomeLabel(stage) {
-    if (stage >= 1250) {
-      const sectors = ['🌌 안드로메다 신도시', '🪐 토성 링 펜트하우스', '✨ 초신성 1급지', '👑 멀티버스 절대등기'];
-      return sectors[Math.floor((stage - 1250) / 200) % sectors.length];
-    }
-    if (stage >= 650) return '🌌 은하수 메가 시타델';
-    if (stage >= 480) return '🌕 달 궤도 돔 신도시';
-    if (stage >= 360) return '🌴 두바이 골드시티';
-    if (stage >= 260) return '🗽 뉴욕 맨해튼';
-    if (stage >= 180) return '반포 펜트하우스';
-    if (stage >= 106) return '강남 테헤란로';
-    if (stage >= 54) return '판교 테크노밸리';
-    if (stage >= 20) return '동탄 신도시';
-    return '노량진 밤골목';
+    return D.getZoneInfo(stage).name || '노량진 밤골목';
   }
 
   function renderBattlefield(dt, stats) {
@@ -1049,46 +1092,77 @@
     // Translate into centered, bottom-anchored 460x360 logical combat arena (zero sprite distortion!)
     bCtx.translate(battleView.offX, battleView.offY);
 
-    // Cohesive, Substantial Right-Facing Companion Squad (Top 4 highest-level hired, ~92px tall, non-overlapping!)
+    // ALL HIRED FEMALE SD HEROINES (Up to all 10 simultaneously in a charming 2-row staggered SD formation!)
     const activeComps = D.COMPANIONS
       .map((c, idx) => ({ c, idx, lv: S.companions[c.id] || 0 }))
-      .filter(x => x.lv > 0)
-      .sort((a, b) => (b.idx - a.idx))
-      .slice(0, 4);
+      .filter(x => x.lv > 0);
     const squadSlots = [
-      { x: 30,  y: GROUND_Y - 14, sz: 90 },
-      { x: 78,  y: GROUND_Y - 10, sz: 90 },
-      { x: 46,  y: GROUND_Y + 4,  sz: 90 },
-      { x: 96,  y: GROUND_Y + 4,  sz: 90 }
+      { x: 24,  y: GROUND_Y - 26, sz: 54 },
+      { x: 54,  y: GROUND_Y - 24, sz: 54 },
+      { x: 84,  y: GROUND_Y - 22, sz: 54 },
+      { x: 114, y: GROUND_Y - 20, sz: 54 },
+      { x: 142, y: GROUND_Y - 18, sz: 54 },
+      { x: 30,  y: GROUND_Y + 4,  sz: 60 },
+      { x: 60,  y: GROUND_Y + 6,  sz: 60 },
+      { x: 90,  y: GROUND_Y + 6,  sz: 60 },
+      { x: 120, y: GROUND_Y + 6,  sz: 60 },
+      { x: 148, y: GROUND_Y + 4,  sz: 60 }
     ];
-    activeComps.forEach(({ c, idx }, slotIdx) => {
-      const slot = squadSlots[slotIdx];
+    activeComps.forEach(({ c, idx, lv }, slotIdx) => {
+      const slot = squadSlots[slotIdx % squadSlots.length];
       const spr = P.getCompanionSprite(idx);
-      const sprId = P.getCompanionSpriteId ? P.getCompanionSpriteId(idx) : idx;
-      const flipDir = (D.COMPANION_FLIP_X && D.COMPANION_FLIP_X[sprId]) ? -1 : 1;
       const cm = compMotion[c.id] || { recoil: 0 };
-      const attackLunge = cm.recoil > 0 ? Math.sin((cm.recoil / 0.22) * Math.PI) * 8 : 0;
-      const strideBob = Math.abs(Math.sin(heroAnimTimer * 6.5 + slotIdx * 1.4)) * -4.5;
+      const attackLunge = cm.recoil > 0 ? Math.sin((cm.recoil / 0.22) * Math.PI) * 6 : 0;
+      const strideBob = Math.abs(Math.sin(heroAnimTimer * 6.5 + slotIdx * 1.15)) * -3.5;
       const footX = slot.x + attackLunge;
       const footY = slot.y;
       const cSz = slot.sz;
+      const evoTier = lv >= 150 ? 3 : (lv >= 50 ? 2 : 1);
 
-      bCtx.fillStyle = 'rgba(0,0,0,0.48)';
-      bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, 24, 5.5, 0, 0, Math.PI * 2); bCtx.fill();
+      bCtx.fillStyle = 'rgba(0,0,0,0.42)';
+      bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, 16, 4, 0, 0, Math.PI * 2); bCtx.fill();
+
+      // Stage 2 (Lv.50+) Glamour Shimmer Ring & Stage 3 (Lv.150+) Radiant Goddess Wings + Golden Halo!
+      if (evoTier >= 2) {
+        bCtx.save();
+        bCtx.globalAlpha = evoTier === 3 ? 0.82 : 0.55;
+        bCtx.strokeStyle = evoTier === 3 ? '#fde047' : (c.color || '#f472b6');
+        bCtx.lineWidth = evoTier === 3 ? 2.2 : 1.5;
+        bCtx.beginPath();
+        bCtx.ellipse(footX, footY + 1, 18, 4.5, 0, 0, Math.PI * 2);
+        bCtx.stroke();
+        if (evoTier === 3) {
+          // Glowing Golden Angelic Wing Arcs & Halo behind heroine
+          const wingY = footY + strideBob - cSz * 0.58;
+          bCtx.fillStyle = 'rgba(254, 240, 138, 0.36)';
+          bCtx.beginPath();
+          bCtx.ellipse(footX - 15, wingY, 13, 6, -0.45, 0, Math.PI * 2);
+          bCtx.ellipse(footX + 12, wingY, 13, 6, 0.45, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.strokeStyle = '#fef08a';
+          bCtx.lineWidth = 1.6;
+          bCtx.beginPath();
+          bCtx.ellipse(footX, footY + strideBob - cSz - 2, 10, 3, 0, 0, Math.PI * 2);
+          bCtx.stroke();
+        }
+        bCtx.restore();
+      }
 
       bCtx.save();
       bCtx.globalAlpha = 1.0;
       bCtx.translate(footX, footY + strideBob);
-      bCtx.scale(flipDir, 1);
+      if (evoTier >= 2) {
+        bCtx.shadowColor = evoTier === 3 ? '#fde047' : (c.color || '#f472b6');
+        bCtx.shadowBlur = evoTier === 3 ? 10 : 5;
+      }
       bCtx.drawImage(spr, -cSz * 0.5, -cSz, cSz, cSz);
       bCtx.restore();
 
-      // Subtle glowing attack burst when companion fires toward enemies
       if (cm.recoil > 0.10) {
         bCtx.save();
         bCtx.globalAlpha = (cm.recoil / 0.22) * 0.85;
         bCtx.fillStyle = c.projColor || '#fde047';
-        bCtx.beginPath(); bCtx.arc(footX + 26, footY - cSz * 0.52, 7, 0, Math.PI * 2); bCtx.fill();
+        bCtx.beginPath(); bCtx.arc(footX + 18, footY - cSz * 0.52, 5.5, 0, Math.PI * 2); bCtx.fill();
         bCtx.restore();
       }
     });
@@ -1145,32 +1219,36 @@
     bCtx.fillStyle = 'rgba(0,0,0,0.52)';
     bCtx.beginPath(); bCtx.ellipse(hk.footX, hk.footY + 2, 36, 7.5, 0, 0, Math.PI * 2); bCtx.fill();
 
-    // 3-LAYER TWO-HANDED COMBAT GRIP: Layer 1 Stance Body -> Layer 2 Equipped Weapon -> Layer 3 Clenched Gauntlets OVER Hilt!
-    const heroSpr = P.getCombatHeroSprite ? P.getCombatHeroSprite(stats.rankObj.skin, hk.pose.keyFrame) : P.getHeroSprite(stats.rankObj.skin, hk.pose.keyFrame);
-    const handSpr = P.getCombatHeroHandOverlay ? P.getCombatHeroHandOverlay(stats.rankObj.skin, hk.pose.keyFrame) : null;
-    const eqSpr = P.getWeaponSprite(S.weaponTier);
-    const stSock = V6.MotionEngine.getCombatSocket
-      ? V6.MotionEngine.getCombatSocket(stats.rankObj.skin, hk.pose, S.weaponTier)
-      : { rx: hk.pose.socket.rx, ry: hk.pose.socket.ry, angle: hk.pose.socket.angle, sizeMult: 1.0 };
-    const wSize = Math.round(hk.heroW * 1.02 * (stSock.sizeMult || 1.0));
+    // SD 2.5-HEAD HERO COMBAT RENDERING (16 Selectable Costumes + Transmog Weapon in Right Fist Socket!)
+    const heroSpr = P.getSdHeroSprite ? P.getSdHeroSprite(stats.activeHeroSkin) : P.getHeroSprite(stats.activeHeroSkin, hk.pose.keyFrame);
+    const eqSpr = P.getWeaponSprite(stats.activeWeaponSkin);
+    const sdAtkP = attackAnimElapsed < attackAnimDur ? (attackAnimElapsed / attackAnimDur) : -1;
+    let wAng = 0.14;
+    if (sdAtkP >= 0) {
+      if (sdAtkP < 0.35) wAng = 0.14 - (sdAtkP / 0.35) * 1.38;
+      else if (sdAtkP < 0.72) wAng = -1.24 + ((sdAtkP - 0.35) / 0.37) * 2.15;
+      else wAng = 0.91 - ((sdAtkP - 0.72) / 0.28) * 0.77;
+    } else {
+      wAng = 0.10 + Math.sin(heroAnimTimer * 5.2) * 0.12;
+    }
+    const wSize = Math.round(hk.heroW * 0.94);
 
     bCtx.save();
     bCtx.globalAlpha = 1.0;
     bCtx.translate(hk.footX, hk.footY);
-    bCtx.rotate(hk.pose.tilt);
+    bCtx.rotate(hk.pose.tilt * 0.75);
     bCtx.scale(hk.pose.scaleX, hk.pose.scaleY);
-    // Layer 1: Two-Handed Combat Stance Body
     bCtx.drawImage(heroSpr, -hk.heroW * 0.5, -hk.heroH, hk.heroW, hk.heroH);
-    // Layer 2: Equipped Weapon anchored at exact Two-Handed Hilt Socket (+ Sparkling Gleam on +8/+10/+12!)
+    // Weapon anchored tightly to SD Hero's right fist (rx=0.80, ry=0.58)!
     bCtx.save();
-    bCtx.translate(-hk.heroW * 0.5 + hk.heroW * stSock.rx, -hk.heroH + hk.heroH * stSock.ry);
-    bCtx.rotate(stSock.angle);
-    const wOffX = -wSize * 0.2375, wOffY = -wSize * 0.7625;
+    bCtx.translate(-hk.heroW * 0.5 + hk.heroW * 0.80, -hk.heroH + hk.heroH * 0.58);
+    bCtx.rotate(wAng);
+    const wOffX = -wSize * 0.22, wOffY = -wSize * 0.78;
     const bQual = getWeaponQualityMeta(S.weaponQuality);
     if (bQual.gleam >= 2) {
       bCtx.save();
       bCtx.shadowColor = bQual.glow;
-      bCtx.shadowBlur = bQual.gleam >= 3 ? 18 : 11;
+      bCtx.shadowBlur = bQual.gleam >= 3 ? 16 : 9;
       bCtx.drawImage(eqSpr, wOffX, wOffY, wSize, wSize);
       bCtx.restore();
     } else {
@@ -1178,11 +1256,33 @@
     }
     drawBladeSparkles(bCtx, wOffX, wOffY, wSize, S.weaponQuality, heroAnimTimer);
     bCtx.restore();
-    // Layer 3: Both Clenched Gauntlets wrapped OVER Weapon Handle!
-    if (handSpr) {
-      bCtx.drawImage(handSpr, -hk.heroW * 0.5, -hk.heroH, hk.heroW, hk.heroH);
-    }
     bCtx.restore();
+
+    // ADORABLE SD COMPANION PETS (Up to 3 active floating/bouncing beside Hero Minjun!)
+    const activePetIds = (D.PETS || [])
+      .filter(p => (S.pets && S.pets[p.id] || 0) > 0)
+      .slice(-3)
+      .map(p => p.spriteId);
+    const petSlots = [
+      { ox: -42, oy: -4,  amp: 5.5, freq: 5.4 },
+      { ox:  38, oy:  8,  amp: 4.5, freq: 6.2 },
+      { ox: -18, oy: -82, amp: 6.5, freq: 4.2 }
+    ];
+    activePetIds.forEach((pId, pi) => {
+      const ps = petSlots[pi % petSlots.length];
+      const pSpr = P.getPetSprite ? P.getPetSprite(pId) : null;
+      if (!pSpr) return;
+      const px = hk.footX + ps.ox;
+      const py = hk.footY + ps.oy + Math.sin(heroAnimTimer * ps.freq + pi * 1.9) * ps.amp;
+      const pSz = 42;
+      bCtx.save();
+      bCtx.globalAlpha = 0.35;
+      bCtx.fillStyle = '#000';
+      bCtx.beginPath(); bCtx.ellipse(px, hk.footY + 3, 12, 3, 0, 0, Math.PI * 2); bCtx.fill();
+      bCtx.globalAlpha = 1.0;
+      bCtx.drawImage(pSpr, px - pSz * 0.5, py - pSz, pSz, pSz);
+      bCtx.restore();
+    });
 
     // 140° Dramatic Multi-Layered Crescent Slash Arc (Scaled to Hero!)
     if (hk.pose.slashArcAlpha > 0.02) {
@@ -1223,32 +1323,34 @@
       bCtx.restore();
     }
 
-    // 100% SOLID LEFT-FACING ENEMIES & TOWERING BOSSES (Proportional to Hero!)
+    // 100% SOLID LEFT-FACING SD ENEMIES & BOSSES (20+ Monsters x 5 Chroma Variants = 100+ Visuals!)
     enemies.forEach(en => {
       const extIdx = en.isBoss
         ? D.BOSS_MONSTER_SPRITE_IDS[en.type % D.BOSS_MONSTER_SPRITE_IDS.length]
         : D.NORMAL_MONSTER_SPRITE_IDS[en.type % D.NORMAL_MONSTER_SPRITE_IDS.length];
       const spr = P.getMonsterSprite(en.type, en.isBoss);
       const scaleMul = (D.MONSTER_SCALE_BY_ID && D.MONSTER_SCALE_BY_ID[extIdx]) || 1.0;
-      const sz = Math.round((en.isBoss ? 168 : 108) * scaleMul);
+      const sz = Math.round((en.isBoss ? 136 : 86) * scaleMul);
       const flipDir = (D.MONSTER_FLIP_X && D.MONSTER_FLIP_X[extIdx]) ? -1 : 1;
       const breath = Math.sin(heroAnimTimer * 5.2 + en.breathPhase) * 0.04;
       const scaleY = en.squashY * (1 - breath);
       const scaleX = (2 - en.squashY) * (1 + breath);
       const footX = en.x + en.lungeOffset, footY = en.y;
+      const vObj = (D.MONSTER_VARIANTS && D.MONSTER_VARIANTS[en.variantIdx || 0]) || { hue: 0, sat: 1 };
 
-      bCtx.fillStyle = 'rgba(0,0,0,0.52)';
-      bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, sz * 0.34, en.isBoss ? 10 : 7, 0, 0, Math.PI * 2); bCtx.fill();
+      bCtx.fillStyle = 'rgba(0,0,0,0.48)';
+      bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, sz * 0.34, en.isBoss ? 9 : 6, 0, 0, Math.PI * 2); bCtx.fill();
 
       bCtx.save();
       bCtx.globalAlpha = 1.0;
       bCtx.translate(footX, footY);
       bCtx.transform(scaleX * flipDir, 0, en.hitSkew, scaleY, 0, 0);
       if (en.flash > 0) bCtx.filter = 'brightness(2.4)';
+      else if (vObj.hue) bCtx.filter = `hue-rotate(${vObj.hue}deg) saturate(${vObj.sat})`;
       bCtx.drawImage(spr, -sz * 0.5, -sz, sz, sz);
       bCtx.restore();
 
-      const bw = en.isBoss ? 120 : 62, bx = footX - bw / 2, by = footY - sz - 10;
+      const bw = en.isBoss ? 112 : 56, bx = footX - bw / 2, by = footY - sz - 8;
       bCtx.fillStyle = 'rgba(6, 9, 16, 0.9)'; bCtx.fillRect(bx, by, bw, 6);
       bCtx.fillStyle = en.isBoss ? '#f43f5e' : '#ef4444';
       bCtx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (en.hp / en.maxHp)), 4);
@@ -1440,10 +1542,11 @@
     if (S.autoPromote) {
       try {
         autoPromoteTimer += stepDt;
-        if (autoPromoteTimer >= 0.9) {
+        if (autoPromoteTimer >= 0.75) {
           autoPromoteTimer = 0;
           const stNow = getStats();
-          if (!stNow.isCeilingGate && S.cash >= stNow.promoteCost) {
+          // Handles BOTH regular step promotions AND Glass Ceiling breakthroughs automatically!
+          if (S.cash >= stNow.promoteCost) {
             tryPromote();
           }
         }
@@ -1455,13 +1558,34 @@
         autoQuestTimer += stepDt;
         if (autoQuestTimer >= 0.9) {
           autoQuestTimer = 0;
+          let claimedAny = false;
           const qNow = getCurrentQuest();
           if (qNow.cur >= qNow.max) {
             qNow.claim();
             S.questStep = (S.questStep || 0) + 1;
+            claimedAny = true;
+          }
+          // Also auto-claim ready repeatable quests!
+          const stQ = getStats();
+          (D.REPEAT_QUESTS || []).forEach(rq => {
+            const curLv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
+            const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, curLv)));
+            const curVal = S[rq.statKey] || 0;
+            if (curVal >= goal) {
+              S.cash += Math.max(250, Math.floor(stQ.cashPerSec * rq.cashSec * (1 + curLv * 0.25)));
+              S.stones += Math.max(15, Math.floor(stQ.stonePerSec * rq.stoneSec * (1 + curLv * 0.25)));
+              S.boxes += rq.boxes;
+              S.relicPts = (S.relicPts || 0) + rq.relicPts;
+              if (!S.repeatQuestLv) S.repeatQuestLv = {};
+              S.repeatQuestLv[rq.id] = curLv + 1;
+              claimedAny = true;
+            }
+          });
+          if (claimedAny) {
             sound.playSfx('goblin_catch');
-            showToast('🤖 메인 퀘스트 보상 자동 수령!');
+            showToast('🤖 퀘스트 보상 자동 수령 완료!');
             updateHUD();
+            if (S.activeTab === 'quests') renderActiveTab();
           }
         }
       } catch (_) {}
@@ -1535,7 +1659,7 @@
       return;
     }
 
-    const speedMult = (S.feverTimer > 0 ? 1.55 : 1.0) * (1 + Math.min(1.5, (stats.lmSkipLv || 0) * 0.05));
+    const speedMult = (S.feverTimer > 0 ? 1.55 : 1.0) * (1 + Math.min(1.5, (stats.lmSkipLv || 0) * 0.05)) * (stats.petAtkSpeedMult || 1.0);
     const walkAnimMult = Math.min(1.55, 1 + (speedMult - 1) * 0.30);
     heroAnimTimer += dt * walkAnimMult;
 
@@ -1557,7 +1681,7 @@
         const totalMult = 1 + (totalWaves - 1) * 0.38;
         const perWaveDmg = (stats.atk * totalMult) / visWaves;
         for (let w = 0; w < visWaves; w++) {
-          projectiles.push({ kind: 'wave', x: 242 + w * 14, y: GROUND_Y - 56 + (w - (visWaves - 1) * 0.5) * 14, vx: 400, dmg: perWaveDmg, color: stats.wData.waveColor });
+          projectiles.push({ kind: 'wave', x: 242 + w * 14, y: GROUND_Y - 48 + (w - (visWaves - 1) * 0.5) * 14, vx: 420, dmg: perWaveDmg, color: stats.wData.waveColor, hitSet: new Set() });
         }
       }
     }
@@ -1674,9 +1798,22 @@
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       pr.x += pr.vx * dt;
-      const hit = enemies.find(e => Math.abs((e.x + e.lungeOffset) - pr.x) < (e.isBoss ? 58 : 36));
-      if (hit) { damageEnemy(hit, pr.dmg, Math.random() * 100 < stats.critChance, stats, pr.color); projectiles.splice(i, 1); }
-      else if (pr.x > LOGICAL_W + 40) projectiles.splice(i, 1);
+      if (pr.kind === 'wave') {
+        // Hero sword waves PIERCE ALL enemies in the wave for super-snappy AoE clears!
+        for (let ei = enemies.length - 1; ei >= 0; ei--) {
+          const e = enemies[ei];
+          if (!e || (pr.hitSet && pr.hitSet.has(e))) continue;
+          if (Math.abs((e.x + e.lungeOffset) - pr.x) < (e.isBoss ? 58 : 38)) {
+            if (pr.hitSet) pr.hitSet.add(e);
+            damageEnemy(e, pr.dmg, Math.random() * 100 < stats.critChance, stats, pr.color);
+          }
+        }
+        if (pr.x > LOGICAL_W + 40) projectiles.splice(i, 1);
+      } else {
+        const hit = enemies.find(e => Math.abs((e.x + e.lungeOffset) - pr.x) < (e.isBoss ? 58 : 36));
+        if (hit) { damageEnemy(hit, pr.dmg, Math.random() * 100 < stats.critChance, stats, pr.color); projectiles.splice(i, 1); }
+        else if (pr.x > LOGICAL_W + 40) projectiles.splice(i, 1);
+      }
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -1814,13 +1951,23 @@
 
     const q = getCurrentQuest();
     const qBtn = document.getElementById('btn-quest');
-    const qDone = q.cur >= q.max;
+    const readyRepeatCnt = (D.REPEAT_QUESTS || []).filter(rq => {
+      const lv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
+      const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, lv)));
+      return (S[rq.statKey] || 0) >= goal;
+    }).length;
+    const qDone = q.cur >= q.max || readyRepeatCnt > 0;
     qBtn.classList.toggle('claimable', qDone);
-    document.getElementById('quest-txt').textContent = `${qDone ? '🎁 [보상수령] ' : '📌 [메인] '}${q.title} (${Math.min(q.cur, q.max)}/${q.max})`;
-    document.getElementById('quest-rew').textContent = q.rewardTxt;
+    document.getElementById('quest-txt').textContent = readyRepeatCnt > 0
+      ? `🎁 퀘스트 보상 ${readyRepeatCnt + (q.cur >= q.max ? 1 : 0)}건 수령 가능! (터치)`
+      : `${q.cur >= q.max ? '🎁 [수령] ' : '🎯 [퀘스트] '}${q.title} (${Math.min(q.cur, q.max)}/${q.max})`;
+    document.getElementById('quest-rew').textContent = readyRepeatCnt > 0 ? '보상 열기 ▶' : q.rewardTxt;
 
-    const biomeShort = getDistrictBiomeLabel(S.stage);
+    const zoneInfo = D.getZoneInfo(S.stage);
+    const biomeShort = zoneInfo.name;
     document.getElementById('stage-title').textContent = `제${S.stage}지구: ${biomeShort}`;
+    const regionMini = document.getElementById('zone-region-mini');
+    if (regionMini) regionMini.textContent = zoneInfo.region || '🇰🇷 대한민국';
     const bossTag = document.getElementById('boss-tag');
     const waveTag = document.getElementById('wave-tag');
     const hpFrame = document.getElementById('boss-hp-frame');
@@ -1833,7 +1980,7 @@
       const bossEn = enemies[0];
       const hpPct = bossEn ? Math.max(0, (bossEn.hp / bossEn.maxHp) * 100) : 0;
       if (hpFill) hpFill.style.width = `${hpPct}%`;
-      document.getElementById('boss-name-mini').textContent = bossEn ? bossEn.name : '수문장';
+      document.getElementById('boss-name-mini').textContent = bossEn ? bossEn.name : '수문장 보스';
       document.getElementById('boss-hp-pct').textContent = `HP ${hpPct.toFixed(1)}% · ${bossTimer.toFixed(0)}s`;
     } else {
       const frontEn = enemies[0];
@@ -1868,8 +2015,8 @@
     const ribbonEl = document.getElementById('anvil-ribbon-txt');
     if (ribbonEl) {
       ribbonEl.textContent = S.feverTimer > 0
-        ? `🔥 모루 피버! ANVIL FEVER (${S.feverTimer.toFixed(1)}s) 🔥`
-        : (S.pity >= 100 ? '🔥 장인의 분노 MAX · 확정강화 🔥' : '🔥 모루 대장간 · ANVIL FEVER 🔥');
+        ? `🔥 모루 피버 폭주 중! (${S.feverTimer.toFixed(1)}s) 🔥`
+        : (S.pity >= 100 ? '🔥 장인의 분노 MAX · 확정강화 🔥' : '⚒️ 집행검 모루 대장간');
     }
 
     const starTxt = S.transcendStars > 0 ? (` · 초월★${S.transcendStars}`) : '';
@@ -1891,7 +2038,11 @@
     } else {
       wpnNameEl.textContent = `+${S.weaponPlus} ${awakTag}${baseWName} (T${S.weaponTier + 1}${starTxt})`;
     }
-    document.getElementById('wpn-atk-txt').textContent = `공격력: +${fmtNum(st.atk)}`;
+    document.getElementById('wpn-atk-txt').textContent = `공격: ${fmtNum(st.atkMin)}~${fmtNum(st.atkMax)}`;
+    const feverChip = document.getElementById('fever-chip-txt');
+    if (feverChip) feverChip.textContent = `치명타: ${st.critChance}% (×${(st.critDmg / 100).toFixed(1)}배)`;
+    const bonusChance = document.getElementById('bonus-chance-txt');
+    if (bonusChance) bonusChance.textContent = `치명딜: ${fmtNum(st.critMin)}~${fmtNum(st.critMax)}`;
 
     const energyFill = document.getElementById('forge-energy-fill');
     if (energyFill) energyFill.style.width = `${Math.max(8, Math.min(100, (S.weaponPlus / 12) * 100))}%`;
@@ -1909,18 +2060,6 @@
     document.getElementById('fever-lbl').textContent = S.feverTimer > 0 ? (`⚡${S.feverTimer.toFixed(0)}s`) : (`피버 ${Math.floor(S.feverCharge || 0)}%`);
     const feverWrap = document.getElementById('fever-tube-wrap');
     if (feverWrap) feverWrap.classList.toggle('tube-fever-hot', S.feverTimer > 0 || (S.feverCharge || 0) >= 80);
-
-    const feverChip = document.getElementById('fever-chip-txt');
-    if (feverChip) {
-      feverChip.textContent = S.feverTimer > 0
-        ? `모루 피버 배율: ×2.5`
-        : `모루 피버 충전: ${Math.floor(S.feverCharge || 0)}%`;
-    }
-
-    const bonusEl = document.getElementById('bonus-chance-txt');
-    if (bonusEl) {
-      bonusEl.textContent = S.pity >= 100 ? '대성공 +2강: 38%' : '대성공 +2강: 16%';
-    }
 
     const enhBtn = document.getElementById('btn-enhance-main');
     const upgMain = document.getElementById('upg-main-txt');
@@ -2128,43 +2267,107 @@
       });
 
     } else if (S.activeTab === 'companions') {
-      panel.appendChild(makeInlineMultBar('🛵 전장 지원 용병단 (아이콘 클릭: 모션 플레이어)'));
-      D.COMPANIONS.forEach((comp, idx) => {
-        const lv = S.companions[comp.id] || 0;
-        const bulk = calcBulkCost(comp.baseCost, comp.costMult, lv, 1, S.buyMult, S.cash);
-        const card = document.createElement('div');
-        card.className = 'item-card';
-        card.innerHTML = `
-          <div class="item-icon-box" title="클릭하여 용병 액션 플레이어 열기">
-            <canvas class="main-ico gfx-adaptive" width="38" height="38"></canvas>
-            <div class="mini-dot-pip"><canvas class="pip-dot" width="16" height="16"></canvas></div>
-          </div>
-          <div class="item-body">
-            <div class="item-head"><span class="item-title pixel-font">${comp.name}</span><span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미고용'}</span></div>
-            <div class="item-desc">${comp.desc}</div>
-            <div class="item-yield">지원화력 ${Math.round(comp.dpsRatio * 100)}% (아이콘 클릭: 모션 보기)</div>
-          </div>
-          <button class="buy-btn" ${!bulk.canBuy ? 'disabled' : ''}>
-            <div class="buy-btn-top pixel-font">${lv === 0 ? '고용' : '승급'} +${bulk.count}</div>
-            <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
-          </button>
-        `;
-        const icoBox = card.querySelector('.item-icon-box');
-        const mainC = card.querySelector('.main-ico');
-        const pipC = card.querySelector('.pip-dot');
-        const unitSpec = { kind: 'companion', id: idx, title: comp.name, subtitle: comp.desc };
-        V6.attachCardHoverMotion(card, mainC, pipC, unitSpec);
-        icoBox.addEventListener('click', () => actionPlayer.open(unitSpec));
+      const subBar = document.createElement('div');
+      subBar.className = 'drawer-subtabs';
+      const curSub = S.subTabComp || 'companions';
+      subBar.innerHTML = `
+        <button class="drawer-subtab-btn pixel-font ${curSub === 'companions' ? 'active' : ''}" data-csub="companions">💃 여성 용병단 (10인 전원출격)</button>
+        <button class="drawer-subtab-btn pixel-font ${curSub === 'pets' ? 'active' : ''}" data-csub="pets">🐾 펫 시스템 (10종 패시브)</button>
+      `;
+      subBar.querySelectorAll('[data-csub]').forEach(b => b.addEventListener('click', () => {
+        S.subTabComp = b.dataset.csub;
+        renderActiveTab();
+      }));
+      panel.appendChild(subBar);
 
-        card.querySelector('.buy-btn').addEventListener('click', () => {
-          const b = calcBulkCost(comp.baseCost, comp.costMult, S.companions[comp.id] || 0, 1, S.buyMult, S.cash);
-          if (!b.canBuy) return;
-          S.cash -= b.cost;
-          S.companions[comp.id] = (S.companions[comp.id] || 0) + b.count;
-          sound.playSfx('coin_drop'); updateHUD(); renderActiveTab();
+      if (curSub === 'pets') {
+        panel.appendChild(makeInlineMultBar('🐾 귀여운 SD 펫 영입 & 육성 (보유만 해도 패시브 중첩 적용!)'));
+        (D.PETS || []).forEach((pet, idx) => {
+          const lv = (S.pets && S.pets[pet.id]) || 0;
+          const bulk = calcBulkCost(pet.baseCost, pet.costMult, lv, 1, S.buyMult, S.cash);
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.style.borderColor = lv > 0 ? pet.color : '#3a4761';
+          card.innerHTML = `
+            <div class="item-icon-box">
+              <canvas class="main-ico gfx-adaptive" width="40" height="40"></canvas>
+            </div>
+            <div class="item-body">
+              <div class="item-head">
+                <span class="item-title pixel-font" style="color:${lv > 0 ? '#fde68a' : '#f8fafc'};">${pet.name}</span>
+                <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미보유'}</span>
+              </div>
+              <div class="item-desc">${pet.desc}</div>
+              <div class="item-yield">현재 패시브 효과: <strong style="color:#34d399;">+${fmtNum(Number((lv * pet.perLv).toFixed(1)))}%</strong></div>
+            </div>
+            <button class="buy-btn" ${!bulk.canBuy ? 'disabled' : ''}>
+              <div class="buy-btn-top pixel-font">${lv === 0 ? '입양' : '훈련'} +${bulk.count}</div>
+              <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
+            </button>
+          `;
+          if (P.getPetSprite) P.paintToCanvas(card.querySelector('canvas'), P.getPetSprite(pet.spriteId));
+          card.querySelector('.buy-btn').addEventListener('click', () => {
+            const b = calcBulkCost(pet.baseCost, pet.costMult, (S.pets && S.pets[pet.id]) || 0, 1, S.buyMult, S.cash);
+            if (!b.canBuy) return;
+            S.cash -= b.cost;
+            if (!S.pets) S.pets = {};
+            S.pets[pet.id] = (S.pets[pet.id] || 0) + b.count;
+            sound.playSfx('goblin_catch');
+            showToast(`🐾 ${pet.name} Lv.${S.pets[pet.id]}! 주인공 패시브 적용 완료!`);
+            updateHUD(); renderActiveTab();
+          });
+          panel.appendChild(card);
         });
-        panel.appendChild(card);
-      });
+      } else {
+        panel.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.50 글래머 오라 · Lv.150 여신 날개 진화!)'));
+        D.COMPANIONS.forEach((comp, idx) => {
+          const lv = S.companions[comp.id] || 0;
+          const bulk = calcBulkCost(comp.baseCost, comp.costMult, lv, 1, S.buyMult, S.cash);
+          const evoTier = lv >= 150 ? 2 : (lv >= 50 ? 1 : 0);
+          const tierName = (comp.tiers && comp.tiers[evoTier]) || '기본 코스튬';
+          const evoBadge = lv >= 150 ? '✨3단계 여신' : (lv >= 50 ? '💎2단계 글래머' : '🎀1단계 기본');
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.innerHTML = `
+            <div class="item-icon-box" title="클릭하여 용병 액션 플레이어 열기">
+              <canvas class="main-ico gfx-adaptive" width="38" height="38"></canvas>
+              <div class="mini-dot-pip"><canvas class="pip-dot" width="16" height="16"></canvas></div>
+            </div>
+            <div class="item-body">
+              <div class="item-head">
+                <span class="item-title pixel-font">${comp.name}</span>
+                <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미고용'}</span>
+                <span class="item-lv" style="color:#f9a8d4;background:rgba(236,72,153,0.18);">${evoBadge}</span>
+              </div>
+              <div class="item-desc">${comp.desc}</div>
+              <div class="item-yield">현재 의상: ${tierName} · 화력 ${Math.round(comp.dpsRatio * 100)}%</div>
+            </div>
+            <button class="buy-btn" ${!bulk.canBuy ? 'disabled' : ''}>
+              <div class="buy-btn-top pixel-font">${lv === 0 ? '영입' : '승급'} +${bulk.count}</div>
+              <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
+            </button>
+          `;
+          const icoBox = card.querySelector('.item-icon-box');
+          const mainC = card.querySelector('.main-ico');
+          const pipC = card.querySelector('.pip-dot');
+          const unitSpec = { kind: 'companion', id: idx, title: comp.name, subtitle: `${tierName} · ${comp.desc}` };
+          V6.attachCardHoverMotion(card, mainC, pipC, unitSpec);
+          icoBox.addEventListener('click', () => actionPlayer.open(unitSpec));
+
+          card.querySelector('.buy-btn').addEventListener('click', () => {
+            const b = calcBulkCost(comp.baseCost, comp.costMult, S.companions[comp.id] || 0, 1, S.buyMult, S.cash);
+            if (!b.canBuy) return;
+            S.cash -= b.cost;
+            const prevLv = S.companions[comp.id] || 0;
+            S.companions[comp.id] = prevLv + b.count;
+            sound.playSfx('coin_drop');
+            if (prevLv < 50 && S.companions[comp.id] >= 50) showToast(`💎 ${comp.name} 2단계 코스튬 [${comp.tiers[1]}] 진화!`);
+            else if (prevLv < 150 && S.companions[comp.id] >= 150) showToast(`✨ ${comp.name} 3단계 여신 [${comp.tiers[2]}] 각성!`);
+            updateHUD(); renderActiveTab();
+          });
+          panel.appendChild(card);
+        });
+      }
 
     } else if (S.activeTab === 'dungeon') {
       const mineReward = Math.max(25, Math.floor(st.stonePerSec * 210 + S.mineLv * 18));
@@ -2273,44 +2476,237 @@
       panel.appendChild(d3);
 
     } else if (S.activeTab === 'enchant') {
-      const lockedCount = S.enchants.filter(e => e.locked).length;
-      const rerollCost = 5 + lockedCount * 10;
-      const enchBox = document.createElement('div');
-      enchBox.className = 'section-box';
-      enchBox.innerHTML = `
-        <div class="section-title pixel-font"><span>✨ 집행검 마법 각인</span><span style="font-size:10.5px;color:#38bdf8;">잠금 ${lockedCount}/2</span></div>
-        <div id="enchant-list"></div>
-        <button id="btn-reroll-ench" class="btn-enhance" style="width:100%;margin-top:4px;" ${(S.stones < rerollCost || lockedCount >= 3) ? 'disabled' : ''}>
-          <span class="pixel-font">🎲 미잠금 옵션 재감정</span><span>💎 ${rerollCost}개</span>
-        </button>
+      const subBar = document.createElement('div');
+      subBar.className = 'drawer-subtabs';
+      const curSub = S.subTabEnchant || 'enchant';
+      subBar.innerHTML = `
+        <button class="drawer-subtab-btn pixel-font ${curSub === 'enchant' ? 'active' : ''}" data-esub="enchant">✨ 집행검 마법 각인</button>
+        <button class="drawer-subtab-btn pixel-font ${curSub === 'skins' ? 'active' : ''}" data-esub="skins">👗 코스튬·무기 스킨 선택</button>
       `;
-      panel.appendChild(enchBox);
-      const listEl = enchBox.querySelector('#enchant-list');
-      S.enchants.forEach(en => {
-        const meta = D.ENCHANT_POOL.find(p => p.type === en.type) || D.ENCHANT_POOL[0];
-        const row = document.createElement('div');
-        row.className = 'enchant-slot';
-        row.innerHTML = `
-          <div><span class="grade-badge grade-${en.grade}">${en.grade}</span><span style="font-size:11px;">${meta.label} <strong style="color:#fde047;">+${en.val}${meta.unit}</strong></span></div>
-          <button class="lock-btn ${en.locked ? 'locked' : ''}">${en.locked ? '🔒 잠금중' : '🔓 잠금'}</button>
+      subBar.querySelectorAll('[data-esub]').forEach(b => b.addEventListener('click', () => {
+        S.subTabEnchant = b.dataset.esub;
+        renderActiveTab();
+      }));
+      panel.appendChild(subBar);
+
+      if (curSub === 'skins') {
+        const heroBox = document.createElement('div');
+        heroBox.className = 'section-box';
+        heroBox.innerHTML = `
+          <div class="section-title pixel-font">
+            <span>👕 주인공 SD 코스튬 스킨 (성능 100% 유지 · 외형 자유 선택)</span>
+            <button class="mini-btn ${S.selectedHeroSkin === null ? 'active-toggle' : ''}" id="btn-hero-skin-auto">자동 연동</button>
+          </div>
+          <div class="skin-grid" id="hero-skin-grid"></div>
         `;
-        row.querySelector('.lock-btn').addEventListener('click', () => {
-          if (!en.locked && S.enchants.filter(x => x.locked).length >= 2) { showToast('최대 2줄까지만 잠글 수 있습니다.'); return; }
-          en.locked = !en.locked; renderActiveTab();
+        heroBox.querySelector('#btn-hero-skin-auto').addEventListener('click', () => {
+          S.selectedHeroSkin = null;
+          showToast('👕 주인공 코스튬이 현재 계급에 맞춰 자동 변경됩니다.');
+          renderActiveTab();
         });
-        listEl.appendChild(row);
-      });
-      enchBox.querySelector('#btn-reroll-ench').addEventListener('click', () => {
-        if (S.stones < rerollCost) return;
-        S.stones -= rerollCost;
+        const hGrid = heroBox.querySelector('#hero-skin-grid');
+        (D.HERO_SKINS || []).forEach(sk => {
+          const unlocked = (S.rankIdx >= sk.unlockRank) || (S.rankTranscend > 0);
+          const isSel = S.selectedHeroSkin === sk.id || (S.selectedHeroSkin === null && st.activeHeroSkin === sk.id);
+          const card = document.createElement('div');
+          card.className = 'skin-card' + (isSel ? ' selected' : '') + (!unlocked ? ' locked' : '');
+          card.innerHTML = `
+            <canvas width="48" height="48"></canvas>
+            <div class="skin-name pixel-font">${sk.name}</div>
+            <div class="skin-tag">${unlocked ? (S.selectedHeroSkin === sk.id ? '✅장착중' : sk.tag) : ('🔒' + sk.tag)}</div>
+          `;
+          if (P.getSdHeroSprite) P.paintToCanvas(card.querySelector('canvas'), P.getSdHeroSprite(sk.id));
+          card.addEventListener('click', () => {
+            if (!unlocked) { showToast(`🔒 계급 ${sk.unlockRank + 1} 달성 시 [${sk.name}] 해금!`); return; }
+            S.selectedHeroSkin = sk.id;
+            sound.playSfx('box_open');
+            showToast(`👕 코스튬 변경: [${sk.name}] (최고 전투력 100% 유지!)`);
+            renderActiveTab();
+          });
+          hGrid.appendChild(card);
+        });
+        panel.appendChild(heroBox);
+
+        const wpnBox = document.createElement('div');
+        wpnBox.className = 'section-box';
+        const unlockedList = [...new Set(S.unlockedSwords || [0])].sort((a, b) => a - b);
+        wpnBox.innerHTML = `
+          <div class="section-title pixel-font">
+            <span>⚔️ 무기 외형 스킨 (${unlockedList.length}/64+ 해금 · 성능 100% 유지)</span>
+            <button class="mini-btn ${S.selectedWeaponSkin === null ? 'active-toggle' : ''}" id="btn-wpn-skin-auto">자동 연동</button>
+          </div>
+          <div class="skin-grid" id="wpn-skin-grid"></div>
+        `;
+        wpnBox.querySelector('#btn-wpn-skin-auto').addEventListener('click', () => {
+          S.selectedWeaponSkin = null;
+          showToast('⚔️ 무기 외형이 현재 장착 티어에 맞춰 자동 변경됩니다.');
+          renderActiveTab();
+        });
+        const wGrid = wpnBox.querySelector('#wpn-skin-grid');
+        unlockedList.forEach(wid => {
+          const wd = D.getWeaponData(wid);
+          const isSel = S.selectedWeaponSkin === wid || (S.selectedWeaponSkin === null && S.weaponTier === wid);
+          const card = document.createElement('div');
+          card.className = 'skin-card' + (isSel ? ' selected' : '');
+          card.innerHTML = `
+            <canvas width="48" height="48"></canvas>
+            <div class="skin-name pixel-font">T${wid + 1} ${wd.baseName || wd.name}</div>
+            <div class="skin-tag">${S.selectedWeaponSkin === wid ? '✅스킨중' : '선택'}</div>
+          `;
+          P.paintToCanvas(card.querySelector('canvas'), P.getWeaponSprite(wid));
+          card.addEventListener('click', () => {
+            S.selectedWeaponSkin = wid;
+            sound.playSfx('anvil_hit');
+            showToast(`⚔️ 무기 외형 변경: [T${wid + 1} ${wd.baseName || wd.name}] (최고 공격력 유지!)`);
+            renderActiveTab();
+          });
+          wGrid.appendChild(card);
+        });
+        panel.appendChild(wpnBox);
+      } else {
+        const lockedCount = S.enchants.filter(e => e.locked).length;
+        const rerollCost = 5 + lockedCount * 10;
+        const enchBox = document.createElement('div');
+        enchBox.className = 'section-box';
+        enchBox.innerHTML = `
+          <div class="section-title pixel-font"><span>✨ 집행검 마법 각인</span><span style="font-size:10.5px;color:#38bdf8;">잠금 ${lockedCount}/2</span></div>
+          <div style="font-size:9.8px;color:#cbd5e1;margin-bottom:6px;background:#0d121d;border:1px solid #2c3852;border-radius:6px;padding:6px 8px;line-height:1.45;">
+            <div>⚔️ <strong>실시간 공격력 범위:</strong> <span style="color:#fde047;">${fmtNum(st.atkMin)} ~ ${fmtNum(st.atkMax)}</span></div>
+            <div>🎯 <strong>치명타 확률 / 배율:</strong> <span style="color:#38bdf8;">${st.critChance}%</span> · <span style="color:#f472b6;">×${(st.critDmg / 100).toFixed(2)}배</span></div>
+            <div>💥 <strong>치명타 데미지 범위:</strong> <span style="color:#fbbf24;">${fmtNum(st.critMin)} ~ ${fmtNum(st.critMax)}</span></div>
+          </div>
+          <div id="enchant-list"></div>
+          <button id="btn-reroll-ench" class="btn-enhance" style="width:100%;margin-top:4px;" ${(S.stones < rerollCost || lockedCount >= 3) ? 'disabled' : ''}>
+            <span class="pixel-font">🎲 미잠금 옵션 재감정</span><span>💎 ${rerollCost}개</span>
+          </button>
+        `;
+        panel.appendChild(enchBox);
+        const listEl = enchBox.querySelector('#enchant-list');
         S.enchants.forEach(en => {
-          if (en.locked) return;
-          const pick = D.ENCHANT_POOL[Math.floor(Math.random() * D.ENCHANT_POOL.length)];
-          const r = Math.random() * 100;
-          const grade = r < 4 ? 'SSS' : r < 14 ? 'SS' : r < 34 ? 'S' : r < 65 ? 'A' : 'B';
-          en.type = pick.type; en.grade = grade; en.val = pick.grades[grade];
+          const meta = D.ENCHANT_POOL.find(p => p.type === en.type) || D.ENCHANT_POOL[0];
+          const row = document.createElement('div');
+          row.className = 'enchant-slot';
+          row.innerHTML = `
+            <div><span class="grade-badge grade-${en.grade}">${en.grade}</span><span style="font-size:11px;">${meta.label} <strong style="color:#fde047;">+${en.val}${meta.unit}</strong></span></div>
+            <button class="lock-btn ${en.locked ? 'locked' : ''}">${en.locked ? '🔒 잠금중' : '🔓 잠금'}</button>
+          `;
+          row.querySelector('.lock-btn').addEventListener('click', () => {
+            if (!en.locked && S.enchants.filter(x => x.locked).length >= 2) { showToast('최대 2줄까지만 잠글 수 있습니다.'); return; }
+            en.locked = !en.locked; renderActiveTab();
+          });
+          listEl.appendChild(row);
         });
-        sound.playSfx('anvil_hit'); updateHUD(); renderActiveTab();
+        enchBox.querySelector('#btn-reroll-ench').addEventListener('click', () => {
+          if (S.stones < rerollCost) return;
+          S.stones -= rerollCost;
+          S.enchants.forEach(en => {
+            if (en.locked) return;
+            const pick = D.ENCHANT_POOL[Math.floor(Math.random() * D.ENCHANT_POOL.length)];
+            const r = Math.random() * 100;
+            const grade = r < 4 ? 'SSS' : r < 14 ? 'SS' : r < 34 ? 'S' : r < 65 ? 'A' : 'B';
+            en.type = pick.type; en.grade = grade; en.val = pick.grades[grade];
+          });
+          sound.playSfx('anvil_hit'); updateHUD(); renderActiveTab();
+        });
+      }
+
+    } else if (S.activeTab === 'quests') {
+      const zInfo = D.getZoneInfo(S.stage);
+      const astroBox = document.createElement('div');
+      astroBox.className = 'astro-fact-banner';
+      astroBox.innerHTML = `
+        <div class="pixel-font" style="color:#fde047;margin-bottom:2px;">${zInfo.region} · ${zInfo.name} (제 ${S.stage}지구)</div>
+        <div>📖 ${zInfo.fact}</div>
+      `;
+      panel.appendChild(astroBox);
+
+      const topBar = document.createElement('div');
+      topBar.className = 'section-box';
+      topBar.innerHTML = `
+        <div class="section-title pixel-font" style="margin-bottom:4px;">
+          <span>🎯 대량 보상 퀘스트 &amp; 현상수배 센터</span>
+          <button id="btn-claim-all-quests" class="btn-enhance" style="padding:3px 9px;font-size:10px;">🎁 완료 보상 일괄 수령</button>
+        </div>
+        <div style="font-size:9.5px;color:#94a3b8;">전투 수익과 별개로 퀘스트 달성 시 🪙대량 골드 · 💎강화석 · 📦상자 · 🏅청약점수를 즉시 지급합니다!</div>
+      `;
+      topBar.querySelector('#btn-claim-all-quests').addEventListener('click', () => {
+        let claimed = 0;
+        const mq = getCurrentQuest();
+        if (mq.cur >= mq.max) { mq.claim(); S.questStep = (S.questStep || 0) + 1; claimed++; }
+        (D.REPEAT_QUESTS || []).forEach(rq => {
+          const curLv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
+          const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, curLv)));
+          if ((S[rq.statKey] || 0) >= goal) {
+            S.cash += Math.max(250, Math.floor(st.cashPerSec * rq.cashSec * (1 + curLv * 0.25)));
+            S.stones += Math.max(15, Math.floor(st.stonePerSec * rq.stoneSec * (1 + curLv * 0.25)));
+            S.boxes += rq.boxes;
+            S.relicPts = (S.relicPts || 0) + rq.relicPts;
+            if (!S.repeatQuestLv) S.repeatQuestLv = {};
+            S.repeatQuestLv[rq.id] = curLv + 1;
+            claimed++;
+          }
+        });
+        if (claimed > 0) {
+          sound.playSfx('anvil_god3');
+          showToast(`🎁 퀘스트 ${claimed}건 대량 보상 수령 완료!`);
+          updateHUD(); renderActiveTab();
+        } else {
+          showToast('아직 완료된 퀘스트가 없습니다!');
+        }
+      });
+      panel.appendChild(topBar);
+
+      // Main Milestone Card
+      const mq = getCurrentQuest();
+      const mqReady = mq.cur >= mq.max;
+      const mCard = document.createElement('div');
+      mCard.className = 'quest-row-card' + (mqReady ? ' ready' : '');
+      mCard.innerHTML = `
+        <div style="flex:1;min-width:0;">
+          <div class="pixel-font" style="font-size:11px;color:#fde047;">📌 [메인 마일스톤] ${mq.title}</div>
+          <div style="font-size:9.3px;color:#cbd5e1;margin-top:2px;">보상: <strong style="color:#34d399;">${mq.rewardTxt}</strong> (${Math.min(mq.cur, mq.max)}/${mq.max})</div>
+          <div class="quest-prog-bar"><div class="quest-prog-fill" style="width:${Math.min(100, (mq.cur / Math.max(1, mq.max)) * 100)}%;"></div></div>
+        </div>
+        <button class="buy-btn" id="btn-claim-main-q" ${!mqReady ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${mqReady ? '보상 수령' : '진행 중'}</div></button>
+      `;
+      mCard.querySelector('#btn-claim-main-q').addEventListener('click', () => {
+        if (!mqReady) return;
+        mq.claim(); S.questStep = (S.questStep || 0) + 1;
+        sound.playSfx('goblin_catch');
+        showToast('🏆 메인 마일스톤 보상 수령!');
+        updateHUD(); renderActiveTab();
+      });
+      panel.appendChild(mCard);
+
+      // 6 Repeatable Rich Reward Quests
+      (D.REPEAT_QUESTS || []).forEach(rq => {
+        const curLv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
+        const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, curLv)));
+        const curVal = S[rq.statKey] || 0;
+        const ready = curVal >= goal;
+        const rCash = Math.max(250, Math.floor(st.cashPerSec * rq.cashSec * (1 + curLv * 0.25)));
+        const rStone = Math.max(15, Math.floor(st.stonePerSec * rq.stoneSec * (1 + curLv * 0.25)));
+        const card = document.createElement('div');
+        card.className = 'quest-row-card' + (ready ? ' ready' : '');
+        card.innerHTML = `
+          <div style="flex:1;min-width:0;">
+            <div class="pixel-font" style="font-size:10.8px;color:#f8fafc;">${rq.icon} ${rq.title} <span class="item-lv">Lv.${curLv + 1}</span></div>
+            <div style="font-size:9px;color:#34d399;margin-top:2px;">🪙+${fmtKR(rCash)} · 💎+${fmtNum(rStone)} · 📦+${rq.boxes} · 🏅+${rq.relicPts}</div>
+            <div style="font-size:8.6px;color:#94a3b8;margin-top:1px;">진행: ${fmtNum(Math.min(curVal, goal))} / ${fmtNum(goal)}</div>
+            <div class="quest-prog-bar"><div class="quest-prog-fill" style="width:${Math.min(100, (curVal / Math.max(1, goal)) * 100)}%;"></div></div>
+          </div>
+          <button class="buy-btn" ${!ready ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${ready ? '수령하기' : '진행 중'}</div></button>
+        `;
+        card.querySelector('.buy-btn').addEventListener('click', () => {
+          if (!ready) return;
+          S.cash += rCash; S.stones += rStone; S.boxes += rq.boxes; S.relicPts = (S.relicPts || 0) + rq.relicPts;
+          if (!S.repeatQuestLv) S.repeatQuestLv = {};
+          S.repeatQuestLv[rq.id] = curLv + 1;
+          sound.playSfx('goblin_catch');
+          showToast(`🎁 [${rq.title}] 보상 수령! 🪙+${fmtKR(rCash)} · 💎+${fmtNum(rStone)}`);
+          updateHUD(); renderActiveTab();
+        });
+        panel.appendChild(card);
       });
 
     } else if (S.activeTab === 'rebirth') {
@@ -2440,6 +2836,16 @@
     sfxBtn.classList.toggle('active-toggle', sound.sfxEnabled);
     document.getElementById('set-sfx-vol').value = Math.round(sound.sfxVolume * 100);
     document.getElementById('set-sfx-pct').textContent = Math.round(sound.sfxVolume * 100) + '%';
+
+    const uiBtn = document.getElementById('set-ui-toggle');
+    if (uiBtn) {
+      uiBtn.textContent = sound.uiEnabled ? '🔊 ON' : '🔇 OFF';
+      uiBtn.classList.toggle('active-toggle', sound.uiEnabled);
+    }
+    const uiVolEl = document.getElementById('set-ui-vol');
+    if (uiVolEl) uiVolEl.value = Math.round((sound.uiVolume || 0.65) * 100);
+    const uiPctEl = document.getElementById('set-ui-pct');
+    if (uiPctEl) uiPctEl.textContent = Math.round((sound.uiVolume || 0.65) * 100) + '%';
   }
 
   document.getElementById('btn-gfx-toggle').addEventListener('click', () => {
@@ -2552,6 +2958,29 @@
   document.getElementById('set-sfx-vol').addEventListener('input', (e) => {
     sound.setSfxVolume(Number(e.target.value) / 100); syncSettingsModalUI();
   });
+  const setUiToggleEl = document.getElementById('set-ui-toggle');
+  if (setUiToggleEl) {
+    setUiToggleEl.addEventListener('click', () => {
+      sound.setUiEnabled(!sound.uiEnabled);
+      if (sound.uiEnabled) sound.playUiClick('toggle');
+      syncSettingsModalUI();
+    });
+  }
+  const setUiVolEl = document.getElementById('set-ui-vol');
+  if (setUiVolEl) {
+    setUiVolEl.addEventListener('input', (e) => {
+      sound.setUiVolume(Number(e.target.value) / 100);
+      syncSettingsModalUI();
+    });
+  }
+  // Global tactile UI click sound on interactive buttons (controlled by 3rd audio channel!)
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest && ev.target.closest('button');
+    if (!btn || btn.disabled || btn.id === 'btn-enhance-main') return;
+    if (btn.classList.contains('deck-btn') || btn.classList.contains('drawer-subtab-btn')) sound.playUiClick('tab');
+    else if (btn.classList.contains('auto-switch-btn')) sound.playUiClick('toggle');
+    else sound.playUiClick('tap');
+  }, { passive: true });
   document.getElementById('btn-test-sfx').addEventListener('click', () => {
     sound.playSfx('anvil_god3');
   });
@@ -2559,17 +2988,19 @@
   // Hero Badge, Weapon Showcase, and Stage Banner click -> Open Character Action Mini-Player!
   document.getElementById('hero-badge-btn').addEventListener('click', () => {
     const st = getStats();
-    const hm = D.HERO_STAGES_META[st.rankObj.skin];
-    actionPlayer.open({ kind: 'hero', id: st.rankObj.skin, weaponTier: S.weaponTier, title: hm.name, subtitle: hm.desc });
+    const sk = (D.HERO_SKINS && D.HERO_SKINS[st.activeHeroSkin]) || D.HERO_STAGES_META[st.activeHeroSkin % 8];
+    actionPlayer.open({ kind: 'hero', id: st.activeHeroSkin, weaponTier: st.activeWeaponSkin, title: sk.name, subtitle: sk.desc });
   });
   document.querySelector('.weapon-showcase').addEventListener('click', () => {
     const st = getStats();
-    actionPlayer.open({ kind: 'hero', id: st.rankObj.skin, weaponTier: S.weaponTier, title: `T${S.weaponTier + 1} · ${st.wData.name}`, subtitle: '장착 무기 오른손 소켓 12페이즈 스윙 액션' });
+    actionPlayer.open({ kind: 'hero', id: st.activeHeroSkin, weaponTier: st.activeWeaponSkin, title: `T${S.weaponTier + 1} · ${st.wData.name}`, subtitle: '장착 무기 오른손 소켓 스윙 액션' });
   });
   document.querySelector('.stage-banner').addEventListener('click', () => {
+    const zInfo = D.getZoneInfo(S.stage);
+    showToast(`📖 [${zInfo.name}] ${zInfo.fact}`);
     const en = enemies[0];
     if (!en) return;
-    actionPlayer.open({ kind: 'monster', id: en.type, isBoss: en.isBoss, title: en.name, subtitle: en.isBoss ? '지구 수문장 보스 모션 프리뷰' : '신도시 현실풍자 몬스터 모션 프리뷰' });
+    actionPlayer.open({ kind: 'monster', id: en.type, isBoss: en.isBoss, title: en.name, subtitle: `${zInfo.region} · ${zInfo.fact}` });
   });
 
   document.getElementById('btn-promote').addEventListener('click', (e) => {
@@ -2577,15 +3008,7 @@
     tryPromote();
   });
   document.getElementById('btn-quest').addEventListener('click', () => {
-    const q = getCurrentQuest();
-    if (q.cur >= q.max) {
-      q.claim(); S.questStep = (S.questStep || 0) + 1;
-      sound.playSfx('goblin_catch');
-      showToast('🏆 등기 마일스톤 달성 보상 수령!');
-      updateHUD(); renderActiveTab();
-    } else {
-      showToast(`🎯 목표 진행 중: ${q.title} (${q.cur}/${q.max})`);
-    }
+    openDrawer('quests');
   });
   const slowMoBtn = document.getElementById('btn-slowmo');
   function syncSlowMoBtn() {
@@ -2643,10 +3066,11 @@
   const DRAWER_TITLES = {
     armor: '📦 갑주·세트 파밍 & 96종 도감',
     realestate: '🏢 부동산 포트폴리오 (월세·강화석)',
-    companions: '👥 전장 용병단 고용 & 승급',
+    companions: '💃 여성 용병단 & 🐾 펫 시스템',
     dungeon: '🗝️ 지하감옥 3대 특수 토벌',
-    enchant: '✨ 집행검 마법 각인',
-    rebirth: '👑 신도시 청약 당첨 & 랜드마크'
+    enchant: '✨ 집행검 마법 각인 & 👗 스킨',
+    rebirth: '👑 신도시 청약 당첨 & 랜드마크',
+    quests: '🎯 퀘스트·현상수배 & 🌍 세계·우주 도감'
   };
   function openDrawer(tabId) {
     S.activeTab = tabId;

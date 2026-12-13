@@ -137,10 +137,16 @@ body.mode-retro-dot canvas.gfx-adaptive { image-rendering: pixelated; }
 .wave-tag { font-size: 9.5px; color: #fde047; flex-shrink: 0; }
 
 .boss-hp-bar-frame {
-  position: relative; width: 100%; height: 15px; margin-top: 4px;
+  position: relative; width: 100%; height: 14px; margin-top: 3px;
   background: rgba(8, 10, 16, 0.92);
   border: 1.5px solid #6b7280; border-radius: 3px; overflow: hidden;
 }
+.enemy-fullname-row {
+  font-size: 9.8px; color: #fde68a; line-height: 1.22; margin-top: 2px;
+  white-space: normal; word-break: keep-all;
+  text-shadow: 0 1px 2px #000;
+}
+.zone-region-mini { color: #bae6fd; font-size: 8.6px; white-space: nowrap; }
 .boss-hp-fill {
   height: 100%;
   background: linear-gradient(90deg, #b91c1c 0%, #e11d48 100%);
@@ -287,9 +293,10 @@ body.mode-retro-dot canvas.gfx-adaptive { image-rendering: pixelated; }
 
 .anvil-ribbon {
   position: absolute;
-  top: 4px; left: 50%; transform: translateX(-50%);
+  top: 7.5px; left: 50%; transform: translateX(-50%);
   color: #ffe27a;
   font-size: 11px;
+  line-height: 1;
   white-space: nowrap;
   text-shadow: 0 1.5px 3px #000, 0 0 8px rgba(245, 158, 11, 0.55);
   z-index: 12;
@@ -663,11 +670,52 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 .mini-dot-pip canvas { image-rendering: pixelated !important; width: 14px; height: 14px; }
 
 .item-body { flex: 1; min-width: 0; }
-.item-head { display: flex; align-items: center; gap: 4px; }
-.item-title { font-size: 11.2px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.item-title { font-size: 11.2px; font-weight: 700; color: #f8fafc; white-space: normal; word-break: keep-all; line-height: 1.25; }
 .item-lv { font-size: 9px; color: var(--gold-bright); background: rgba(245,185,66,0.16); padding: 1px 4px; border-radius: 4px; flex-shrink: 0; }
-.item-desc { font-size: 9.2px; color: var(--text-sub); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.item-yield { font-size: 9.4px; color: var(--emerald-bright); margin-top: 1px; font-weight: 600; }
+.item-desc { font-size: 9.3px; color: var(--text-sub); margin-top: 2px; white-space: normal; word-break: keep-all; line-height: 1.32; }
+.item-yield { font-size: 9.4px; color: var(--emerald-bright); margin-top: 2px; font-weight: 600; white-space: normal; line-height: 1.25; }
+
+/* V7 Drawer Sub-Tabs, Skin Selector Grid, Pet & Quest Cards */
+.drawer-subtabs {
+  display: flex; gap: 6px; margin-bottom: 2px;
+}
+.drawer-subtab-btn {
+  flex: 1; padding: 6px 8px; border-radius: 6px;
+  background: #171f30; border: 1.5px solid #414f6b; color: #cbd5e1;
+  font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.drawer-subtab-btn.active {
+  background: linear-gradient(180deg, #7c5b22 0%, #46310f 100%);
+  border-color: #fde047; color: #fffbeb;
+  box-shadow: inset 0 0 10px rgba(254,240,138,0.28);
+}
+.skin-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px;
+}
+.skin-card {
+  background: #0e1422; border: 1.5px solid #3c4a66; border-radius: 7px;
+  padding: 5px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; text-align: center;
+}
+.skin-card.selected { border-color: #fde047; box-shadow: inset 0 0 12px rgba(250,204,21,0.35); background: #221d12; }
+.skin-card.locked { opacity: 0.42; filter: grayscale(0.85); }
+.skin-card canvas { width: 48px; height: 48px; }
+.skin-name { font-size: 8.6px; color: #f1f5f9; line-height: 1.2; word-break: keep-all; }
+.skin-tag { font-size: 7.8px; color: #fde68a; }
+.astro-fact-banner {
+  background: linear-gradient(90deg, rgba(15,23,42,0.92), rgba(30,27,75,0.92));
+  border: 1px solid #6366f1; border-radius: 6px; padding: 6px 8px;
+  font-size: 9.8px; color: #e0e7ff; line-height: 1.38;
+}
+.quest-row-card {
+  background: linear-gradient(180deg, #1b2436 0%, #111723 100%);
+  border: 1.5px solid #415170; border-radius: 7px; padding: 7px 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.quest-row-card.ready { border-color: #34d399; box-shadow: inset 0 0 12px rgba(16,185,129,0.25); }
+.quest-prog-bar { width: 100%; height: 6px; background: #090d16; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.quest-prog-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #34d399); }
 
 .buy-btn {
   background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
@@ -846,7 +894,7 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 /* 3. Short-Height Portrait Phones (<= 740px height: 360x640, 375x667, 412x732) */
 @media (max-height: 740px) and (orientation: portrait) {
   .anvil-dock { height: 156px; margin-top: -8px; padding: 20px 8px 7px; }
-  .anvil-ribbon { font-size: 9.8px; top: 3px; }
+  .anvil-ribbon { font-size: 9.8px; top: 5.5px; }
   .tube-gauge-col { margin-top: -6px; }
   .tube-frame, .tube-sprite { height: 96px; }
   .tube-liquid-mask { top: 33px; bottom: 15px; }

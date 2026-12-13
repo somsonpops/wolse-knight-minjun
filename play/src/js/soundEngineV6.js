@@ -79,10 +79,13 @@
       this.ctx = null;
       this.bgmMaster = null;
       this.sfxMaster = null;
+      this.uiMaster = null;
       this.bgmEnabled = true;
       this.sfxEnabled = true;
+      this.uiEnabled = true;
       this.bgmVolume = 0.55;
       this.sfxVolume = 0.78;
+      this.uiVolume = 0.65;
       this.currentThemeId = 'alleys';
       this.activeDeck = null;
       this.loadSettings();
@@ -93,8 +96,10 @@
         const s = JSON.parse(localStorage.getItem('wolse_v6_audio') || '{}');
         if (typeof s.bgmEnabled === 'boolean') this.bgmEnabled = s.bgmEnabled;
         if (typeof s.sfxEnabled === 'boolean') this.sfxEnabled = s.sfxEnabled;
+        if (typeof s.uiEnabled === 'boolean') this.uiEnabled = s.uiEnabled;
         if (typeof s.bgmVolume === 'number') this.bgmVolume = Math.max(0, Math.min(1, s.bgmVolume));
         if (typeof s.sfxVolume === 'number') this.sfxVolume = Math.max(0, Math.min(1, s.sfxVolume));
+        if (typeof s.uiVolume === 'number') this.uiVolume = Math.max(0, Math.min(1, s.uiVolume));
       } catch (_) {}
     }
 
@@ -103,8 +108,10 @@
         localStorage.setItem('wolse_v6_audio', JSON.stringify({
           bgmEnabled: this.bgmEnabled,
           sfxEnabled: this.sfxEnabled,
+          uiEnabled: this.uiEnabled,
           bgmVolume: this.bgmVolume,
-          sfxVolume: this.sfxVolume
+          sfxVolume: this.sfxVolume,
+          uiVolume: this.uiVolume
         }));
       } catch (_) {}
     }
@@ -116,8 +123,10 @@
         this.ctx = new AC();
         this.bgmMaster = this.ctx.createGain();
         this.sfxMaster = this.ctx.createGain();
+        this.uiMaster = this.ctx.createGain();
         this.bgmMaster.connect(this.ctx.destination);
         this.sfxMaster.connect(this.ctx.destination);
+        this.uiMaster.connect(this.ctx.destination);
         this.applyBusVolumes();
         this.crossfadeToTheme(this.currentThemeId, true);
       }
@@ -132,8 +141,10 @@
       const now = this.ctx.currentTime;
       const bTarget = (this.bgmEnabled && this.bgmVolume > 0.001) ? this.bgmVolume * 0.24 : 0;
       const sTarget = (this.sfxEnabled && this.sfxVolume > 0.001) ? this.sfxVolume * 0.48 : 0;
+      const uTarget = (this.uiEnabled && this.uiVolume > 0.001) ? this.uiVolume * 0.42 : 0;
       this.bgmMaster.gain.setTargetAtTime(bTarget, now, 0.05);
       this.sfxMaster.gain.setTargetAtTime(sTarget, now, 0.02);
+      if (this.uiMaster) this.uiMaster.gain.setTargetAtTime(uTarget, now, 0.02);
     }
 
     suspend() {
@@ -143,7 +154,7 @@
     }
 
     resumeIfActive() {
-      if (this.ctx && this.ctx.state === 'suspended' && (this.bgmEnabled || this.sfxEnabled)) {
+      if (this.ctx && this.ctx.state === 'suspended' && (this.bgmEnabled || this.sfxEnabled || this.uiEnabled)) {
         this.ctx.resume().catch(() => {});
       }
     }
@@ -162,6 +173,13 @@
       this.saveSettings();
     }
 
+    setUiEnabled(flag) {
+      this.uiEnabled = !!flag;
+      if (this.uiEnabled) this.ensureContext();
+      this.applyBusVolumes();
+      this.saveSettings();
+    }
+
     setBgmVolume(val01) {
       this.bgmVolume = Math.max(0, Math.min(1, val01));
       this.applyBusVolumes();
@@ -170,6 +188,12 @@
 
     setSfxVolume(val01) {
       this.sfxVolume = Math.max(0, Math.min(1, val01));
+      this.applyBusVolumes();
+      this.saveSettings();
+    }
+
+    setUiVolume(val01) {
+      this.uiVolume = Math.max(0, Math.min(1, val01));
       this.applyBusVolumes();
       this.saveSettings();
     }
@@ -303,8 +327,38 @@
       osc.stop(startAt + dur + 0.01);
     }
 
+    playUiClick(kind = 'tap') {
+      if (!this.uiEnabled || this.uiVolume <= 0.001 || !this.ensureContext()) return;
+      const now = this.ctx.currentTime;
+      const dest = this.uiMaster || this.sfxMaster;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      if (kind === 'tab') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(920, now + 0.045);
+        g.gain.setValueAtTime(0.32, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      } else if (kind === 'toggle') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.055);
+        g.gain.setValueAtTime(0.34, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(840, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.035);
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      }
+      osc.connect(g).connect(dest);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+
     /**
-     * 16종 상황별 노이즈 레이어 합성 효과음(SFX)
+     * 16종 상황별 노이즈 레이어 합성 전투·타격 효과음(Combat SFX)
      */
     playSfx(type) {
       if (!this.sfxEnabled || !this.ensureContext()) return;

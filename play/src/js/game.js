@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoBoss'];
-  const APP_VERSION = '8.0.0';
+  const APP_VERSION = '8.0.1';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=800';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=801';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const isNewerVer = (remoteV, localV) => {
@@ -1338,8 +1338,8 @@
   }
 
   function resolveBiomeKey(stage, tab, isBoss) {
-    if (tab === 'dungeon' || isBoss) return 'underground';
-    return D.getZoneInfo(stage).bg || 'alleys';
+    // Always keep the current stage's true Korea/World/Space background smoothly without flashing to underground!
+    return D.getZoneInfo(stage).bg || 'kr_rural';
   }
 
   function getDistrictBiomeLabel(stage) {
@@ -1388,10 +1388,7 @@
       bCtx.fillStyle = topVig;
       bCtx.fillRect(0, 0, VW, Math.min(165, VH * 0.36));
       if (S.feverTimer > 0) {
-        bCtx.fillStyle = 'rgba(72, 12, 46, 0.22)';
-        bCtx.fillRect(0, 0, VW, VH);
-      } else if (inBossFight) {
-        bCtx.fillStyle = 'rgba(36, 6, 14, 0.16)';
+        bCtx.fillStyle = 'rgba(72, 12, 46, 0.08)';
         bCtx.fillRect(0, 0, VW, VH);
       }
       // Fast foreground road markers for crisp parallax contrast

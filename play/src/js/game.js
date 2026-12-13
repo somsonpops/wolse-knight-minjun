@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.3.1';
+  const APP_VERSION = '11.3.2';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1131';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1132';
   const WAVES_PER_STAGE = 25; // Rich 25-wave district progression (24 normal waves + 25/25 epic Boss showdown!)
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -1185,17 +1185,17 @@
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      // True Boss-grade HP (18.0x normal + Boss Heavy Armor + Phase Resilience Shield!)
+      // True Boss-grade HP (18.0x normal + Time-Windowed Armor Resilience -> minimum ~17s, normal 22s-42s!)
       const bossHp = Math.max(8500, Math.floor(hpBase * 18.0));
-      enemies.push({ x: 432, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
+      enemies.push({ x: 432, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, dmgBudget: bossHp * 0.06, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
-      // 1:1 (One-by-One) meaty duel! Normal mobs survive 3-6 crisp swings so upgrades feel impactful!
+      // 1:1 (One-by-One) meaty duel! Time-windowed resilience prevents 15-bullet instant melting (minimum ~3.0s/mob!)
       const mIdx = (S.stage * 4 + S.wave) % D.MONSTERS.length;
       const vIdx = (S.stage + S.wave) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
       const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + S.wave) % D.ELITE_PREFIXES.length] : '';
       const mobHp = Math.max(150, Math.floor(hpBase * (pref ? 1.18 : 1.00)));
-      enemies.push({ x: 424, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
+      enemies.push({ x: 424, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, dmgBudget: mobHp * 0.25, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
     }
   }
 
@@ -1274,11 +1274,14 @@
       dmg *= effBossMult * 0.72;
     }
     if (isCrit) dmg *= (stats.critDmg / 100);
-    // Commercial Idle-RPG Anti-One-Shot Resilience Shield (Manual Lightning Tap bypasses via ignoreCap=true!)
-    // Prevents paper-thin 0.2s melting even when strongly upgraded: Normal >= 5 hits, Boss >= 22 hits!
+    // V11.3.2 Time-Windowed Armor Resilience (Immune to 15-projectile volley melting! Manual Lightning bypasses via ignoreCap=true!)
+    // Guarantees >= ~3.0s per normal mob (~80s for 24 waves) & >= ~17s per Boss (~100s+ per district!)
     if (!ignoreCap && enemy.maxHp > 0) {
-      const hitCap = enemy.isBoss ? Math.max(1, Math.floor(enemy.maxHp * 0.045)) : Math.max(1, Math.floor(enemy.maxHp * 0.24));
-      if (dmg > hitCap) dmg = hitCap;
+      if (typeof enemy.dmgBudget !== 'number') enemy.dmgBudget = enemy.maxHp * (enemy.isBoss ? 0.06 : 0.25);
+      if (enemy.dmgBudget < enemy.maxHp * (enemy.isBoss ? 0.012 : 0.05)) return;
+      const avail = Math.max(1, Math.floor(enemy.dmgBudget));
+      if (dmg > avail) dmg = avail;
+      enemy.dmgBudget = Math.max(0, enemy.dmgBudget - dmg);
     }
     dmg = Math.max(1, Math.floor(dmg));
 
@@ -2780,6 +2783,12 @@
 
     enemies.forEach((en, idx) => {
       const floorX = en.isBoss ? MIN_BOSS_X : MIN_NORMAL_X;
+      // Refill time-windowed damage budget (Normal: 28% HP/sec -> >=3.0s; Boss: 5.5% HP/sec -> >=17s!)
+      if (en.maxHp > 0) {
+        const rate = en.isBoss ? 0.055 : 0.28;
+        const maxB = en.isBoss ? 0.075 : 0.30;
+        en.dmgBudget = Math.min(en.maxHp * maxB, (typeof en.dmgBudget === 'number' ? en.dmgBudget : 0) + en.maxHp * rate * dt);
+      }
       if (en.flash > 0) en.flash = Math.max(0, en.flash - dt);
       if (en.knockVx > 0.5) {
         const maxRight = en.isBoss ? 418 : Math.min(416, 392 + idx * 14);

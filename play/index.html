@@ -6,8 +6,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>월세기사 김민준 V7.3.3 : 집행검으로 신도시 매입</title>
-  <link rel="stylesheet" href="src/css/style.css?v=94" />
+  <title>월세기사 김민준 V7.3.4 : 집행검으로 신도시 매입</title>
+  <link rel="stylesheet" href="src/css/style.css?v=95" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="월세기사 김민준" />
@@ -22,10 +22,11 @@
       <img src="public/assets/title_keyart.jpg" alt="월세기사 김민준 V6.0" class="title-splash-bg" />
       <div class="title-splash-vignette"></div>
       <div class="title-splash-footer">
-        <div class="title-splash-badge pixel-font">V7.3.3 SD OVERHAUL · 64 WEAPONS · 32 SKINS · ASTRONOMY</div>
+        <div class="title-splash-badge pixel-font">V7.3.4 SD OVERHAUL · 64 WEAPONS · 32 SKINS · ASTRONOMY</div>
         <div class="title-splash-save pixel-font" id="title-save-status">제 1지구 · 신규 출정 준비 완료</div>
         <button id="btn-start-game" class="title-start-btn pixel-font" tabindex="-1">⚔️ 신도시 매입 출정하기</button>
-        <div class="title-splash-sub">터치 시 8종 다이내믹 BGM &amp; 16종 타격 SFX 활성화</div>
+        <button id="btn-splash-import" class="mini-btn pixel-font" style="padding:5px 12px;font-size:10px;border-color:#38bdf8;color:#bae6fd;" tabindex="-1">📥 세이브 코드 · 이동 링크로 이어하기</button>
+        <div class="title-splash-sub" id="title-splash-hint">터치 시 8종 다이내믹 BGM &amp; 16종 타격 SFX 활성화</div>
       </div>
     </div>
 
@@ -202,6 +203,20 @@
           <div style="display:flex;gap:6px;margin-top:6px;">
             <button class="mini-btn" id="btn-test-sfx" style="flex:1;padding:5px;" tabindex="-1">🔨 타격음 미리듣기</button>
             <button class="mini-btn btn-danger-reset" id="btn-reset" style="padding:5px 10px;" tabindex="-1">🗑️ 초기화</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head pixel-font"><span>💾 세이브 백업 · 이동 (카톡↔사파리↔앱)</span></div>
+          <div style="font-size:9.3px;color:#94a3b8;line-height:1.4;margin-bottom:6px;">
+            아이폰 카톡 브라우저와 사파리는 저장공간이 분리됩니다. 아래 <strong style="color:#fde047;">[이동 링크 복사]</strong> 후 사파리 주소창에 붙여넣으면 1초 만에 그대로 이어집니다!
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            <button class="mini-btn active-toggle" id="btn-export-link" style="width:100%;padding:6px;font-size:10.5px;" tabindex="-1">🔗 사파리·다른 기기 이어하기 이동 링크 복사</button>
+            <div style="display:flex;gap:5px;">
+              <button class="mini-btn" id="btn-export-code" style="flex:1;padding:5px;" tabindex="-1">📋 세이브 코드 복사</button>
+              <button class="mini-btn" id="btn-import-code" style="flex:1;padding:5px;border-color:#38bdf8;color:#bae6fd;" tabindex="-1">📥 코드 불러오기</button>
+            </div>
           </div>
         </div>
       </div>
@@ -460,11 +475,11 @@
   </div>
 
   <!-- Classical ordered scripts: works immediately on local file:/// double-click AND Capacitor WebView -->
-  <script src="src/js/data.js?v=94"></script>
-  <script src="src/js/motionEngineV6.js?v=94"></script>
-  <script src="src/js/soundEngineV6.js?v=94"></script>
-  <script src="src/js/graphicsAndModalV6.js?v=94"></script>
-  <script src="src/js/pixelEngine.js?v=94"></script>
-  <script src="src/js/game.js?v=94"></script>
+  <script src="src/js/data.js?v=95"></script>
+  <script src="src/js/motionEngineV6.js?v=95"></script>
+  <script src="src/js/soundEngineV6.js?v=95"></script>
+  <script src="src/js/graphicsAndModalV6.js?v=95"></script>
+  <script src="src/js/pixelEngine.js?v=95"></script>
+  <script src="src/js/game.js?v=95"></script>
 </body>
 </html>

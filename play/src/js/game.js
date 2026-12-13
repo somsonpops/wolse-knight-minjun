@@ -10,23 +10,36 @@
   const P = window.PixelEngine;
   const V6 = window.WolseV6;
   const SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LIVE';
+  const BACKUP_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_BACKUP';
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoBoss'];
-  const APP_VERSION = '7.3.3';
+  const APP_VERSION = '7.3.4';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=733';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=734';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
-  // Auto-refresh stale GitHub Pages mobile browser cache when a newer version is deployed (100% offline-safe)
+  const isNewerVer = (remoteV, localV) => {
+    const a = String(remoteV || '').split('.').map(n => parseInt(n, 10) || 0);
+    const b = String(localV || '').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  };
+
+  // Auto-refresh stale GitHub Pages mobile browser cache ONLY when remote version is strictly newer (one-shot, 100% offline-safe)
   if (location.protocol === 'https:' && navigator.onLine) {
     try {
       fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
         .then(r => r.ok ? r.json() : null)
         .then(info => {
-          if (info && info.version && info.version !== APP_VERSION) {
-            const u = new URL(location.href);
-            if (u.searchParams.get('v') !== info.version) {
+          if (info && info.version && isNewerVer(info.version, APP_VERSION)) {
+            const guardKey = 'wolse_reloaded_' + info.version;
+            if (!sessionStorage.getItem(guardKey)) {
+              sessionStorage.setItem(guardKey, '1');
+              const u = new URL(location.href);
               u.searchParams.set('v', info.version);
               location.replace(u.toString());
             }
@@ -149,34 +162,188 @@
     lastSavedAt: Date.now()
   });
 
+  function safeNum(v, fallback, minV, maxV) {
+    const n = Number(v);
+    if (v === null || v === undefined || !isFinite(n)) return fallback;
+    let out = n;
+    if (typeof minV === 'number' && out < minV) out = minV;
+    if (typeof maxV === 'number' && out > maxV) out = maxV;
+    return out;
+  }
+
+  function sanitizeNumMap(obj, maxVal) {
+    const res = {};
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return res;
+    Object.keys(obj).forEach(k => {
+      const n = Number(obj[k]);
+      if (obj[k] !== null && isFinite(n) && n >= 0) {
+        res[k] = typeof maxVal === 'number' ? Math.min(maxVal, n) : n;
+      }
+    });
+    return res;
+  }
+
+  function sanitizeState(rawObj) {
+    const def = defaultState();
+    const s = (rawObj && typeof rawObj === 'object') ? Object.assign(def, rawObj) : def;
+    s.cash = safeNum(s.cash, 0, 0, 1e300);
+    s.stones = safeNum(s.stones, 0, 0, 1e300);
+    s.boxes = safeNum(s.boxes, 0, 0, 1e9);
+    s.boxesOpened = safeNum(s.boxesOpened, 0, 0, 1e12);
+    s.tickets = safeNum(s.tickets, 3, 0, 99);
+    s.ticketProg = safeNum(s.ticketProg, 0, 0, 1);
+    s.relicPts = safeNum(s.relicPts, 0, 0, 1e15);
+    s.rebirthCount = Math.floor(safeNum(s.rebirthCount, 0, 0, 1e9));
+    s.claimedDistrictLots = Math.floor(safeNum(s.claimedDistrictLots, 0, 0, 1e9));
+    s.stoneAlchemyCount = Math.floor(safeNum(s.stoneAlchemyCount, 0, 0, 1e9));
+    s.stage = Math.floor(safeNum(s.stage, 1, 1, 1e9));
+    s.maxStage = Math.max(s.stage, Math.floor(safeNum(s.maxStage, s.stage, 1, 1e9)));
+    s.wave = Math.floor(safeNum(s.wave, 1, 1, 5));
+    s.rankIdx = Math.floor(safeNum(s.rankIdx, 0, 0, 1e6));
+    s.rankStep = Math.floor(safeNum(s.rankStep, 1, 1, 10));
+    s.rankTranscend = Math.floor(safeNum(s.rankTranscend, 0, 0, 1e6));
+    s.inflationMult = safeNum(s.inflationMult, 1.0, 1.0, 1e12);
+    s.grudgeStacks = Math.floor(safeNum(s.grudgeStacks, 0, 0, 1e6));
+    s.weaponTier = Math.floor(safeNum(s.weaponTier, 0, 0, 1e6));
+    s.weaponQuality = Math.floor(safeNum(s.weaponQuality, 0, 0, 4));
+    s.weaponPlus = Math.floor(safeNum(s.weaponPlus, 0, 0, 12));
+    s.transcendStars = Math.floor(safeNum(s.transcendStars, 0, 0, 1e6));
+    s.pity = safeNum(s.pity, 0, 0, 100);
+    s.anvilCombo = Math.floor(safeNum(s.anvilCombo, 0, 0, 1e9));
+    s.feverCharge = safeNum(s.feverCharge, 0, 0, 100);
+    s.feverTimer = safeNum(s.feverTimer, 0, 0, 3600);
+    s.mineLv = Math.floor(safeNum(s.mineLv, 1, 1, 1e9));
+    s.vaultLv = Math.floor(safeNum(s.vaultLv, 1, 1, 1e9));
+    s.towerFloor = Math.floor(safeNum(s.towerFloor, 0, 0, 1e9));
+    s.questStep = Math.floor(safeNum(s.questStep, 0, 0, 1e9));
+    s.marketIdx = Math.floor(safeNum(s.marketIdx, 0, 0, 20));
+    s.marketTimer = safeNum(s.marketTimer, 40, 1, 300);
+    s.qKills = Math.floor(safeNum(s.qKills, 0, 0, 1e12));
+    s.qBoss = Math.floor(safeNum(s.qBoss, 0, 0, 1e12));
+    s.qEnhance = Math.floor(safeNum(s.qEnhance, 0, 0, 1e12));
+    s.qBoxes = Math.floor(safeNum(s.qBoxes, 0, 0, 1e12));
+    s.qPromote = Math.floor(safeNum(s.qPromote, 0, 0, 1e12));
+    s.lastSavedAt = safeNum(s.lastSavedAt, Date.now(), 0, Date.now() + 86400000);
+
+    if (!Array.isArray(s.unlockedSwords) || s.unlockedSwords.length === 0) s.unlockedSwords = [0];
+    else {
+      s.unlockedSwords = s.unlockedSwords.map(x => Math.floor(safeNum(x, 0, 0, 1e6))).filter((v, i, a) => a.indexOf(v) === i);
+      if (!s.unlockedSwords.includes(s.weaponTier)) s.unlockedSwords.push(s.weaponTier);
+    }
+    if (!Array.isArray(s.discoveredArmorKeys) || s.discoveredArmorKeys.length === 0) {
+      s.discoveredArmorKeys = ['helm_0', 'shoulder_0', 'chest_0', 'glove_0', 'boots_0', 'sub_0'];
+    }
+    const initArm = createInitialArmor();
+    if (!s.equippedArmor || typeof s.equippedArmor !== 'object') s.equippedArmor = initArm;
+    D.ARMOR_SLOTS.forEach(sm => {
+      const it = s.equippedArmor[sm.slot];
+      if (!it || typeof it !== 'object') {
+        s.equippedArmor[sm.slot] = initArm[sm.slot];
+      } else {
+        it.tier = Math.floor(safeNum(it.tier, 0, 0, 15));
+        it.plus = Math.floor(safeNum(it.plus, 0, 0, 1e12));
+        it.dupeCount = Math.floor(safeNum(it.dupeCount, 0, 0, 1e12));
+        it.prefMult = safeNum(it.prefMult, 1.0, 0.5, 10);
+        if (!it.rarity) it.rarity = 'D';
+        if (!it.prefix) it.prefix = '[남향집]';
+      }
+    });
+    if (!Array.isArray(s.enchants) || s.enchants.length === 0) {
+      s.enchants = def.enchants;
+    } else {
+      s.enchants = s.enchants.map((en, i) => (en && typeof en === 'object' && en.type) ? {
+        type: en.type,
+        grade: en.grade || 'B',
+        val: safeNum(en.val, 10, 0, 1e6),
+        locked: !!en.locked
+      } : (def.enchants[i] || def.enchants[0]));
+    }
+    s.realEstates = sanitizeNumMap(s.realEstates, 1e7);
+    s.companions = sanitizeNumMap(s.companions, 1e7);
+    s.companionSkins = sanitizeNumMap(s.companionSkins, 2);
+    s.pets = sanitizeNumMap(s.pets, 1e7);
+    s.relics = sanitizeNumMap(s.relics, 1e7);
+    s.landmarks = sanitizeNumMap(s.landmarks, 1e7);
+    s.repeatQuestLv = sanitizeNumMap(s.repeatQuestLv, 1e7);
+    if (!Array.isArray(s.equippedPets)) s.equippedPets = [];
+    if (s.rankIdx === 15 && (s.rankTranscend || 0) > 0 && D.SOCIAL_RANKS.length > 16) {
+      const extraRanks = D.SOCIAL_RANKS.length - 1 - 15;
+      const moveUp = Math.min(extraRanks, s.rankTranscend);
+      s.rankIdx += moveUp;
+      s.rankTranscend -= moveUp;
+    }
+    return s;
+  }
+
+  function encodeSavePayload(stateObj) {
+    const clean = sanitizeState(stateObj);
+    const jsonStr = JSON.stringify(clean);
+    const bytes = new TextEncoder().encode(jsonStr);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeSavePayload(inputStr) {
+    let raw = String(inputStr || '').trim();
+    const hashIdx = raw.indexOf('#save=');
+    if (hashIdx >= 0) raw = raw.slice(hashIdx + 6);
+    const qIdx = raw.indexOf('save=');
+    if (qIdx >= 0 && raw.startsWith('http')) raw = raw.slice(qIdx + 5).split('&')[0];
+    if (raw.startsWith('WK7:')) raw = raw.slice(4);
+    raw = raw.replace(/\s+/g, '');
+    if (!raw) throw new Error('EMPTY_CODE');
+    // Accept raw JSON paste directly too
+    if (raw.startsWith('{')) return sanitizeState(JSON.parse(raw));
+    const pad = raw.length % 4 === 0 ? '' : '='.repeat(4 - (raw.length % 4));
+    const b64 = raw.replace(/-/g, '+').replace(/_/g, '/') + pad;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const jsonStr = new TextDecoder().decode(bytes);
+    return sanitizeState(JSON.parse(jsonStr));
+  }
+
   let S = defaultState();
   let loadedExistingSave = false;
+  let restoredFromLinkMsg = '';
+
+  // 1) Check #save=... URL hash first (1-tap KakaoTalk <-> Safari <-> Android transfer!)
   try {
-    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
-    if (raw) {
+    const h = String(location.hash || '');
+    if (h.startsWith('#save=') && h.length > 16) {
+      S = decodeSavePayload(h);
       loadedExistingSave = true;
-      S = Object.assign(defaultState(), JSON.parse(raw));
-      if (!S.equippedArmor || !S.equippedArmor.helm) S.equippedArmor = createInitialArmor();
-      D.ARMOR_SLOTS.forEach(sm => {
-        if (S.equippedArmor[sm.slot] && !S.equippedArmor[sm.slot].prefMult) S.equippedArmor[sm.slot].prefMult = 1.0;
-      });
-      if (!Array.isArray(S.unlockedSwords) || S.unlockedSwords.length === 0) S.unlockedSwords = [0];
-      if (!Array.isArray(S.discoveredArmorKeys) || S.discoveredArmorKeys.length === 0) {
-        S.discoveredArmorKeys = ['helm_0', 'shoulder_0', 'chest_0', 'glove_0', 'boots_0', 'sub_0'];
-      }
-      if (!S.landmarks || typeof S.landmarks !== 'object') S.landmarks = {};
-      if (typeof S.claimedDistrictLots !== 'number') S.claimedDistrictLots = 0;
-      if (typeof S.stoneAlchemyCount !== 'number') S.stoneAlchemyCount = 0;
-      if (typeof S.weaponQuality !== 'number') S.weaponQuality = 0;
-      // Seamless migration: promote legacy Rank 16 + rankTranscend directly into new Ranks 17..24!
-      if (S.rankIdx === 15 && (S.rankTranscend || 0) > 0 && D.SOCIAL_RANKS.length > 16) {
-        const extraRanks = D.SOCIAL_RANKS.length - 1 - 15;
-        const moveUp = Math.min(extraRanks, S.rankTranscend);
-        S.rankIdx += moveUp;
-        S.rankTranscend -= moveUp;
-      }
+      restoredFromLinkMsg = `✅ 이동 링크에서 제 ${S.stage}지구 세이브를 자동 복원했습니다!`;
+      try {
+        const ser = JSON.stringify(S);
+        localStorage.setItem(SAVE_KEY, ser);
+        localStorage.setItem(BACKUP_SAVE_KEY, ser);
+      } catch (_) {}
+      try {
+        if (history && history.replaceState) {
+          history.replaceState(null, document.title, location.pathname + location.search);
+        }
+      } catch (_) {}
     }
   } catch (_) {}
+
+  // 2) Otherwise load from primary / backup / legacy localStorage with full auto-repair
+  if (!loadedExistingSave) {
+    const candidates = [SAVE_KEY, BACKUP_SAVE_KEY, LEGACY_SAVE_KEY];
+    for (let ci = 0; ci < candidates.length; ci++) {
+      try {
+        const raw = localStorage.getItem(candidates[ci]);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          S = sanitizeState(parsed);
+          loadedExistingSave = true;
+          break;
+        }
+      } catch (_) {}
+    }
+  }
 
   // Dedicated auto-mode preference store (always persists immediately & survives rapid reloads / tab switches)
   try {
@@ -191,7 +358,20 @@
 
   function saveStateNow() {
     S.lastSavedAt = Date.now();
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (_) {}
+    // Clamp critical live values before serializing so Infinity NEVER becomes null in JSON!
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 1e300;
+    else if (S.cash > 1e300) S.cash = 1e300;
+    if (!isFinite(S.stones) || S.stones < 0) S.stones = 1e300;
+    else if (S.stones > 1e300) S.stones = 1e300;
+    if (!isFinite(S.inflationMult) || S.inflationMult < 1) S.inflationMult = 1.0;
+    else if (S.inflationMult > 1e12) S.inflationMult = 1e12;
+    try {
+      const ser = JSON.stringify(S);
+      localStorage.setItem(SAVE_KEY, ser);
+      if ((S.maxStage || 1) >= 2 || (S.cash || 0) > 0 || (S.rankIdx || 0) > 0) {
+        localStorage.setItem(BACKUP_SAVE_KEY, ser);
+      }
+    } catch (_) {}
     try {
       const prefs = {};
       AUTO_FLAG_KEYS.forEach(k => { prefs[k] = !!S[k]; });
@@ -402,13 +582,13 @@
     });
 
     const totalSubCount = (S.rebirthCount || 0) + (S.claimedDistrictLots || 0);
-    const subAtkMult = Math.pow(1.38, Math.min(40, totalSubCount)) * Math.pow(1.12, Math.max(0, totalSubCount - 40));
-    const subCashMult = Math.pow(1.28, Math.min(40, totalSubCount)) * Math.pow(1.10, Math.max(0, totalSubCount - 40));
-    const subStoneMult = (1 + totalSubCount * 0.18) * Math.pow(1.06, Math.max(0, totalSubCount - 40));
-    const lmAtkMult = Math.pow(1.25, lmLv('lm_skip')) * Math.pow(1.45, lmLv('lm_skyline'));
-    const lmCashMult = Math.pow(1.50, lmLv('lm_finance'));
-    const lmStoneMult = Math.pow(1.35, lmLv('lm_finance')) * Math.pow(1.40, lmLv('lm_forge'));
-    const lmCostDisc = Math.max(0.25, Math.pow(0.92, lmLv('lm_forge')));
+    const subAtkMult = Math.min(1e240, Math.pow(1.38, Math.min(40, totalSubCount)) * Math.pow(1.12, Math.min(4000, Math.max(0, totalSubCount - 40))));
+    const subCashMult = Math.min(1e240, Math.pow(1.28, Math.min(40, totalSubCount)) * Math.pow(1.10, Math.min(4000, Math.max(0, totalSubCount - 40))));
+    const subStoneMult = Math.min(1e240, (1 + totalSubCount * 0.18) * Math.pow(1.06, Math.min(5000, Math.max(0, totalSubCount - 40))));
+    const lmAtkMult = Math.min(1e240, Math.pow(1.25, Math.min(2000, lmLv('lm_skip'))) * Math.pow(1.45, Math.min(1400, lmLv('lm_skyline'))));
+    const lmCashMult = Math.min(1e240, Math.pow(1.50, Math.min(1300, lmLv('lm_finance'))));
+    const lmStoneMult = Math.min(1e240, Math.pow(1.35, Math.min(1600, lmLv('lm_finance'))) * Math.pow(1.40, Math.min(1500, lmLv('lm_forge'))));
+    const lmCostDisc = Math.max(0.25, Math.pow(0.92, Math.min(50, lmLv('lm_forge'))));
 
     let minArmorTier = 15, weakestSlot = 'helm', armorAtkMult = 1, armorCapRaw = 0, totalArmorPlus = 0;
     let creditScore = 350 + (S.discoveredArmorKeys ? S.discoveredArmorKeys.length : 6) * 8
@@ -3350,6 +3530,7 @@
   document.getElementById('btn-reset').addEventListener('click', () => {
     if (confirm('모든 하드코어 파밍 데이터를 초기화하고 고시원 총무부터 다시 시작할까요?')) {
       localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(BACKUP_SAVE_KEY);
       localStorage.removeItem(LEGACY_SAVE_KEY);
       localStorage.removeItem(AUTO_PREFS_KEY);
       S = defaultState();
@@ -3358,33 +3539,114 @@
     }
   });
 
-  // Title Keyart Splash Screen Wiring (Starts game & unlocks WebAudio cleanly)
+  // Title Keyart Splash Screen Wiring (Starts game & unlocks WebAudio cleanly, resilient against iOS Safari quirks!)
   const titleSplashEl = document.getElementById('title-splash');
   const titleSaveEl = document.getElementById('title-save-status');
-  if (titleSaveEl) {
+  const startBtnEl = document.getElementById('btn-start-game');
+  const splashImportBtn = document.getElementById('btn-splash-import');
+  const splashHintEl = document.getElementById('title-splash-hint');
+  function refreshSplashStatus() {
+    if (!titleSaveEl) return;
     const rankTitle = D.getSocialRank(S.rankIdx).title;
-    titleSaveEl.textContent = loadedExistingSave
+    titleSaveEl.textContent = (loadedExistingSave || S.maxStage > 1 || S.cash > 0)
       ? `신도시 제 ${S.stage}지구 이어하기 · ${rankTitle}`
       : `제 1지구 · ${rankTitle} 신규 출정 준비 완료`;
+  }
+  refreshSplashStatus();
+  if (splashHintEl && /KAKAOTALK/i.test(navigator.userAgent || '')) {
+    splashHintEl.textContent = '💡 카톡 브라우저 ↔ 사파리는 저장공간이 분리됩니다! ⚙️설정에서 [이동 링크]로 1초 이전 가능';
+    splashHintEl.style.color = '#fde68a';
   }
   const dismissSplash = () => {
     if (!titleSplashEl || titleSplashEl.classList.contains('hidden')) return;
     titleSplashEl.classList.add('hidden');
     gameStarted = true;
     lastTs = performance.now();
-    sound.ensureContext();
-    sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
-    sound.playSfx('deed_stamp');
-    syncAutoModalUI();
-    const activeAutoCnt = AUTO_FLAG_KEYS.filter(k => k !== 'autoBoss' && S[k]).length;
-    if (activeAutoCnt > 0) {
-      primeAndRunAutoSystems();
-      showToast(`🤖 저장된 AI 자동 모드 ${activeAutoCnt}종 즉시 가동!`);
-    }
-    updateHUD();
+    try { sound.ensureContext(); } catch (_) {}
+    try { sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab); } catch (_) {}
+    try { sound.playSfx('deed_stamp'); } catch (_) {}
+    try { syncAutoModalUI(); } catch (_) {}
+    try {
+      const activeAutoCnt = AUTO_FLAG_KEYS.filter(k => k !== 'autoBoss' && S[k]).length;
+      if (activeAutoCnt > 0) {
+        primeAndRunAutoSystems();
+        showToast(restoredFromLinkMsg || `🤖 저장된 AI 자동 모드 ${activeAutoCnt}종 즉시 가동!`);
+      } else if (restoredFromLinkMsg) {
+        showToast(restoredFromLinkMsg);
+      }
+      restoredFromLinkMsg = '';
+    } catch (_) {}
+    try { updateHUD(); } catch (_) {}
   };
+  if (startBtnEl) {
+    startBtnEl.addEventListener('click', (e) => { e.stopPropagation(); dismissSplash(); });
+  }
   if (titleSplashEl) titleSplashEl.addEventListener('click', dismissSplash);
   else { gameStarted = true; primeAndRunAutoSystems(); }
+
+  // 1-Tap Save Transfer (KakaoTalk <-> Safari <-> Android APK)
+  function copyTextRobust(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`📋 ${label} 복사 완료! 사파리나 다른 기기에 붙여넣기 하세요!`);
+      }).catch(() => {
+        window.prompt(`${label} (전체 선택 후 복사해 주세요):`, text);
+      });
+    } else {
+      window.prompt(`${label} (전체 선택 후 복사해 주세요):`, text);
+    }
+  }
+  function triggerSaveImport() {
+    const pasted = window.prompt('백업한 세이브 코드(WK7:...) 또는 [이어하기 이동 링크]를 붙여넣어 주세요:');
+    if (!pasted || !pasted.trim()) return;
+    try {
+      const imported = decodeSavePayload(pasted);
+      S = imported;
+      loadedExistingSave = true;
+      saveStateNow();
+      refreshSplashStatus();
+      syncAutoModalUI();
+      spawnWave();
+      renderQuickSwordTray(true);
+      updateHUD();
+      renderActiveTab();
+      showToast(`✅ 세이브 복원 완료! 신도시 제 ${S.stage}지구로 이어합니다!`);
+    } catch (_) {
+      alert('세이브 코드 형식이 올바르지 않습니다. 전체 코드를 빠짐없이 복사했는지 확인해 주세요.');
+    }
+  }
+  if (splashImportBtn) {
+    splashImportBtn.addEventListener('click', (e) => { e.stopPropagation(); triggerSaveImport(); });
+  }
+  const btnExportLink = document.getElementById('btn-export-link');
+  if (btnExportLink) {
+    btnExportLink.addEventListener('click', () => {
+      try {
+        saveStateNow();
+        const payload = encodeSavePayload(S);
+        const link = `${PLAY_URL.split('#')[0]}#save=${payload}`;
+        copyTextRobust(link, '사파리/기기 이어하기 이동 링크');
+      } catch (_) {
+        showToast('링크 생성 중 오류가 발생했습니다.');
+      }
+    });
+  }
+  const btnExportCode = document.getElementById('btn-export-code');
+  if (btnExportCode) {
+    btnExportCode.addEventListener('click', () => {
+      try {
+        saveStateNow();
+        const code = 'WK7:' + encodeSavePayload(S);
+        copyTextRobust(code, '세이브 백업 코드');
+      } catch (_) {
+        showToast('코드 생성 중 오류가 발생했습니다.');
+      }
+    });
+  }
+  const btnImportCode = document.getElementById('btn-import-code');
+  if (btnImportCode) {
+    btnImportCode.addEventListener('click', () => triggerSaveImport());
+  }
 
   // Hardware Back / Escape key modal & drawer dismissal (Android WebView friendly)
   const drawerBackdrop = document.getElementById('deck-drawer-backdrop');
@@ -3778,13 +4040,15 @@
 
   // Default resting deck highlight: 집행검 (matching ui_target_mockup.jpg)
   document.querySelectorAll('.deck-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'enchant'));
-  renderQuickSwordTray(true);
-
-  spawnWave();
-  checkOfflineRewards();
-  syncAutoModalUI();
-  updateHUD();
-  renderActiveTab();
+  try { renderQuickSwordTray(true); } catch (_) {}
+  try { spawnWave(); } catch (_) {}
+  try { checkOfflineRewards(); } catch (_) {}
+  try { syncAutoModalUI(); } catch (_) {}
+  try { updateHUD(); } catch (_) {}
+  try { renderActiveTab(); } catch (_) {}
+  if (restoredFromLinkMsg) {
+    try { showToast(restoredFromLinkMsg); } catch (_) {}
+  }
 
   // Save reliably on page close / backgrounding + every 1s
   window.addEventListener('beforeunload', saveStateNow);

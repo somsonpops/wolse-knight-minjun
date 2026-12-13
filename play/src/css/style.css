@@ -1553,3 +1553,26 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 @media (orientation: landscape) and (max-height: 539px) {
   .rival-hub-strip { display: none; }
 }
+
+/* V10.0.0 Sticky Header + Scrollable Body for Auto-Play Control Modal */
+.auto-modal-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 84dvh;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+.auto-modal-sticky-head {
+  flex-shrink: 0;
+  padding: 12px 13px 10px;
+  background: linear-gradient(180deg, #131c2e 0%, #0d1422 100%);
+  border-bottom: 1.5px solid #334155;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+.auto-modal-scroll-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 13px 12px;
+}

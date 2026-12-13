@@ -18,7 +18,7 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://somsonpops.github.io/wolse-knight-minjun/og-card-v3.jpg" />
-  <link rel="stylesheet" href="src/css/style.css?v=101" />
+  <link rel="stylesheet" href="src/css/style.css?v=102" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="월세기사 김민준" />
@@ -39,7 +39,7 @@
       <img src="public/assets/title_keyart.jpg" alt="월세기사 김민준 V6.0" class="title-splash-bg" />
       <div class="title-splash-vignette"></div>
       <div class="title-splash-footer">
-        <div class="title-splash-badge pixel-font">V9.0.0 REBORN · 보금자리 · 자취밥상 · 라이벌 · 병렬토벌 · 4컷만화</div>
+        <div class="title-splash-badge pixel-font">V10.0.0 GRAND UNIVERSE · 135지역 · 48배경 · 120직업 · 34보금자리</div>
         <div class="title-splash-save pixel-font" id="title-save-status">제 1지구 · 신규 출정 준비 완료</div>
         <button id="btn-start-game" class="title-start-btn pixel-font" tabindex="-1">⚔️ 신도시 매입 출정하기</button>
         <button id="btn-splash-import" class="mini-btn pixel-font" style="padding:5px 12px;font-size:10px;border-color:#38bdf8;color:#bae6fd;" tabindex="-1">📥 세이브 코드 · 이동 링크로 이어하기</button>
@@ -78,100 +78,103 @@
       </div>
     </div>
 
-    <!-- AUTO-PLAY CONVENIENCE CONTROL MODAL -->
+    <!-- AUTO-PLAY CONVENIENCE CONTROL MODAL (V10.0.0 Sticky Header + Fixed Bulk ON/OFF + Scrollable List) -->
     <div class="modal-backdrop" id="auto-modal">
-      <div class="receipt-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="pixel-font" style="font-size:14px;color:#34d399;">🤖 자동 편의 컨트롤 (ON/OFF)</span>
-          <button class="mini-btn" id="btn-close-auto" tabindex="-1">✕ 닫기</button>
-        </div>
-        <div style="font-size:10px;color:#94a3b8;margin-bottom:8px;line-height:1.45;">
-          반복 터치 작업은 자동으로 맡기고, <strong style="color:#ffd166;">유리천장 돌파·부동산 투자·신도시 청약·토벌</strong> 같은 핵심 재미에 집중하세요!
-        </div>
-
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">⚙️ 자동 모루 강화</div>
-            <div class="auto-row-sub">강화석이 모이면 자동으로 집행검 강화·초월 진화</div>
+      <div class="receipt-box auto-modal-box">
+        <div class="auto-modal-sticky-head">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="pixel-font" style="font-size:14px;color:#34d399;">🤖 자동 편의 컨트롤 (ON/OFF)</span>
+            <button class="mini-btn" id="btn-close-auto" tabindex="-1">✕ 닫기</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-anvil" tabindex="-1">OFF</button>
-        </div>
-
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">🛡️ AI 갑주 자동 관리 (상자·강화·연성)</div>
-            <div class="auto-row-sub">택배 대량개봉·최고티어 자동장착·6부위 균등강화·잉여강화석 연성 자동화</div>
+          <div style="font-size:9.8px;color:#cbd5e1;margin-bottom:7px;line-height:1.4;">
+            반복 터치 작업은 자동화하고, <strong style="color:#ffd166;">유리천장 돌파·부동산·청약·보금자리·토벌</strong> 핵심 재미에 집중하세요!
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-armor" tabindex="-1">OFF</button>
-        </div>
-
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">📦 자동 택배 개봉 &amp; 5→1 합성</div>
-            <div class="auto-row-sub">택배 상자 자동 개봉 및 상위 갑주·잉여 조각 자동 정리</div>
+          <div style="display:flex;gap:6px;">
+            <button class="mini-btn active-toggle" id="btn-auto-all-on" style="flex:1.3;padding:7px;font-size:11px;" tabindex="-1">✨ 추천 자동 일괄 ON</button>
+            <button class="mini-btn" id="btn-auto-all-off" style="flex:0.85;padding:7px;font-size:11px;border-color:#f87171;color:#fca5a5;" tabindex="-1">⏸️ 전체 OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-box" tabindex="-1">OFF</button>
         </div>
 
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">🗝️ AI 자동 토벌 (무한의 탑·광산·금고)</div>
-            <div class="auto-row-sub">전투력 충족 시 무한의 탑 자동 등반 &amp; 출입증 충전 시 광산·금고 자동 토벌</div>
+        <div class="auto-modal-scroll-list">
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">⚙️ 자동 모루 강화</div>
+              <div class="auto-row-sub">강화석이 모이면 자동으로 집행검 강화·초월 진화</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-anvil" tabindex="-1">OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-dungeon" tabindex="-1">OFF</button>
-        </div>
 
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">⬆️ 자동 호봉 승급 &amp; 유리천장 돌파</div>
-            <div class="auto-row-sub">일반 호봉 승급 및 <span style="color:#7dd3fc;">유리천장 돌파 심사까지 완전 자동 진행</span></div>
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">🛡️ AI 갑주 자동 관리 (상자·강화·연성)</div>
+              <div class="auto-row-sub">택배 대량개봉·최고티어 자동장착·6부위 균등강화·잉여강화석 연성 자동화</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-armor" tabindex="-1">OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-promote" tabindex="-1">OFF</button>
-        </div>
 
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">🎯 자동 메인 퀘스트 수령</div>
-            <div class="auto-row-sub">달성한 메인 마일스톤 보상 자동 수령</div>
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">📦 자동 택배 개봉 &amp; 5→1 합성</div>
+              <div class="auto-row-sub">택배 상자 자동 개봉 및 상위 갑주·잉여 조각 자동 정리</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-box" tabindex="-1">OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-quest" tabindex="-1">OFF</button>
-        </div>
 
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">👑 자동 신도시 청약 당첨 수령</div>
-            <div class="auto-row-sub">10지구 돌파마다 오픈되는 신도시 청약 단지를 자동 수령 (무초기화 · 🏅가점석 즉시 지급)</div>
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">🗝️ AI 자동 토벌 (무한의 탑·광산·금고)</div>
+              <div class="auto-row-sub">전투력 충족 시 무한의 탑 자동 등반 &amp; 출입증 충전 시 광산·금고 자동 토벌</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-dungeon" tabindex="-1">OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-rebirth" tabindex="-1">OFF</button>
-        </div>
 
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">🌟 자동 용병·펫 초월 각성</div>
-            <div class="auto-row-sub">용병 Lv.50 / 펫 Lv.25마다 보유 🏅가점석으로 자동 초월 각성 실행</div>
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">⬆️ 자동 호봉 승급 &amp; 유리천장 돌파</div>
+              <div class="auto-row-sub">일반 호봉 승급 및 <span style="color:#7dd3fc;">유리천장 돌파 심사까지 완전 자동 진행</span></div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-promote" tabindex="-1">OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-awaken" tabindex="-1">OFF</button>
-        </div>
 
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">🍜 자동 자취 밥상 (야식 버프)</div>
-            <div class="auto-row-sub">보유 🥬식재료로 공격·월세·보스치명 야식 버프 3슬롯 자동 조리·유지</div>
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">🎯 자동 메인 퀘스트 수령</div>
+              <div class="auto-row-sub">달성한 메인 마일스톤 보상 자동 수령</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-quest" tabindex="-1">OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-cook" tabindex="-1">OFF</button>
-        </div>
 
-        <div class="auto-toggle-row">
-          <div>
-            <div class="pixel-font auto-row-title">🔥 수문장 보스 자동 도전</div>
-            <div class="auto-row-sub">웨이브 4/5 클리어 후 자동으로 보스전 진입</div>
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">👑 자동 신도시 청약 당첨 수령</div>
+              <div class="auto-row-sub">10지구 돌파마다 오픈되는 신도시 청약 단지를 자동 수령 (무초기화 · 🏅가점석 즉시 지급)</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-rebirth" tabindex="-1">OFF</button>
           </div>
-          <button class="auto-switch-btn pixel-font" id="auto-sw-boss" tabindex="-1">ON</button>
-        </div>
 
-        <div style="display:flex;gap:6px;margin-top:9px;">
-          <button class="mini-btn active-toggle" id="btn-auto-all-on" style="flex:1.3;padding:7px;font-size:11px;" tabindex="-1">✨ 추천 자동 일괄 ON</button>
-          <button class="mini-btn" id="btn-auto-all-off" style="flex:0.8;padding:7px;font-size:11px;" tabindex="-1">⏸️ 전체 OFF</button>
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">🌟 자동 용병·펫 초월 각성</div>
+              <div class="auto-row-sub">용병 Lv.50 / 펫 Lv.25마다 보유 🏅가점석으로 자동 초월 각성 실행</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-awaken" tabindex="-1">OFF</button>
+          </div>
+
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">🍜 자동 세계관 미식 밥상</div>
+              <div class="auto-row-sub">보유 🥬식재료로 자취·글로벌·우주 만찬 3슬롯 자동 조리·유지</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-cook" tabindex="-1">OFF</button>
+          </div>
+
+          <div class="auto-toggle-row">
+            <div>
+              <div class="pixel-font auto-row-title">🔥 수문장 보스 자동 도전</div>
+              <div class="auto-row-sub">웨이브 9/10 클리어 후 자동으로 수문장 보스전 진입</div>
+            </div>
+            <button class="auto-switch-btn pixel-font" id="auto-sw-boss" tabindex="-1">ON</button>
+          </div>
         </div>
       </div>
     </div>
@@ -345,7 +348,7 @@
               <div class="stage-head-line">
                 <span class="stage-num-pill pixel-font" id="stage-num-pill">제1지구</span>
                 <span class="boss-tag pixel-font" id="boss-tag" style="display:none;">[BOSS]</span>
-                <span class="wave-tag pixel-font" id="wave-tag">1/5</span>
+                <span class="wave-tag pixel-font" id="wave-tag">1/10</span>
               </div>
               <div class="stage-title pixel-font" id="stage-title">🌾 전남 해남군 송지면 땅끝리</div>
               <div class="enemy-fullname-row pixel-font" id="boss-name-mini">꼰대 직장상사 김부장</div>
@@ -557,11 +560,11 @@
   </div>
 
   <!-- Classical ordered scripts: works immediately on local file:/// double-click AND Capacitor WebView -->
-  <script src="src/js/data.js?v=101"></script>
-  <script src="src/js/motionEngineV6.js?v=101"></script>
-  <script src="src/js/soundEngineV6.js?v=101"></script>
-  <script src="src/js/graphicsAndModalV6.js?v=101"></script>
-  <script src="src/js/pixelEngine.js?v=101"></script>
-  <script src="src/js/game.js?v=101"></script>
+  <script src="src/js/data.js?v=102"></script>
+  <script src="src/js/motionEngineV6.js?v=102"></script>
+  <script src="src/js/soundEngineV6.js?v=102"></script>
+  <script src="src/js/graphicsAndModalV6.js?v=102"></script>
+  <script src="src/js/pixelEngine.js?v=102"></script>
+  <script src="src/js/game.js?v=102"></script>
 </body>
 </html>

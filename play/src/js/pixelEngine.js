@@ -114,7 +114,23 @@
         ['world_china', 'bg_biome_29_world_china_shanghai.jpg'],
         ['world_germany', 'bg_biome_30_world_germany_frankfurt.jpg'],
         ['world_india', 'bg_biome_31_world_india_mumbai.jpg'],
-        ['world_brazil', 'bg_biome_32_world_brazil_rio.jpg']
+        ['world_brazil', 'bg_biome_32_world_brazil_rio.jpg'],
+        ['kr_jeju', 'bg_biome_33_kr_jeju.jpg'],
+        ['kr_gyeongju', 'bg_biome_34_kr_gyeongju.jpg'],
+        ['kr_yeosu', 'bg_biome_35_kr_yeosu.jpg'],
+        ['kr_jeonju', 'bg_biome_36_kr_jeonju.jpg'],
+        ['kr_gangneung', 'bg_biome_37_kr_gangneung.jpg'],
+        ['kr_seongsu', 'bg_biome_38_kr_seongsu.jpg'],
+        ['kr_yeouido', 'bg_biome_39_kr_yeouido.jpg'],
+        ['world_hongkong', 'bg_biome_40_world_hongkong.jpg'],
+        ['world_bangkok', 'bg_biome_41_world_bangkok.jpg'],
+        ['world_istanbul', 'bg_biome_42_world_istanbul.jpg'],
+        ['world_rome', 'bg_biome_43_world_rome.jpg'],
+        ['world_barcelona', 'bg_biome_44_world_barcelona.jpg'],
+        ['world_sf', 'bg_biome_45_world_sf.jpg'],
+        ['world_cairo', 'bg_biome_46_world_cairo.jpg'],
+        ['world_reykjavik', 'bg_biome_47_world_reykjavik.jpg'],
+        ['world_sydney', 'bg_biome_48_world_sydney.jpg']
       ];
       bgFiles.forEach(([k, fn]) => loadImg(bgImages, k, `public/assets/${fn}`));
     } catch (_) {}

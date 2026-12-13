@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoBoss'];
-  const APP_VERSION = '7.3.4';
+  const APP_VERSION = '7.3.5';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=734';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=735';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const isNewerVer = (remoteV, localV) => {
@@ -3538,6 +3538,24 @@
       spawnWave(); updateHUD(); renderActiveTab();
     }
   });
+
+  const allowLandBtn = document.getElementById('btn-allow-landscape');
+  if (allowLandBtn) {
+    allowLandBtn.addEventListener('click', () => {
+      document.body.classList.add('allow-short-landscape');
+      syncBattleCanvasViewport();
+    });
+  }
+  window.addEventListener('orientationchange', () => {
+    try {
+      if (window.innerHeight > window.innerWidth) document.body.classList.remove('allow-short-landscape');
+    } catch (_) {}
+  });
+  try {
+    if (screen && screen.orientation && typeof screen.orientation.lock === 'function') {
+      screen.orientation.lock('portrait').catch(() => {});
+    }
+  } catch (_) {}
 
   // Title Keyart Splash Screen Wiring (Starts game & unlocks WebAudio cleanly, resilient against iOS Safari quirks!)
   const titleSplashEl = document.getElementById('title-splash');

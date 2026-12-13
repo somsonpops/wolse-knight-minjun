@@ -992,20 +992,40 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   .q-sword-card canvas { width: 34px; height: 34px; }
 }
 
-/* 6. Landscape Split Layout (Rotated Phones >= 640px, Foldables, Tablets, Desktop Wide) */
-@media (orientation: landscape) and (min-width: 640px) {
+/* Portrait-Rotation Guidance Overlay (Shown ONLY on rotated short-height phones in mobile browsers!) */
+.rotate-portrait-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 250;
+  background: rgba(5, 8, 16, 0.96);
+  flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  text-align: center; padding: 20px;
+}
+.rotate-phone-ico { font-size: 40px; animation: pulseWall 1.4s infinite; }
+.rotate-title { font-size: 16px; color: #ffe27a; }
+.rotate-sub { font-size: 11.5px; color: #94a3b8; line-height: 1.5; max-width: 340px; }
+
+/* 6. Short Rotated Mobile Landscape ONLY (max-height <= 539px, e.g., iPhone 844x390 rotated in Safari).
+      NOTE: Tall wide screens (PC desktop, Tablets, Galaxy Fold unfolded height >= 540px) ALWAYS stay in
+      the crisp centered 500px portrait shell with ZERO stretched anvil or HUD overlap! */
+@media (orientation: landscape) and (max-height: 539px) {
+  body:not(.allow-short-landscape) .rotate-portrait-overlay {
+    display: flex;
+  }
   #app-shell {
-    max-width: 1200px;
+    max-width: 960px;
     width: 100%;
     height: 100dvh;
     max-height: 100dvh;
     display: grid;
-    grid-template-columns: minmax(0, 1.32fr) minmax(320px, 415px);
-    grid-template-rows: 1fr auto auto;
+    grid-template-columns: minmax(0, 1.32fr) minmax(305px, 370px);
+    grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas:
+      "battle spacerTop"
       "battle forge"
       "battle ticker"
-      "battle deck";
+      "battle deck"
+      "battle spacerBot";
+    background: #0d121c;
   }
   .battle-wrap {
     grid-area: battle;
@@ -1013,73 +1033,51 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
     min-height: 0;
     border-right: 2px solid #2b3242;
   }
+  .hud-left-stack { width: 46%; min-width: 0; gap: 3px; }
+  .mockup-hud-box { padding: 3px 5px; }
+  .stage-num-pill { font-size: 8.4px; padding: 0 4px; }
+  .stage-title, .rank-title-full { font-size: 9.2px; }
+  .enemy-fullname-row { font-size: 8.6px; }
+  .mockup-sq-btn { padding: 2px 3.5px; font-size: 8.8px; }
+  .sky-currency-line { font-size: 8.6px; gap: 3px; }
   .anvil-dock {
     grid-area: forge;
     margin-top: 0;
-    height: auto;
-    min-height: 168px;
-    padding: 24px 10px 10px;
-    align-self: stretch;
+    height: 146px;
+    padding: 19px 7px 6px;
+    align-self: center;
   }
-  .income-ticker-wrap { grid-area: ticker; }
-  .mockup-deck { grid-area: deck; }
-  .drawer-backdrop {
-    justify-content: flex-end;
-    align-items: flex-end;
-  }
-  .rpg-drawer {
-    width: 415px;
-    max-width: 52%;
-    max-height: 94%;
-    border-radius: 12px 0 0 0;
-    border-left: 2px solid #d9a74a;
-  }
-  #toast-banner {
-    left: 32%;
-    max-width: 54%;
-  }
-}
-
-/* 7. Compact Landscape Phones (e.g. 844x390, 667x375 rotated phones) */
-@media (orientation: landscape) and (max-height: 480px) {
-  #app-shell {
-    grid-template-columns: minmax(0, 1.25fr) minmax(310px, 375px);
-  }
-  .hud-left-stack { width: 52%; min-width: 0; gap: 3px; }
-  .mockup-hud-box { padding: 3px 5px; }
-  .stage-title, .rank-title-full { font-size: 9.8px; }
-  .mockup-sq-btn { padding: 2.5px 4.5px; font-size: 9.2px; }
-  .sky-currency-line { font-size: 9px; gap: 4px; }
-  .anvil-dock { min-height: 138px; padding: 18px 6px 5px; }
-  .anvil-ribbon { font-size: 9.5px; top: 3px; }
-  .tube-gauge-col { width: 38px; margin-top: -4px; }
-  .tube-frame, .tube-sprite { width: 36px; height: 88px; }
-  .tube-liquid-mask { left: 10px; right: 10px; top: 30px; bottom: 14px; }
-  .tube-lbl { font-size: 7.5px; }
-  .weapon-showcase { width: 44px; height: 44px; }
-  #weapon-preview-canvas { width: 36px; height: 36px; }
-  .forge-weapon-title { font-size: 10.2px; }
-  .forge-stat-atk { font-size: 9px; }
-  .forge-stat-mult, .forge-stat-bonus { font-size: 7.8px; }
-  .mockup-upgrade-btn { height: 36px; }
-  .upg-main { font-size: 10.5px; }
-  .upg-sub { font-size: 7.8px; }
-  .income-ticker-wrap { padding: 2px 6px; }
-  .income-ticker { font-size: 8.8px; padding: 2px 5px; }
-  .mockup-deck { padding: 3px calc(6px + var(--sar)) calc(4px + var(--sab)) 6px; gap: 4px; }
+  .anvil-ribbon { font-size: 9.2px; top: 3px; }
+  .tube-gauge-col { width: 36px; margin-top: -4px; }
+  .tube-frame, .tube-sprite { width: 34px; height: 86px; }
+  .tube-liquid-mask { left: 9px; right: 9px; top: 29px; bottom: 13px; }
+  .tube-lbl { font-size: 7.4px; }
+  .weapon-showcase { width: 42px; height: 42px; }
+  #weapon-preview-canvas { width: 35px; height: 35px; }
+  .forge-weapon-title { font-size: 10px; }
+  .forge-stat-atk { font-size: 8.8px; }
+  .forge-stat-mult, .forge-stat-bonus { font-size: 7.6px; }
+  .mockup-upgrade-btn { height: 35px; }
+  .upg-main { font-size: 10.2px; }
+  .upg-sub { font-size: 7.6px; }
+  .income-ticker-wrap { grid-area: ticker; padding: 2px 6px; }
+  .income-ticker { font-size: 8.6px; padding: 2px 5px; }
+  .mockup-deck { grid-area: deck; padding: 3px calc(6px + var(--sar)) calc(4px + var(--sab)) 6px; gap: 4px; }
   .deck-row-top, .deck-row-bottom { gap: 4px; }
-  .deck-btn { height: 36px; font-size: 10px; gap: 3px; padding: 2px 4px; }
+  .deck-btn { height: 36px; font-size: 9.8px; gap: 3px; padding: 2px 4px; }
   .deck-ico { width: 18px; height: 18px; }
   .q-sword-card canvas { width: 19px; height: 19px; margin-top: 1px; }
   .q-sword-tier { font-size: 6.8px; }
   .q-sword-stars { font-size: 5.8px; }
-  .rpg-drawer { width: 375px; max-width: 52%; max-height: 98%; }
-  .snapshot-box { max-width: 540px; }
+  .drawer-backdrop { justify-content: flex-end; align-items: flex-end; }
+  .rpg-drawer { width: 370px; max-width: 52%; max-height: 98%; border-radius: 12px 0 0 0; border-left: 2px solid #d9a74a; }
+  #toast-banner { left: 32%; max-width: 54%; }
+  .snapshot-box { max-width: 520px; }
   .snapshot-preview-wrap { max-height: 46dvh; }
   #snapshot-preview-canvas { max-height: 45dvh; }
 }
 
-/* 8. Desktop Tall Monitor Framing */
-@media (pointer: fine) and (min-height: 980px) and (orientation: portrait) {
+/* 7. Desktop / Wide Tall Framing (Centered crisp portrait phone frame, zero landscape distortion!) */
+@media (pointer: fine) and (min-height: 980px) {
   #app-shell { max-height: 940px; border-radius: 14px; border: 2px solid #2b3242; }
 }

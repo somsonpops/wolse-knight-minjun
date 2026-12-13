@@ -13,9 +13,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoBoss'];
-  const APP_VERSION = '7.3.0';
+  const APP_VERSION = '7.3.1';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=730';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=731';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   // Auto-refresh stale GitHub Pages mobile browser cache when a newer version is deployed (100% offline-safe)
@@ -2946,6 +2946,23 @@
         updateHUD(); renderActiveTab();
       });
 
+      const calcLinearMedalBulk = (baseCost, step, curLv, maxLv, budget) => {
+        const first = baseCost + curLv * step;
+        const cap = maxLv ? Math.max(0, maxLv - curLv) : 100000;
+        if (cap <= 0 || budget < first) return { count: 0, totalCost: first };
+        if (step <= 0) {
+          const n = Math.min(cap, Math.floor(budget / Math.max(1, first)));
+          return { count: n, totalCost: n * first };
+        }
+        const sumCost = (k) => k * first + (step * k * (k - 1)) / 2;
+        const b = 2 * first - step;
+        let n = Math.floor((-b + Math.sqrt(b * b + 8 * step * budget)) / (2 * step));
+        n = Math.min(cap, Math.max(0, n));
+        while (n > 0 && sumCost(n) > budget) n--;
+        while (n < cap && sumCost(n + 1) <= budget) n++;
+        return { count: n, totalCost: n > 0 ? sumCost(n) : first };
+      };
+
       const lmHeader = document.createElement('div');
       lmHeader.className = 'section-title pixel-font';
       lmHeader.style.cssText = 'margin:6px 2px 4px;color:#ffd166;';
@@ -2955,6 +2972,7 @@
       (D.LANDMARKS || []).forEach(lm => {
         const lv = (S.landmarks && S.landmarks[lm.id]) || 0;
         const cost = lm.baseCost + lv * lm.costStep;
+        const maxBulk = calcLinearMedalBulk(lm.baseCost, lm.costStep, lv, 0, S.relicPts || 0);
         const card = document.createElement('div');
         card.className = 'item-card';
         card.style.borderColor = lv > 0 ? '#b78936' : '#35435c';
@@ -2964,16 +2982,36 @@
             <div class="item-head"><span class="item-title pixel-font" style="color:#fde68a;">${lm.name}</span><span class="item-lv">Lv.${lv}</span></div>
             <div class="item-desc" style="white-space:normal;line-height:1.3;">${lm.desc}</div>
           </div>
-          <button class="buy-btn" ${S.relicPts < cost ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${lv === 0 ? '랜드마크 건설' : '증축 +1'}</div><div class="buy-btn-cost">🏅 ${fmtNum(cost)}점</div></button>
+          <div class="buy-btn-pair">
+            <button class="buy-btn buy-btn-one" ${S.relicPts < cost ? 'disabled' : ''}>
+              <div class="buy-btn-top pixel-font">${lv === 0 ? '건설 +1' : '증축 +1'}</div>
+              <div class="buy-btn-cost">🏅 ${fmtNum(cost)}</div>
+            </button>
+            <button class="buy-btn buy-btn-max" ${maxBulk.count <= 0 ? 'disabled' : ''}>
+              <div class="buy-btn-top pixel-font">${maxBulk.count > 0 ? ('MAX +' + fmtNum(maxBulk.count)) : 'MAX'}</div>
+              <div class="buy-btn-cost">🏅 ${fmtNum(maxBulk.totalCost)}</div>
+            </button>
+          </div>
         `;
         P.paintToCanvas(card.querySelector('canvas'), P.getIconSprite(lm.icon));
-        card.querySelector('.buy-btn').addEventListener('click', () => {
+        card.querySelector('.buy-btn-one').addEventListener('click', () => {
           if (S.relicPts < cost) return;
           S.relicPts -= cost;
           if (!S.landmarks) S.landmarks = {};
           S.landmarks[lm.id] = (S.landmarks[lm.id] || 0) + 1;
+          saveStateNow();
           sound.playSfx('anvil_god3');
           showToast(`🏙️ ${lm.name} Lv.${S.landmarks[lm.id]} 완공! 영구 곱연산 적용!`);
+          updateHUD(); renderActiveTab();
+        });
+        card.querySelector('.buy-btn-max').addEventListener('click', () => {
+          if (maxBulk.count <= 0 || S.relicPts < maxBulk.totalCost) return;
+          S.relicPts -= maxBulk.totalCost;
+          if (!S.landmarks) S.landmarks = {};
+          S.landmarks[lm.id] = (S.landmarks[lm.id] || 0) + maxBulk.count;
+          saveStateNow();
+          sound.playSfx('anvil_god3');
+          showToast(`🏙️ ${lm.name} +${fmtNum(maxBulk.count)}레벨 일괄 증축! (Lv.${S.landmarks[lm.id]} · 🏅-${fmtNum(maxBulk.totalCost)})`);
           updateHUD(); renderActiveTab();
         });
         panel.appendChild(card);
@@ -2982,30 +3020,55 @@
       const relHeader = document.createElement('div');
       relHeader.className = 'section-title pixel-font';
       relHeader.style.cssText = 'margin:8px 2px 4px;color:#7dd3fc;';
-      relHeader.innerHTML = `<span>📜 기본 영구 유물 (가점석 강화)</span><span>8종</span>`;
+      relHeader.innerHTML = `<span>📜 기본 영구 유물 (가점석 강화 · 8종)</span><span style="color:#f472b6;">보유 🏅${fmtNum(S.relicPts)}점</span>`;
       panel.appendChild(relHeader);
 
       D.RELICS.forEach(rel => {
         const lv = S.relics[rel.id] || 0;
         const isMax = !!(rel.maxLv && lv >= rel.maxLv);
         const cost = rel.baseCost + lv * 2;
+        const maxBulk = isMax ? { count: 0, totalCost: 0 } : calcLinearMedalBulk(rel.baseCost, 2, lv, rel.maxLv || 0, S.relicPts || 0);
         const card = document.createElement('div');
         card.className = 'item-card';
         card.innerHTML = `
           <div class="item-icon-box"><canvas class="main-ico" width="38" height="38"></canvas></div>
           <div class="item-body">
-            <div class="item-head"><span class="item-title pixel-font">${rel.name}</span><span class="item-lv">${isMax ? 'MAX' : ('Lv.' + lv)}</span></div>
+            <div class="item-head"><span class="item-title pixel-font">${rel.name}</span><span class="item-lv">${isMax ? 'MAX' : ('Lv.' + lv + (rel.maxLv ? '/' + rel.maxLv : ''))}</span></div>
             <div class="item-desc">${rel.desc}</div>
           </div>
-          <button class="buy-btn" ${(isMax || S.relicPts < cost) ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${isMax ? '만렙 달성' : '유물 강화'}</div><div class="buy-btn-cost">${isMax ? 'MAX' : ('🏅 ' + fmtNum(cost) + '점')}</div></button>
+          ${isMax
+            ? `<button class="buy-btn" disabled><div class="buy-btn-top pixel-font">만렙 달성</div><div class="buy-btn-cost">MAX</div></button>`
+            : `<div class="buy-btn-pair">
+                <button class="buy-btn buy-btn-one" ${S.relicPts < cost ? 'disabled' : ''}>
+                  <div class="buy-btn-top pixel-font">강화 +1</div>
+                  <div class="buy-btn-cost">🏅 ${fmtNum(cost)}</div>
+                </button>
+                <button class="buy-btn buy-btn-max" ${maxBulk.count <= 0 ? 'disabled' : ''}>
+                  <div class="buy-btn-top pixel-font">${maxBulk.count > 0 ? ('MAX +' + fmtNum(maxBulk.count)) : 'MAX'}</div>
+                  <div class="buy-btn-cost">🏅 ${fmtNum(maxBulk.totalCost)}</div>
+                </button>
+              </div>`
+          }
         `;
         P.paintToCanvas(card.querySelector('canvas'), P.getIconSprite(rel.icon));
-        card.querySelector('.buy-btn').addEventListener('click', () => {
-          if (isMax || S.relicPts < cost) return;
-          S.relicPts -= cost;
-          S.relics[rel.id] = (S.relics[rel.id] || 0) + 1;
-          sound.playSfx('deed_stamp'); updateHUD(); renderActiveTab();
-        });
+        if (!isMax) {
+          card.querySelector('.buy-btn-one').addEventListener('click', () => {
+            if (S.relicPts < cost) return;
+            S.relicPts -= cost;
+            S.relics[rel.id] = (S.relics[rel.id] || 0) + 1;
+            saveStateNow();
+            sound.playSfx('deed_stamp'); updateHUD(); renderActiveTab();
+          });
+          card.querySelector('.buy-btn-max').addEventListener('click', () => {
+            if (maxBulk.count <= 0 || S.relicPts < maxBulk.totalCost) return;
+            S.relicPts -= maxBulk.totalCost;
+            S.relics[rel.id] = (S.relics[rel.id] || 0) + maxBulk.count;
+            saveStateNow();
+            sound.playSfx('anvil_god3');
+            showToast(`📜 ${rel.name} +${fmtNum(maxBulk.count)}강 일괄 강화! (Lv.${S.relics[rel.id]} · 🏅-${fmtNum(maxBulk.totalCost)})`);
+            updateHUD(); renderActiveTab();
+          });
+        }
         panel.appendChild(card);
       });
     }

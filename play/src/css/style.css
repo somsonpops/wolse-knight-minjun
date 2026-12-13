@@ -735,6 +735,32 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 .buy-btn-top { font-size: 9.8px; font-weight: 700; }
 .buy-btn-cost { font-size: 9.4px; color: #fde68a; margin-top: 1px; }
 
+.buy-btn-pair {
+  display: flex; gap: 4px; flex-shrink: 0; align-items: stretch;
+}
+.buy-btn-pair .buy-btn {
+  min-width: 56px; padding: 5px 5px;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.buy-btn-pair .buy-btn-top { font-size: 9px; white-space: nowrap; }
+.buy-btn-pair .buy-btn-cost { font-size: 8.6px; white-space: nowrap; }
+.buy-btn.buy-btn-max {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  border-color: #fde68a; border-bottom-color: #78350f; color: #180e02;
+}
+.buy-btn.buy-btn-max .buy-btn-cost {
+  color: #fffbeb; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.48);
+}
+.buy-btn.buy-btn-max:disabled {
+  background: #1c2333; border-color: #333f57; border-bottom-color: #0f1420; color: #64748b;
+}
+.buy-btn.buy-btn-max:disabled .buy-btn-cost { color: #64748b; text-shadow: none; }
+@media (max-width: 380px) {
+  .buy-btn-pair .buy-btn { min-width: 50px; padding: 4px 4px; }
+  .buy-btn-pair .buy-btn-top { font-size: 8.5px; }
+  .buy-btn-pair .buy-btn-cost { font-size: 8.2px; }
+}
+
 .enchant-slot {
   background: #0d121d; border: 1px solid #3a4761; border-radius: 5px;
   padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;

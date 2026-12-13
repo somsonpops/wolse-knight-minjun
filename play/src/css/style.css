@@ -975,7 +975,7 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 /* 3. Short-Height Portrait Phones (<= 740px height: 360x640, 375x667, 412x732) */
 @media (max-height: 740px) and (orientation: portrait) {
   .anvil-dock { height: 156px; margin-top: 0; padding: 22px 8px 7px; }
-  .anvil-ribbon { font-size: 9.8px; top: 5.5px; }
+  .anvil-ribbon { font-size: 11.4px; top: 12.9%; }
   .tube-gauge-col { margin-top: -6px; }
   .tube-frame, .tube-sprite { height: 96px; }
   .tube-liquid-mask { top: 33px; bottom: 15px; }
@@ -1084,7 +1084,7 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
     padding: 19px 7px 6px;
     align-self: center;
   }
-  .anvil-ribbon { font-size: 9.2px; top: 3px; }
+  .anvil-ribbon { font-size: 10.6px; top: 12.9%; }
   .tube-gauge-col { width: 36px; margin-top: -4px; }
   .tube-frame, .tube-sprite { width: 34px; height: 86px; }
   .tube-liquid-mask { left: 9px; right: 9px; top: 29px; bottom: 13px; }
@@ -2735,6 +2735,13 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   padding: 2px 4px 0;
   font-size: 9.8px;
   color: #fde68a;
+}
+.clean-anvil-dock .anvil-ribbon {
+  top: 12.9% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
 }
 #myroom-living-canvas {
   width: 100%;

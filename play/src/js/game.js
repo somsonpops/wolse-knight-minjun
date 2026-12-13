@@ -101,6 +101,7 @@
     discoveredArmorKeys: ['helm_0', 'shoulder_0', 'chest_0', 'glove_0', 'boots_0', 'sub_0'],
     realEstates: {},
     companions: {},
+    companionSkins: {},
     pets: {},
     equippedPets: [],
     selectedHeroSkin: null,
@@ -1108,68 +1109,56 @@
     // Translate into centered, bottom-anchored 460x360 logical combat arena (zero sprite distortion!)
     bCtx.translate(battleView.offX, battleView.offY);
 
-    // ALL HIRED FEMALE SD HEROINES (Up to all 10 simultaneously in a charming 2-row staggered SD formation!)
+    // ALL HIRED FEMALE SD HEROINES (Up to all 10 simultaneously, with REAL 3-stage costume illustration evolution!)
     const activeComps = D.COMPANIONS
       .map((c, idx) => ({ c, idx, lv: S.companions[c.id] || 0 }))
       .filter(x => x.lv > 0);
     const squadSlots = [
-      { x: 24,  y: GROUND_Y - 26, sz: 54 },
-      { x: 54,  y: GROUND_Y - 24, sz: 54 },
-      { x: 84,  y: GROUND_Y - 22, sz: 54 },
-      { x: 114, y: GROUND_Y - 20, sz: 54 },
-      { x: 142, y: GROUND_Y - 18, sz: 54 },
-      { x: 30,  y: GROUND_Y + 4,  sz: 60 },
-      { x: 60,  y: GROUND_Y + 6,  sz: 60 },
-      { x: 90,  y: GROUND_Y + 6,  sz: 60 },
-      { x: 120, y: GROUND_Y + 6,  sz: 60 },
-      { x: 148, y: GROUND_Y + 4,  sz: 60 }
+      { x: 24,  y: GROUND_Y - 26, sz: 56 },
+      { x: 54,  y: GROUND_Y - 24, sz: 56 },
+      { x: 84,  y: GROUND_Y - 22, sz: 56 },
+      { x: 114, y: GROUND_Y - 20, sz: 56 },
+      { x: 142, y: GROUND_Y - 18, sz: 56 },
+      { x: 30,  y: GROUND_Y + 4,  sz: 62 },
+      { x: 60,  y: GROUND_Y + 6,  sz: 62 },
+      { x: 90,  y: GROUND_Y + 6,  sz: 62 },
+      { x: 120, y: GROUND_Y + 6,  sz: 62 },
+      { x: 148, y: GROUND_Y + 4,  sz: 62 }
     ];
     activeComps.forEach(({ c, idx, lv }, slotIdx) => {
       const slot = squadSlots[slotIdx % squadSlots.length];
-      const spr = P.getCompanionSprite(idx);
+      const maxEvo = lv >= 150 ? 2 : (lv >= 50 ? 1 : 0);
+      const userPick = S.companionSkins && typeof S.companionSkins[c.id] === 'number' ? S.companionSkins[c.id] : null;
+      const evoIdx = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
+      const spr = P.getCompanionSprite(idx, null, evoIdx);
       const cm = compMotion[c.id] || { recoil: 0 };
       const attackLunge = cm.recoil > 0 ? Math.sin((cm.recoil / 0.22) * Math.PI) * 6 : 0;
       const strideBob = Math.abs(Math.sin(heroAnimTimer * 6.5 + slotIdx * 1.15)) * -3.5;
       const footX = slot.x + attackLunge;
       const footY = slot.y;
       const cSz = slot.sz;
-      const evoTier = lv >= 150 ? 3 : (lv >= 50 ? 2 : 1);
 
       bCtx.fillStyle = 'rgba(0,0,0,0.42)';
       bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, 16, 4, 0, 0, Math.PI * 2); bCtx.fill();
 
-      // Stage 2 (Lv.50+) Glamour Shimmer Ring & Stage 3 (Lv.150+) Radiant Goddess Wings + Golden Halo!
-      if (evoTier >= 2) {
+      // Stage 2 (Lv.50+) Shimmer Aura & Stage 3 (Lv.150+) Radiant Goddess Halo!
+      if (evoIdx >= 1) {
         bCtx.save();
-        bCtx.globalAlpha = evoTier === 3 ? 0.82 : 0.55;
-        bCtx.strokeStyle = evoTier === 3 ? '#fde047' : (c.color || '#f472b6');
-        bCtx.lineWidth = evoTier === 3 ? 2.2 : 1.5;
+        bCtx.globalAlpha = evoIdx === 2 ? 0.80 : 0.50;
+        bCtx.strokeStyle = evoIdx === 2 ? '#fde047' : (c.color || '#f472b6');
+        bCtx.lineWidth = evoIdx === 2 ? 2.2 : 1.4;
         bCtx.beginPath();
         bCtx.ellipse(footX, footY + 1, 18, 4.5, 0, 0, Math.PI * 2);
         bCtx.stroke();
-        if (evoTier === 3) {
-          // Glowing Golden Angelic Wing Arcs & Halo behind heroine
-          const wingY = footY + strideBob - cSz * 0.58;
-          bCtx.fillStyle = 'rgba(254, 240, 138, 0.36)';
-          bCtx.beginPath();
-          bCtx.ellipse(footX - 15, wingY, 13, 6, -0.45, 0, Math.PI * 2);
-          bCtx.ellipse(footX + 12, wingY, 13, 6, 0.45, 0, Math.PI * 2);
-          bCtx.fill();
-          bCtx.strokeStyle = '#fef08a';
-          bCtx.lineWidth = 1.6;
-          bCtx.beginPath();
-          bCtx.ellipse(footX, footY + strideBob - cSz - 2, 10, 3, 0, 0, Math.PI * 2);
-          bCtx.stroke();
-        }
         bCtx.restore();
       }
 
       bCtx.save();
       bCtx.globalAlpha = 1.0;
       bCtx.translate(footX, footY + strideBob);
-      if (evoTier >= 2) {
-        bCtx.shadowColor = evoTier === 3 ? '#fde047' : (c.color || '#f472b6');
-        bCtx.shadowBlur = evoTier === 3 ? 10 : 5;
+      if (evoIdx >= 2) {
+        bCtx.shadowColor = '#fde047';
+        bCtx.shadowBlur = 9;
       }
       bCtx.drawImage(spr, -cSz * 0.5, -cSz, cSz, cSz);
       bCtx.restore();
@@ -1274,27 +1263,34 @@
     bCtx.restore();
     bCtx.restore();
 
-    // ADORABLE SD COMPANION PETS (Up to 3 active floating/bouncing beside Hero Minjun!)
-    const activePetIds = (D.PETS || [])
-      .filter(p => (S.pets && S.pets[p.id] || 0) > 0)
-      .slice(-3)
-      .map(p => p.spriteId);
-    const petSlots = [
-      { ox: -42, oy: -4,  amp: 5.5, freq: 5.4 },
-      { ox:  38, oy:  8,  amp: 4.5, freq: 6.2 },
-      { ox: -18, oy: -82, amp: 6.5, freq: 4.2 }
+    // ALL 10 ADOPTED SD COMPANION PETS SIMULTANEOUSLY VISIBLE ON BATTLEFIELD!
+    const adoptedPets = (D.PETS || []).filter(p => (S.pets && S.pets[p.id] || 0) > 0);
+    // Dedicated 10 non-overlapping slots: 4 ground foreground buddies + 6 hovering sky/orbit buddies!
+    const petSlotsById = [
+      { x: 162, y: GROUND_Y + 14, amp: 3.5, freq: 5.8, air: false }, // 0: Cheese Cat
+      { x: 192, y: GROUND_Y + 16, amp: 4.0, freq: 6.2, air: false }, // 1: Shiba Inu
+      { x: 222, y: GROUND_Y + 15, amp: 5.5, freq: 5.0, air: false }, // 2: Gold Slime
+      { x: 130, y: GROUND_Y - 92, amp: 6.0, freq: 3.8, air: true  }, // 3: Wise Owl
+      { x: 164, y: GROUND_Y - 102,amp: 6.5, freq: 4.2, air: true  }, // 4: Baby Dragon
+      { x: 198, y: GROUND_Y - 108,amp: 6.5, freq: 4.5, air: true  }, // 5: Mini Pegasus
+      { x: 250, y: GROUND_Y + 13, amp: 3.5, freq: 5.5, air: false }, // 6: Space Corgi
+      { x: 232, y: GROUND_Y - 100,amp: 7.0, freq: 4.0, air: true  }, // 7: Nebula Phoenix
+      { x: 96,  y: GROUND_Y - 94, amp: 6.0, freq: 4.8, air: true  }, // 8: Saturn Star Fairy
+      { x: 62,  y: GROUND_Y - 90, amp: 5.5, freq: 3.6, air: true  }  // 9: Cosmic Unicorn
     ];
-    activePetIds.forEach((pId, pi) => {
-      const ps = petSlots[pi % petSlots.length];
-      const pSpr = P.getPetSprite ? P.getPetSprite(pId) : null;
+    adoptedPets.forEach((pet, pi) => {
+      const ps = petSlotsById[pet.spriteId % petSlotsById.length];
+      const pSpr = P.getPetSprite ? P.getPetSprite(pet.spriteId) : null;
       if (!pSpr) return;
-      const px = hk.footX + ps.ox;
-      const py = hk.footY + ps.oy + Math.sin(heroAnimTimer * ps.freq + pi * 1.9) * ps.amp;
-      const pSz = 42;
+      const px = ps.x + (ps.air ? Math.cos(heroAnimTimer * 1.6 + pi * 1.1) * 5 : 0);
+      const py = ps.y + Math.sin(heroAnimTimer * ps.freq + pi * 1.7) * ps.amp;
+      const pSz = ps.air ? 38 : 36;
       bCtx.save();
-      bCtx.globalAlpha = 0.35;
-      bCtx.fillStyle = '#000';
-      bCtx.beginPath(); bCtx.ellipse(px, hk.footY + 3, 12, 3, 0, 0, Math.PI * 2); bCtx.fill();
+      if (!ps.air) {
+        bCtx.globalAlpha = 0.36;
+        bCtx.fillStyle = '#000';
+        bCtx.beginPath(); bCtx.ellipse(px, ps.y + 1, 11, 2.8, 0, 0, Math.PI * 2); bCtx.fill();
+      }
       bCtx.globalAlpha = 1.0;
       bCtx.drawImage(pSpr, px - pSz * 0.5, py - pSz, pSz, pSz);
       bCtx.restore();
@@ -2369,15 +2365,23 @@
           panel.appendChild(card);
         });
       } else {
-        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.50 글래머 오라 · Lv.150 여신 날개 진화!)'));
+        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.1 비키니 → Lv.50 프로 → Lv.150 여신 일러스트 진화!)'));
         D.COMPANIONS.forEach((comp, idx) => {
           const lv = S.companions[comp.id] || 0;
           const bulk = calcBulkCost(comp.baseCost, comp.costMult, lv, 1, S.buyMult, S.cash);
-          const evoTier = lv >= 150 ? 2 : (lv >= 50 ? 1 : 0);
-          const tierName = (comp.tiers && comp.tiers[evoTier]) || '기본 코스튬';
-          const evoBadge = lv >= 150 ? '✨3단계 여신' : (lv >= 50 ? '💎2단계 글래머' : '🎀1단계 기본');
+          const maxEvo = lv >= 150 ? 2 : (lv >= 50 ? 1 : 0);
+          const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
+          const curEvo = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
+          const tierName = (comp.tiers && comp.tiers[curEvo]) || '기본 코스튬';
+          const evoBadge = curEvo === 2 ? '👑3단계 여신' : (curEvo === 1 ? '🎀2단계 프로' : '🏖️1단계 비키니');
           const card = document.createElement('div');
           card.className = 'item-card';
+          const skinBtnsHtml = lv > 0 ? `
+            <div style="display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;">
+              <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" style="padding:1.5px 5px;font-size:8.2px;" tabindex="-1">🏖️1단계</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 1 ? 'active-toggle' : ''}" data-cstage="1" style="padding:1.5px 5px;font-size:8.2px;" ${maxEvo < 1 ? 'disabled' : ''} tabindex="-1">${maxEvo >= 1 ? '🎀2단계' : '🔒Lv.50'}</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 2 ? 'active-toggle' : ''}" data-cstage="2" style="padding:1.5px 5px;font-size:8.2px;" ${maxEvo < 2 ? 'disabled' : ''} tabindex="-1">${maxEvo >= 2 ? '👑3단계' : '🔒Lv.150'}</button>
+            </div>` : '';
           card.innerHTML = `
             <div class="item-icon-box" title="클릭하여 용병 액션 플레이어 열기">
               <canvas class="main-ico gfx-adaptive" width="38" height="38"></canvas>
@@ -2390,7 +2394,8 @@
                 <span class="item-lv" style="color:#f9a8d4;background:rgba(236,72,153,0.18);">${evoBadge}</span>
               </div>
               <div class="item-desc">${comp.desc}</div>
-              <div class="item-yield">현재 의상: ${tierName} · 화력 ${Math.round(comp.dpsRatio * 100)}%</div>
+              <div class="item-yield">현재 의상: ${tierName} · 화력 ${Math.round(comp.dpsRatio * 100)}% (능력치 100% 유지)</div>
+              ${skinBtnsHtml}
             </div>
             <button class="buy-btn" ${!bulk.canBuy ? 'disabled' : ''}>
               <div class="buy-btn-top pixel-font">${lv === 0 ? '영입' : '승급'} +${bulk.count}</div>
@@ -2400,9 +2405,22 @@
           const icoBox = card.querySelector('.item-icon-box');
           const mainC = card.querySelector('.main-ico');
           const pipC = card.querySelector('.pip-dot');
-          const unitSpec = { kind: 'companion', id: idx, title: comp.name, subtitle: `${tierName} · ${comp.desc}` };
+          const unitSpec = { kind: 'companion', id: idx, evoStage: curEvo, title: `${comp.name} (${tierName})`, subtitle: comp.desc };
           V6.attachCardHoverMotion(card, mainC, pipC, unitSpec);
           icoBox.addEventListener('click', () => actionPlayer.open(unitSpec));
+
+          card.querySelectorAll('.comp-skin-pill').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const targetStage = Number(btn.dataset.cstage) || 0;
+              if (targetStage > maxEvo) return;
+              if (!S.companionSkins) S.companionSkins = {};
+              S.companionSkins[comp.id] = targetStage;
+              sound.playSfx('box_open');
+              showToast(`👗 ${comp.name} 스킨 적용: [${comp.tiers[targetStage]}] (파밍 능력치 100% 유지!)`);
+              renderActiveTab();
+            });
+          });
 
           card.querySelector('.buy-btn').addEventListener('click', () => {
             const b = calcBulkCost(comp.baseCost, comp.costMult, S.companions[comp.id] || 0, 1, S.buyMult, S.cash);
@@ -2411,8 +2429,13 @@
             const prevLv = S.companions[comp.id] || 0;
             S.companions[comp.id] = prevLv + b.count;
             sound.playSfx('coin_drop');
-            if (prevLv < 50 && S.companions[comp.id] >= 50) showToast(`💎 ${comp.name} 2단계 코스튬 [${comp.tiers[1]}] 진화!`);
-            else if (prevLv < 150 && S.companions[comp.id] >= 150) showToast(`✨ ${comp.name} 3단계 여신 [${comp.tiers[2]}] 각성!`);
+            if (prevLv < 50 && S.companions[comp.id] >= 50) {
+              if (S.companionSkins) delete S.companionSkins[comp.id];
+              showToast(`🎀 ${comp.name} 2단계 일러스트 [${comp.tiers[1]}] 진화!!`);
+            } else if (prevLv < 150 && S.companions[comp.id] >= 150) {
+              if (S.companionSkins) delete S.companionSkins[comp.id];
+              showToast(`👑 ${comp.name} 3단계 신화 일러스트 [${comp.tiers[2]}] 각성!!`);
+            }
             updateHUD(); renderActiveTab();
           });
           panel.appendChild(card);

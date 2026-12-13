@@ -284,7 +284,7 @@
         }
       } else {
         let spr;
-        if (u.kind === 'companion') spr = P.getCompanionSprite(u.id, styleMode);
+        if (u.kind === 'companion') spr = P.getCompanionSprite(u.id, styleMode, u.evoStage);
         else if (u.kind === 'monster') spr = P.getMonsterSprite(u.id, !!u.isBoss, styleMode);
         else spr = P.getWeaponSprite(u.id, styleMode);
 
@@ -336,8 +336,8 @@
         mainSpr = P.getHeroSprite(unitSpec.id, 0, mode);
         dotSpr = P.getHeroSprite(unitSpec.id, 0, 'RETRO_DOT');
       } else if (unitSpec.kind === 'companion') {
-        mainSpr = P.getCompanionSprite(unitSpec.id, mode);
-        dotSpr = P.getCompanionSprite(unitSpec.id, 'RETRO_DOT');
+        mainSpr = P.getCompanionSprite(unitSpec.id, mode, unitSpec.evoStage);
+        dotSpr = P.getCompanionSprite(unitSpec.id, 'RETRO_DOT', unitSpec.evoStage);
       } else if (unitSpec.kind === 'monster') {
         mainSpr = P.getMonsterSprite(unitSpec.id, !!unitSpec.isBoss, mode);
         dotSpr = P.getMonsterSprite(unitSpec.id, !!unitSpec.isBoss, 'RETRO_DOT');

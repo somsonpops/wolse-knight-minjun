@@ -73,6 +73,10 @@
       for (let i = 0; i < 10; i++) {
         loadImg(artImages, `companion_${i}`, `public/assets/sliced/art/companion_${i}.png`);
         loadImg(dotImages, `companion_${i}`, `public/assets/sliced/dot/companion_${i}.png`);
+        for (let s = 0; s < 3; s++) {
+          loadImg(artImages, `companion_${i}_s${s}`, `public/assets/sliced/art/companion_${i}_s${s}.png`);
+          loadImg(dotImages, `companion_${i}_s${s}`, `public/assets/sliced/dot/companion_${i}_s${s}.png`);
+        }
         loadImg(artImages, `pet_${i}`, `public/assets/sliced/art/pet_${i}.png`);
         loadImg(dotImages, `pet_${i}`, `public/assets/sliced/dot/pet_${i}.png`);
       }
@@ -356,12 +360,14 @@
       : i;
   }
 
-  function getCompanionSprite(idx, forceMode) {
+  function getCompanionSprite(idx, forceMode, evoStage) {
     const sprId = getCompanionSpriteId(idx);
     const mode = currentMode(forceMode);
-    const k = `companion_${sprId}`;
-    if (mode === 'RETRO_DOT') return dotImages[k] || getCompanionDotCanvas(idx % root.GAME_DATA.COMPANIONS.length);
-    return artImages[k] || buildHdVectorFromDot(getCompanionDotCanvas(idx % root.GAME_DATA.COMPANIONS.length), `hd_${k}`);
+    const st = (typeof evoStage === 'number') ? Math.max(0, Math.min(2, Math.floor(evoStage))) : 1;
+    const sk = `companion_${sprId}_s${st}`;
+    const fb = `companion_${sprId}`;
+    if (mode === 'RETRO_DOT') return dotImages[sk] || dotImages[fb] || getCompanionDotCanvas(idx % root.GAME_DATA.COMPANIONS.length);
+    return artImages[sk] || artImages[fb] || buildHdVectorFromDot(getCompanionDotCanvas(idx % root.GAME_DATA.COMPANIONS.length), `hd_${fb}`);
   }
 
   function getIconSprite(kind, forceMode) {

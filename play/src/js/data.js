@@ -321,18 +321,18 @@
       { id: 're_13', name: '🌕 달·화성·토성 태양계 돔 도시',unlockStage: 525, baseCost: 2.0e29, costMult: 1.30, cashPerSec: 4.5e22, stonePerSec: 480000,desc: '태양계 행성 부동산 개척! 우주 월세 수익 가동!', icon: 'apt' },
       { id: 're_14', name: '🌌 외계행성·블랙홀 M87* 시타델',unlockStage: 940, baseCost: 1.8e34, costMult: 1.31, cashPerSec: 3.2e25, stonePerSec: 2.6e6, desc: '전 우주 부동산 정복! 레벨당 최종 공격력 +25%!', icon: 'penthouse' }
     ],
-    // ALL-FEMALE 10 SD HEROINE COMPANIONS (3 Costume Visual Evolution Tiers: Lv.1 / Lv.50 / Lv.150!)
+    // ALL-FEMALE 10 SD HEROINE COMPANIONS (3 Distinct Costume Illustration Sets: Stage 1 Summer Bikini -> Stage 2 Pro Dress -> Stage 3 Mythic Goddess!)
     COMPANIONS: [
-      { id: 'al_1',  name: '복덕방 인턴 수연',       baseCost: 180,    costMult: 1.20, dpsRatio: 0.22, color: '#5eead4', projColor: '#99f6e4', desc: '보급상자 드랍 확률 +1.5%/Lv · 친절한 매물 브리핑 사격', tiers: ['오피스 인턴룩', '글래머 파티 드레스', '찬란한 여신 윙드레스'] },
-      { id: 'al_2',  name: '세무요정 지민',          baseCost: 1500,   costMult: 1.21, dpsRatio: 0.34, color: '#facc15', projColor: '#fef08a', desc: '터치 시 특별수당 증폭 + 황금 요정 마법탄 발사', tiers: ['시크 세무 오피스룩', '골드 스파클 이브닝룩', '천상 황금 요정여신'] },
-      { id: 'al_3',  name: '경매 헌터 서아',         baseCost: 13000,  costMult: 1.22, dpsRatio: 0.50, color: '#fb7185', projColor: '#fda4af', desc: '급매물 스나이핑! 전체 월세 현금수익 +8%/Lv', tiers: ['크림슨 트렌치룩', '로열 벨벳 배틀드레스', '진홍의 발키리 여제'] },
-      { id: 'al_4',  name: '인테리어 매지션 하윤',   baseCost: 130000, costMult: 1.23, dpsRatio: 0.72, color: '#f472b6', projColor: '#fbcfe8', desc: '별빛 설계도 폭격 + 보스 추가 피해 +12%/Lv', tiers: ['아티스트 베레모룩', '스타라이트 칵테일드레스', '성좌 미녀 대마도사'] },
-      { id: 'al_5',  name: '여의도 퀸 채원',         baseCost: 1.4e6,  costMult: 1.24, dpsRatio: 0.98, color: '#c084fc', projColor: '#e9d5ff', desc: '황금 부채 마법탄 + 초당 강화석 생산 +7%/Lv', tiers: ['네이비 임원 슈트', '다이아몬드 갈라드레스', '금융제국 실버 여왕'] },
-      { id: 'al_6',  name: '전설의 법무사 예린',     baseCost: 1.9e7,  costMult: 1.25, dpsRatio: 1.32, color: '#fde047', projColor: '#fef9c3', desc: '정의의 천칭 광선 + 갑주 장착 공격력 +10%/Lv', tiers: ['화이트 제복 재킷', '골든 세레모니 드레스', '성빛 심판 발키리'] },
-      { id: 'al_7',  name: '반포 스카이 아이돌 소희',baseCost: 3.0e8,  costMult: 1.26, dpsRatio: 1.75, color: '#fb923c', projColor: '#fed7aa', desc: '화려한 리본 오라 공격 + 치명타 확률 +1.5%/Lv', tiers: ['스파클 무대 드레스', '프린세스 홀로그램 드레스', '한강 스카이 여신 아이돌'] },
-      { id: 'al_8',  name: '두바이 골드 공주 나연',  baseCost: 6.0e9,  costMult: 1.27, dpsRatio: 2.30, color: '#34d399', projColor: '#a7f3d0', desc: '보석 홀 광선 폭격 + 치명타 피해량 +24%/Lv', tiers: ['에메랄드 실크 드레스', '황금 사막 여제 코스튬', '태양신전 찬란한 여왕'] },
-      { id: 'al_9',  name: '달빛 천문학자 아린',     baseCost: 1.4e11, costMult: 1.28, dpsRatio: 3.00, color: '#38bdf8', projColor: '#bae6fd', desc: '유리천장 호가 방어 & 신용점수 +14/Lv · 달빛 지팡이', tiers: ['사이버 문라이트 슈트', '스타더스트 코스믹 드레스', '월광 성좌 대여신'] },
-      { id: 'al_10', name: '은하 성좌 여신 세라',    baseCost: 4.2e12, costMult: 1.29, dpsRatio: 4.10, color: '#fde68a', projColor: '#ffffff', desc: '성좌 탄막 폭격 + 김민준 최종 공격력 +16%/Lv', tiers: ['천사 날개 성녀복', '아크엔젤 글로리 가운', '멀티버스 절대 창세여신'] }
+      { id: 'al_1',  name: '복덕방 인턴 수연',       baseCost: 180,    costMult: 1.20, dpsRatio: 0.22, color: '#5eead4', projColor: '#99f6e4', desc: '보급상자 드랍 확률 +1.5%/Lv · 친절한 매물 브리핑 사격', tiers: ['🏖️ 민트 서머 비키니', '🎀 오피스 프로 배틀룩', '👑 에메랄드 대공비 드레스'] },
+      { id: 'al_2',  name: '세무요정 지민',          baseCost: 1500,   costMult: 1.21, dpsRatio: 0.34, color: '#facc15', projColor: '#fef08a', desc: '터치 시 특별수당 증폭 + 황금 요정 마법탄 발사', tiers: ['🏖️ 옐로 스포티 비키니', '🎀 시크 세무 요정슈트', '👑 세라핌 황금 요정여왕'] },
+      { id: 'al_3',  name: '경매 헌터 서아',         baseCost: 13000,  costMult: 1.22, dpsRatio: 0.50, color: '#fb7185', projColor: '#fda4af', desc: '급매물 스나이핑! 전체 월세 현금수익 +8%/Lv', tiers: ['🏖️ 레드 스트라이프 비키니', '🎀 크림슨 트렌치 헌터룩', '👑 진홍 불사조 발키리 여제'] },
+      { id: 'al_4',  name: '인테리어 매지션 하윤',   baseCost: 130000, costMult: 1.23, dpsRatio: 0.72, color: '#f472b6', projColor: '#fbcfe8', desc: '별빛 설계도 폭격 + 보스 추가 피해 +12%/Lv', tiers: ['🏖️ 라벤더 별빛 비키니', '🎀 아티스트 스타 가디건', '👑 성좌 대마도사 프린세스'] },
+      { id: 'al_5',  name: '여의도 퀸 채원',         baseCost: 1.4e6,  costMult: 1.24, dpsRatio: 0.98, color: '#c084fc', projColor: '#e9d5ff', desc: '황금 부채 마법탄 + 초당 강화석 생산 +7%/Lv', tiers: ['🏖️ 네이비 골드 리조트 비키니', '🎀 금융제국 임원 제복', '👑 백금 사파이어 여황제'] },
+      { id: 'al_6',  name: '전설의 법무사 예린',     baseCost: 1.9e7,  costMult: 1.25, dpsRatio: 1.32, color: '#fde047', projColor: '#fef9c3', desc: '정의의 천칭 광선 + 갑주 장착 공격력 +10%/Lv', tiers: ['🏖️ 화이트 세일러 비키니', '🎀 정의의 화이트 제복', '👑 태양 성기사 대천사 발키리'] },
+      { id: 'al_7',  name: '반포 스카이 아이돌 소희',baseCost: 3.0e8,  costMult: 1.26, dpsRatio: 1.75, color: '#fb923c', projColor: '#fed7aa', desc: '화려한 리본 오라 공격 + 치명타 확률 +1.5%/Lv', tiers: ['🏖️ 코랄 스파클 아이돌 비키니', '🎀 골드 스테이지 드레스', '👑 천상 스타아이돌 여황제'] },
+      { id: 'al_8',  name: '두바이 골드 공주 나연',  baseCost: 6.0e9,  costMult: 1.27, dpsRatio: 2.30, color: '#34d399', projColor: '#a7f3d0', desc: '보석 홀 광선 폭격 + 치명타 피해량 +24%/Lv', tiers: ['🏖️ 에메랄드 리조트 비키니', '🎀 사막 실크 프린세스룩', '👑 황금 태양신전 대여신'] },
+      { id: 'al_9',  name: '달빛 천문학자 아린',     baseCost: 1.4e11, costMult: 1.28, dpsRatio: 3.00, color: '#38bdf8', projColor: '#bae6fd', desc: '유리천장 호가 방어 & 신용점수 +14/Lv · 달빛 지팡이', tiers: ['🏖️ 스카이 사이버 비키니', '🎀 문라이트 우주 미니드레스', '👑 월광 성좌 우주 대여신'] },
+      { id: 'al_10', name: '은하 성좌 여신 세라',    baseCost: 4.2e12, costMult: 1.29, dpsRatio: 4.10, color: '#fde68a', projColor: '#ffffff', desc: '성좌 탄막 폭격 + 김민준 최종 공격력 +16%/Lv', tiers: ['🏖️ 펄화이트 엔젤 비키니', '🎀 아크엔젤 천사 날개복', '👑 멀티버스 6익 창세 대여신'] }
     ],
     LANDMARKS: [
       { id: 'lm_skip',    name: '🚅 GTX-A 초고속 스킵 노선',      baseCost: 15, costStep: 14, icon: 'tower',     desc: '1방 컷(3배 오버킬) 시 보스 직행 스킵! 최종 공격력 ×1.25/Lv · 공속 +5%/Lv' },

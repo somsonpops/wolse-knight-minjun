@@ -58,11 +58,11 @@
           loadImg(dotImages, `stance_${st}_f${f}`, `public/assets/sliced/dot/stance_${st}_f${f}.png`);
         }
       }
-      for (let h = 0; h < 32; h++) {
+      for (let h = 0; h < 48; h++) {
         loadImg(artImages, `sd_hero_${h}`, `public/assets/sliced/art/sd_hero_${h}.png`);
         loadImg(dotImages, `sd_hero_${h}`, `public/assets/sliced/dot/sd_hero_${h}.png`);
       }
-      for (let i = 0; i < 64; i++) {
+      for (let i = 0; i < 96; i++) {
         loadImg(artImages, `weapon_${i}`, `public/assets/sliced/art/weapon_${i}.png`);
         loadImg(dotImages, `weapon_${i}`, `public/assets/sliced/dot/weapon_${i}.png`);
       }
@@ -98,7 +98,23 @@
         ['london', 'bg_biome_13_london.jpg'],
         ['mars', 'bg_biome_14_mars.jpg'],
         ['saturn', 'bg_biome_15_saturn.jpg'],
-        ['blackhole', 'bg_biome_16_blackhole.jpg']
+        ['blackhole', 'bg_biome_16_blackhole.jpg'],
+        ['venice', 'bg_biome_17_venice.jpg'],
+        ['venus', 'bg_biome_18_venus_clouds.jpg'],
+        ['jupiter', 'bg_biome_19_jupiter_storm.jpg'],
+        ['europa', 'bg_biome_20_europa_ice.jpg'],
+        ['neptune', 'bg_biome_21_neptune_diamond.jpg'],
+        ['exoplanet', 'bg_biome_22_exoplanet_lava.jpg'],
+        ['nebula', 'bg_biome_23_pillars_creation.jpg'],
+        ['quasar', 'bg_biome_24_quasar_multiverse.jpg'],
+        ['kr_rural', 'bg_biome_25_kr_rural_eupmyeon.jpg'],
+        ['kr_busan', 'bg_biome_26_kr_busan_haeundae.jpg'],
+        ['kr_songdo', 'bg_biome_27_kr_songdo_incheon.jpg'],
+        ['kr_jamsil', 'bg_biome_28_kr_seoul_lotte_jamsil.jpg'],
+        ['world_china', 'bg_biome_29_world_china_shanghai.jpg'],
+        ['world_germany', 'bg_biome_30_world_germany_frankfurt.jpg'],
+        ['world_india', 'bg_biome_31_world_india_mumbai.jpg'],
+        ['world_brazil', 'bg_biome_32_world_brazil_rio.jpg']
       ];
       bgFiles.forEach(([k, fn]) => loadImg(bgImages, k, `public/assets/${fn}`));
     } catch (_) {}
@@ -239,7 +255,7 @@
   }
 
   function getSdHeroSprite(skinId, forceMode) {
-    const idx = Math.max(0, Math.min(31, Math.floor(skinId || 0)));
+    const idx = Math.max(0, Math.min(47, Math.floor(skinId || 0)));
     const mode = currentMode(forceMode);
     const k = `sd_hero_${idx}`;
     if (mode === 'RETRO_DOT') return dotImages[k] || getHeroSprite(idx % 8, 0, forceMode);
@@ -282,8 +298,8 @@
     const raw = Math.max(0, Math.floor(weaponId || 0));
     const wData = D && D.getWeaponData ? D.getWeaponData(raw) : null;
     const sprId = (wData && typeof wData.spriteId === 'number')
-      ? (wData.spriteId % 64)
-      : (raw < 64 ? raw : (32 + ((raw - 64) % 32)));
+      ? (wData.spriteId % 96)
+      : (raw < 96 ? raw : (48 + ((raw - 96) % 48)));
     const mode = currentMode(forceMode);
     const k = `weapon_${sprId}`;
     if (mode === 'RETRO_DOT') return dotImages[k] || getWeaponDotCanvas(sprId % 24);

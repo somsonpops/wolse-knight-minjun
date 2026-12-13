@@ -61,7 +61,25 @@
       { id: 12, unlockRank: 25, name: '골든 유니스페이스 건담SD', tag: '우주개척',   desc: '달·화성 테라포밍 황금 메카 슈트' },
       { id: 13, unlockRank: 28, name: '에메랄드 월스트리트 황제', tag: '우주개척',   desc: '태양계 거래소를 장악한 초록 오라 슈트' },
       { id: 14, unlockRank: 30, name: '로열 아메시스트 성좌성주', tag: '신화 스킨',  desc: '자수정 보석 왕관의 은하 대공' },
-      { id: 15, unlockRank: 33, name: '초신성 절대창세 황금신',   tag: '종결 스킨',  desc: '블랙홀 M87* 너머 절대창세의 화신' }
+      { id: 15, unlockRank: 33, name: '초신성 절대창세 황금신',   tag: '종결 스킨',  desc: '블랙홀 M87* 너머 절대창세의 화신' },
+      // Pack D — 8 Cosmic Awakening Tier SD Costumes (32..39, 1차 각성 고인물 전용!)
+      { id: 32, unlockRank: 36, name: '태양신 아폴론 성기사',     tag: '1차 각성',   desc: '태양 왕관과 순백 황금갑주의 찬란한 태양기사' },
+      { id: 33, unlockRank: 38, name: '은하수 발키리 황제',       tag: '1차 각성',   desc: '은하수 성운이 흐르는 별빛 망토의 제왕' },
+      { id: 34, unlockRank: 40, name: '양자 건담SD 제로',         tag: '1차 각성',   desc: '순백-시안 차세대 양자컴퓨팅 메카나이트' },
+      { id: 35, unlockRank: 42, name: '퀘이사 플라즈마 제왕',     tag: '1차 각성',   desc: '흑요석 갑주에 초신성 코어를 품은 패왕' },
+      { id: 36, unlockRank: 44, name: '암흑물질 보이드 군주',     tag: '1차 각성',   desc: '우주의 85% 암흑물질을 지배하는 어둠의 황제' },
+      { id: 37, unlockRank: 46, name: '초신성 황금불사조 기사',   tag: '1차 각성',   desc: '불멸의 황금 화염 날개를 펼친 초신성 기사' },
+      { id: 38, unlockRank: 48, name: '성운 크리스탈 대마도사',   tag: '1차 각성',   desc: '독수리 성운의 별빛 마력을 다루는 대마도사' },
+      { id: 39, unlockRank: 50, name: '시간의 수호자 크로노스',   tag: '1차 각성',   desc: '황금 시계 톱니 후광으로 시공간을 제어하는 수호자' },
+      // Pack E — 8 Mythic Multiverse & Genesis Endgame SD Costumes (40..47, 2차 각성+ 초월 종결!)
+      { id: 40, unlockRank: 54, name: '빅뱅 창세 빛의 대제',      tag: '2차 각성',   desc: '우주 탄생의 첫 빛을 두른 절대 창세 황제' },
+      { id: 41, unlockRank: 58, name: '오메가 멀티버스 성좌신',   tag: '2차 각성',   desc: '행성 궤도 고리가 회전하는 다중우주 성좌신' },
+      { id: 42, unlockRank: 62, name: '안드로메다 은하황제',      tag: '2차 각성',   desc: '1조 개의 별을 품은 은하 제국의 절대 황제' },
+      { id: 43, unlockRank: 66, name: '사건지평선 블랙홀신',      tag: '2차 각성',   desc: '강착원반 후광을 두른 TON 618 블랙홀의 화신' },
+      { id: 44, unlockRank: 70, name: '천상 백금세라핌 사령관',   tag: '2차 각성',   desc: '여섯 날개를 펼친 순백 백금 대천사 총사령관' },
+      { id: 45, unlockRank: 74, name: '무한차원 아스트랄 로드',   tag: '3차 각성',   desc: '차원 크리스탈 조각이 떠다니는 시공 지배자' },
+      { id: 46, unlockRank: 78, name: '우주건담SD 오메가 골드',   tag: '3차 각성',   desc: '순금 장갑과 빔 날개를 장착한 궁극 SD 메카' },
+      { id: 47, unlockRank: 84, name: '절대창세 태초의 김민준',   tag: '신화 종결',  desc: '고시원 월세전사에서 멀티버스 창조주가 된 전설!' }
     ],
     HERO_HAND_SOCKETS: [
       { rx: 0.78, ry: 0.56, angle:  0.15 },
@@ -121,38 +139,98 @@
       { id: 'pet_9', spriteId: 9, name: '은하 미니 유니콘',  baseCost: 1.2e13, costMult: 1.45, buffType: 'allAtkMult', perLv: 32,  color: '#f472b6', desc: '모든 최종 화력 + 치명타 피해 증폭 (+32%/Lv)' }
     ],
 
-    // 27 Real-World Cities -> Exact Distance-Ordered Astronomical Planets & Deep Space!
+    // 82 REAL-WORLD ZONES: Korea Eup/Myeon/Ri -> Regional/Metro -> Seoul Flagship -> Global Top-GDP 16 Nations -> Solar System -> Confirmed Exoplanets -> Nebulae -> Galaxies -> Quasars!
     WORLD_ZONES: [
-      // Phase 1: 대한민국 정복 (1~220지구)
-      { minStage: 1,   bg: 'alleys',    name: '노량진 밤골목',          region: '🇰🇷 대한민국', fact: '월세 35만원 고시원에서 집행검 전설이 시작됩니다.' },
-      { minStage: 20,  bg: 'newtown',   name: '동탄 GTX 신도시',        region: '🇰🇷 대한민국', fact: 'GTX 급행열차 개통으로 출퇴근 혁명이 시작된 신도시!' },
-      { minStage: 54,  bg: 'pangyo',    name: '판교 테크노밸리',        region: '🇰🇷 대한민국', fact: '대한민국 IT와 스톡옵션의 심장, 야근의 불빛이 꺼지지 않는 곳.' },
-      { minStage: 106, bg: 'gangnam',   name: '강남 테헤란로',          region: '🇰🇷 대한민국', fact: '초고층 빌딩 숲과 프라이빗 뱅킹이 밀집한 금융의 중심지.' },
-      { minStage: 165, bg: 'banpo',     name: '반포 한강 펜트하우스',    region: '🇰🇷 대한민국', fact: '대한민국 부동산의 정점! 이제 세계 주요 도시로 진출합니다.' },
-      // Phase 2: 세계 주요 7대 도시 완전 정복 (221~520지구)
-      { minStage: 221, bg: 'tokyo',     name: '🇯🇵 도쿄 신주쿠 네온',   region: '🌏 세계 투어', fact: '세계 최대 유동인구 신주쿠역! 아시아 부동산 패권의 첫 관문.' },
-      { minStage: 265, bg: 'paris',     name: '🇫🇷 파리 에펠탑 센강',   region: '🌍 세계 투어', fact: '센강과 황금빛 에펠탑이 내려다보이는 유럽 낭만의 1급지.' },
-      { minStage: 310, bg: 'london',    name: '🇬🇧 런던 빅벤 템즈강',   region: '🌍 세계 투어', fact: '빅벤과 타워브릿지가 빛나는 글로벌 금융의 고향 런던!' },
-      { minStage: 355, bg: 'manhattan', name: '🇺🇸 뉴욕 맨해튼',        region: '🌎 세계 투어', fact: '월스트리트와 센트럴파크 뷰! 세계 자본주의의 심장부.' },
-      { minStage: 400, bg: 'dubai',     name: '🇦🇪 두바이 부르즈 골드', region: '🌏 세계 투어', fact: '사막 위 초고층 828m 마천루와 황금 인공섬 팜 주메이라.' },
-      { minStage: 445, bg: 'london',    name: '🇦🇺 시드니 오페라 하버', region: '🌏 세계 투어', fact: '남반구 최고의 항구 도시! 하버브릿지 영구 조망권 확보.' },
-      { minStage: 485, bg: 'paris',     name: '🇨🇭 스위스 알프스 융프라우',region: '🌍 세계 투어', fact: '지구 정복 완료! 더 이상 지구에 살 땅이 없어 우주로 출발합니다!' },
-      // Phase 3: 천문학 거리순 태양계 → 외계행성 → 은하·블랙홀 (525지구~무한!)
-      { minStage: 525, bg: 'lunar',     name: '🌕 달 (Moon)',           region: '🚀 태양계', fact: '지구에서 38만 km · 빛으로 1.28초 거리! 지구의 유일한 자연 위성.' },
-      { minStage: 565, bg: 'dubai',     name: '💛 금성 (Venus)',        region: '🚀 태양계', fact: '지구에서 약 4,100만 km · 지구와 가장 가까운 행성! 표면온도 465℃.' },
-      { minStage: 605, bg: 'mars',      name: '🔴 화성 (Mars)',         region: '🚀 태양계', fact: '지구에서 약 7,800만 km · 태양계 최고봉 올림푸스 화산(22km) 보유!' },
-      { minStage: 645, bg: 'mars',      name: '☄️ 수성 (Mercury)',      region: '🚀 태양계', fact: '지구에서 약 9,200만 km · 태양에 가장 가깝고 일교차가 600℃인 행성.' },
-      { minStage: 690, bg: 'saturn',    name: '🟠 목성 (Jupiter)',      region: '🚀 태양계', fact: '지구에서 약 6.3억 km · 지구 1,300개가 들어가는 태양계 최대 가스행성.' },
-      { minStage: 735, bg: 'saturn',    name: '🪐 토성 (Saturn)',       region: '🚀 태양계', fact: '지구에서 약 12.8억 km · 물보다 밀도가 낮고 거대한 얼음 고리를 지닌 행성.' },
-      { minStage: 785, bg: 'galaxy',    name: '🔵 천왕성 (Uranus)',     region: '🚀 태양계', fact: '지구에서 약 27.2억 km · 자전축이 98도 누워서 굴러가는 메탄 얼음 거인.' },
-      { minStage: 835, bg: 'galaxy',    name: '🌊 해왕성 (Neptune)',    region: '🚀 태양계', fact: '지구에서 약 43.5억 km · 초속 500m 폭풍이 불고 다이아몬드 비가 내리는 행성.' },
-      { minStage: 885, bg: 'lunar',     name: '❄️ 명왕성·카이퍼 벨트',  region: '🚀 태양계 외곽', fact: '지구에서 약 59억 km · 표면에 거대한 하트(톰보 지역) 빙하가 있는 왜소행성.' },
-      { minStage: 940, bg: 'mars',      name: '⭐ 프록시마 센타우리 b', region: '✨ 외계행성', fact: '지구에서 4.24광년 · 태양계 밖에서 지구와 가장 가까운 암석형 외계행성!' },
-      { minStage: 1000,bg: 'galaxy',    name: '🌍 트라피스트-1e',       region: '✨ 외계행성', fact: '지구에서 40광년 · 7개의 지구형 행성이 모인 계의 생명체 거주가능 후보.' },
-      { minStage: 1070,bg: 'saturn',    name: '💎 55 Cancri e',        region: '✨ 외계행성', fact: '지구에서 41광년 · 탄소가 초고압으로 뭉쳐 행성 내부가 순수 다이아몬드!' },
-      { minStage: 1140,bg: 'galaxy',    name: '🌟 케플러-22b',          region: '✨ 외계행성', fact: '지구에서 638광년 · 지구 반지름의 2.4배, 바다가 존재할 수 있는 슈퍼지구.' },
-      { minStage: 1220,bg: 'galaxy',    name: '🌌 안드로메다 은하 M31', region: '🌌 심우주', fact: '지구에서 250만 광년 · 약 1조 개의 별이 빛나는 우리은하의 이웃 초대형 은하.' },
-      { minStage: 1320,bg: 'blackhole', name: '🕳️ 블랙홀 M87* 사건지평선',region: '🌌 심우주', fact: '지구에서 5,500만 광년 · 태양 질량 65억 배! 인류가 최초로 직접 촬영한 블랙홀.' }
+      // Phase 1: 대한민국 지방 읍·면·리 → 혁신도시 → 광역시 → 수도권 → 서울 대장주 (1~600지구, 15단계!)
+      { minStage: 1,    bg: 'kr_rural',      name: '🌾 전남 해남군 송지면 땅끝리',   region: '🇰🇷 대한민국 지방',  fact: '보증금 100만원 시골 촌집 버스정류장에서 집행검 전설이 시작됩니다!' },
+      { minStage: 25,   bg: 'kr_rural',      name: '🏡 충남 부여군 부여읍 읍내',     region: '🇰🇷 대한민국 읍내',  fact: '농협 하나로마트와 5일장이 열리는 정겨운 충청 읍내 상권 입성!' },
+      { minStage: 55,   bg: 'alleys',        name: '🏔️ 강원 원주시 무실동 혁신도시', region: '🇰🇷 대한민국 지방',  fact: 'KTX 개통으로 수도권과 연결된 강원권 거점 신도시 진출!' },
+      { minStage: 90,   bg: 'pangyo',        name: '🔬 대전 유성구 도룡동 연구단지', region: '🇰🇷 대한민국 광역',  fact: '대한민국 과학기술의 심장, 대덕특구 R&D 브레인 벨트!' },
+      { minStage: 130,  bg: 'gangnam',       name: '🍎 대구 수성구 범어동 학군지',   region: '🇰🇷 대한민국 광역',  fact: '영남권 최고 교육·주거 1번지, 수성구 범어네거리 입성!' },
+      { minStage: 170,  bg: 'kr_busan',      name: '🌊 부산 해운대 마린시티·광안대교',region: '🇰🇷 대한민국 광역', fact: '광안대교 영구 오션뷰 초고층 마천루! 영남권 부촌의 정점!' },
+      { minStage: 210,  bg: 'kr_songdo',     name: '🏙️ 인천 송도 국제도시 센트럴파크',region: '🇰🇷 수도권 진출',  fact: '미래형 수상공원과 국제업무지구가 빛나는 수도권 서해 관문!' },
+      { minStage: 250,  bg: 'newtown',       name: '🚅 경기 화성 동탄2 GTX 신도시',  region: '🇰🇷 수도권 신도시',  fact: 'GTX-A 초고속 개통으로 강남 20분 출근 혁명이 시작된 신도시!' },
+      { minStage: 290,  bg: 'pangyo',        name: '⌨️ 경기 성남 판교 테크노밸리',   region: '🇰🇷 수도권 IT',      fact: '대한민국 IT·유니콘·스톡옵션의 심장, 야근의 불빛이 꺼지지 않는 곳!' },
+      { minStage: 330,  bg: 'newtown',       name: '🏗️ 경기 분당·과천 선도지구',     region: '🇰🇷 준강남 입성',    fact: '재건축 선도지구 & 과천정부청사! 서울 입성 직전 마지막 관문!' },
+      { minStage: 375,  bg: 'alleys',        name: '🏮 서울 노량진·마용성 한강벨트', region: '🇰🇷 서울 입성!',     fact: '드디어 서울특별시 입성! 고시원 전설에서 마포·용산·성동 한강벨트로!' },
+      { minStage: 420,  bg: 'kr_jamsil',     name: '🗼 서울 송파 잠실 롯데월드타워', region: '🇰🇷 서울 강남3구',   fact: '555m 대한민국 최고층 마천루와 석촌호수 엘·리·트 대단지 정복!' },
+      { minStage: 465,  bg: 'gangnam',       name: '🏦 서울 강남 테헤란로 금융밸리', region: '🇰🇷 서울 강남3구',   fact: '초고층 빌딩 숲과 프라이빗 뱅킹이 밀집한 대한민국 자본의 중심지!' },
+      { minStage: 510,  bg: 'kr_jamsil',     name: '👑 서울 압구정·한남동 더힐',     region: '🇰🇷 서울 하이엔드',  fact: '대한민국 초고가 하이엔드 랜드마크, 한강 영구조망 절대 부촌!' },
+      { minStage: 555,  bg: 'banpo',         name: '💎 서울 서초 반포 아크로 대장주', region: '🇰🇷 서울 절대대장',  fact: '대한민국 부동산 절대 대장주 완전 정복! 이제 세계 GDP 톱 국가로!' },
+      // Phase 2: 전세계 GDP 순위 기준 글로벌 주요국 대도시 투어 (601~1510지구, 16개국!)
+      { minStage: 601,  bg: 'kr_songdo',     name: '🇸🇬 싱가포르 마리나베이',         region: '🌏 세계 GDP 투어',  fact: '아시아 최고 1인당 GDP 금융 허브! 하늘 위 마리나베이 스카이라인.' },
+      { minStage: 650,  bg: 'venice',        name: '🇨🇭 스위스 취리히·융프라우',      region: '🌍 세계 GDP 투어',  fact: '1인당 GDP 세계 최상위 · 글로벌 프라이빗 뱅킹과 알프스의 나라!' },
+      { minStage: 700,  bg: 'dubai',         name: '🇦🇪 UAE 두바이 부르즈 칼리파',    region: '🌏 세계 GDP 투어',  fact: '사막 위 828m 세계 최고층 마천루와 오일머니 황금 인공섬!' },
+      { minStage: 750,  bg: 'kr_busan',      name: '🇦🇺 호주 시드니 오페라 하버',     region: '🌏 세계 GDP 12위',  fact: '남반구 최대 금융·항구 도시! 하버브릿지 영구 조망권 확보.' },
+      { minStage: 800,  bg: 'venice',        name: '🇪🇸 스페인 마드리드·바르셀로나',  region: '🌍 세계 GDP 15위',  fact: '지중해 유럽의 햇살과 가우디 건축이 빛나는 이베리아 경제 중심!' },
+      { minStage: 850,  bg: 'world_brazil',  name: '🇲🇽 멕시코시티 레포르마 대로',    region: '🌎 세계 GDP 13위',  fact: '북중미 최대 메가시티! 고원 위 라틴아메리카 제조·금융 허브.' },
+      { minStage: 900,  bg: 'world_brazil',  name: '🇧🇷 브라질 리우 코파카바나',      region: '🌎 세계 GDP 10위',  fact: '남미 최대 경제 대국! 코파카바나 해변과 슈가로프 산의 황금 노을.' },
+      { minStage: 955,  bg: 'kr_songdo',     name: '🇨🇦 캐나다 토론토 CN타워',        region: '🌎 세계 GDP 9위',   fact: 'G7 북미 자원·금융 강국! 온타리오 호수변 초고층 스카이라인.' },
+      { minStage: 1010, bg: 'venice',        name: '🇮🇹 이탈리아 베네치아·밀라노',    region: '🌍 세계 GDP 8위',   fact: 'G7 유럽 명품·디자인 경제 대국! 수상 궁전과 밀라노 금융가.' },
+      { minStage: 1065, bg: 'paris',         name: '🇫🇷 프랑스 파리 에펠탑 센강',     region: '🌍 세계 GDP 7위',   fact: '유럽 문화·럭셔리·금융의 심장! 센강과 황금빛 에펠탑 1급지.' },
+      { minStage: 1120, bg: 'london',        name: '🇬🇧 영국 런던 빅벤·시티 금융가',  region: '🌍 세계 GDP 6위',   fact: '글로벌 외환·파운드 금융의 고향! 타워브릿지와 빅벤 영구 조망.' },
+      { minStage: 1180, bg: 'world_india',   name: '🇮🇳 인도 뭄바이 게이트웨이',      region: '🌏 세계 GDP 5위',   fact: '인구 14억 초고속 성장 대국! 아라비아해 타지마할 팰리스와 금융 중심.' },
+      { minStage: 1240, bg: 'tokyo',         name: '🇯🇵 일본 도쿄 신주쿠·긴자',       region: '🌏 세계 GDP 4위',   fact: '세계 최대 도시권 도쿄! 신주쿠 네온과 긴자 초고가 황금 상권.' },
+      { minStage: 1300, bg: 'world_germany', name: '🇩🇪 독일 프랑크푸르트 ECB 타워',  region: '🌍 세계 GDP 3위',   fact: '유럽 최대 경제 대국! 유럽중앙은행(ECB)과 마인강 금융 마천루.' },
+      { minStage: 1365, bg: 'world_china',   name: '🇨🇳 중국 상하이 푸둥 동방명주',   region: '🌏 세계 GDP 2위',   fact: '아시아 초대형 금융 마천루! 황푸강 와이탄과 푸둥 동방명주 야경.' },
+      { minStage: 1435, bg: 'manhattan',     name: '🇺🇸 미국 뉴욕 맨해튼 월스트리트', region: '🌎 세계 GDP 1위',   fact: '지구 최강 자본주의 심장부! 지구 전체 정복 완료 — 이제 우주로 출항!' },
+      // Phase 3: 태양계 행성 & 주요 위성 (지구에서 먼 거리순 21개 천체, 1510~2800지구)
+      { minStage: 1510, bg: 'lunar',         name: '🌕 달 (Moon)',                   region: '🚀 태양계',         fact: '지구에서 38만 km · 빛으로 1.28초 거리! 지구의 유일한 자연 위성.' },
+      { minStage: 1570, bg: 'venus',         name: '💛 금성 (Venus)',                region: '🚀 태양계',         fact: '지구에서 약 4,100만 km · 가장 가까운 행성! 두꺼운 황금 구름과 465℃ 표면.' },
+      { minStage: 1630, bg: 'mars',          name: '🔴 화성 (Mars)',                 region: '🚀 태양계',         fact: '지구에서 약 7,800만 km · 태양계 최고봉 올림푸스 화산(22km) 보유!' },
+      { minStage: 1690, bg: 'mars',          name: '🪨 포보스 · 데이모스 (화성 위성)', region: '🚀 태양계 위성',    fact: '화성 주위를 도는 두 개의 작은 감자 모양 위성! 우주 전초기지 후보.' },
+      { minStage: 1750, bg: 'exoplanet',     name: '☄️ 수성 (Mercury)',              region: '🚀 태양계',         fact: '지구에서 약 9,200만 km · 태양에 가장 가깝고 일교차가 600℃인 행성.' },
+      { minStage: 1810, bg: 'lunar',         name: '🪨 세레스 (소행성대 왜소행성)',   region: '🚀 태양계',         fact: '지구에서 약 2.7억 km · 화성과 목성 사이 소행성대 최대 천체(지름 940km).' },
+      { minStage: 1875, bg: 'jupiter',       name: '🟠 목성 (Jupiter)',              region: '🚀 태양계',         fact: '지구에서 약 6.3억 km · 지구 1,300개가 들어가는 태양계 최대 가스행성.' },
+      { minStage: 1940, bg: 'exoplanet',     name: '🌋 이오 (목성 화산 위성)',        region: '🚀 태양계 위성',    fact: '목성의 강한 조석력으로 400개 이상의 활화산이 끊임없이 분출하는 위성!' },
+      { minStage: 2005, bg: 'europa',        name: '🧊 유로파 (목성 얼음바다 위성)',  region: '🚀 태양계 위성',    fact: '두꺼운 얼음 지각 아래 지구 바다의 2배 규모 액체 바다가 숨겨진 생명 후보!' },
+      { minStage: 2070, bg: 'jupiter',       name: '🌕 가니메데 (태양계 최대 위성)',  region: '🚀 태양계 위성',    fact: '지름 5,268km로 수성보다도 크며 자체 자기장을 지닌 목성의 거대 위성.' },
+      { minStage: 2135, bg: 'saturn',        name: '🪐 토성 (Saturn)',               region: '🚀 태양계',         fact: '지구에서 약 12.8억 km · 물보다 밀도가 낮고 장대한 얼음 고리를 지닌 행성.' },
+      { minStage: 2200, bg: 'venus',         name: '🟠 타이탄 (토성 메탄호수 위성)',  region: '🚀 태양계 위성',    fact: '짙은 주황색 대기와 액체 메탄·에탄의 강과 바다가 존재하는 신비의 위성.' },
+      { minStage: 2265, bg: 'europa',        name: '❄️ 엔셀라두스 (토성 간헐천 위성)',region: '🚀 태양계 위성',    fact: '남극에서 우주 공간으로 거대한 얼음 물기둥을 뿜어내는 순백의 위성!' },
+      { minStage: 2330, bg: 'neptune',       name: '🔵 천왕성 (Uranus)',             region: '🚀 태양계',         fact: '지구에서 약 27.2억 km · 자전축이 98도 누워서 굴러가는 메탄 얼음 거인.' },
+      { minStage: 2395, bg: 'europa',        name: '🧊 미란다 (천왕성 절벽 위성)',    region: '🚀 태양계 위성',    fact: '태양계 최고 높이인 20km 수직 얼음 절벽(베로나 루페스)이 솟은 위성.' },
+      { minStage: 2460, bg: 'neptune',       name: '🌊 해왕성 (Neptune)',            region: '🚀 태양계',         fact: '지구에서 약 43.5억 km · 초속 500m 폭풍이 불고 다이아몬드 비가 내리는 행성.' },
+      { minStage: 2525, bg: 'europa',        name: '❄️ 트리톤 (해왕성 역행 위성)',    region: '🚀 태양계 위성',    fact: '영하 235℃ 질소 간헐천이 분출하며 해왕성과 반대 방향으로 공전하는 위성.' },
+      { minStage: 2590, bg: 'lunar',         name: '🤍 명왕성 · 카이퍼 벨트',        region: '🚀 태양계 외곽',    fact: '지구에서 약 59억 km · 표면에 거대한 하트(톰보 지역) 빙하가 있는 왜소행성.' },
+      { minStage: 2660, bg: 'europa',        name: '❄️ 에리스 · 세드나 (산란원반)',   region: '🚀 태양계 외곽',    fact: '지구에서 약 144억 km · 명왕성보다 무거운 왜소행성 에리스와 극원거리 세드나.' },
+      { minStage: 2730, bg: 'galaxy',        name: '🛰️ 보이저 1호 헬리오포즈',       region: '🚀 성간 경계',      fact: '지구에서 245억 km · 태양풍이 멈추고 성간 우주가 시작되는 인류 최원거리 경계!' },
+      { minStage: 2800, bg: 'nebula',        name: '☄️ 오르트 구름 (Oort Cloud)',    region: '🚀 태양계 최외곽',  fact: '태양에서 최대 1~2광년 · 수조 개의 얼음 혜성이 태양계를 감싼 거대 구형 껍질.' },
+      // Phase 4: 천문학계 실측 확인 외계행성 거리순 (16개, 2875~4120지구)
+      { minStage: 2875, bg: 'mars',          name: '⭐ 프록시마 센타우리 b',         region: '✨ 외계행성',       fact: '지구에서 4.24광년 · 태양계 밖에서 지구와 가장 가까운 암석형 외계행성!' },
+      { minStage: 2950, bg: 'exoplanet',     name: '🔴 바너드별 b (Barnard b)',      region: '✨ 외계행성',       fact: '지구에서 5.96광년 · 밤하늘에서 가장 빠르게 움직이는 적색왜성 주위의 행성.' },
+      { minStage: 3025, bg: 'mars',          name: '🐺 울프 1061c (Wolf 1061c)',     region: '✨ 외계행성',       fact: '지구에서 13.8광년 · 골디락스 존에 위치한 지구 4.3배 질량의 슈퍼지구.' },
+      { minStage: 3100, bg: 'venus',         name: '🌅 글리제 667Cc (삼중성계)',      region: '✨ 외계행성',       fact: '지구에서 23.6광년 · 하늘에 태양이 세 개 떠 있는 삼중성계의 거주가능 후보!' },
+      { minStage: 3175, bg: 'galaxy',        name: '🌍 트라피스트-1e (TRAPPIST-1)',  region: '✨ 외계행성',       fact: '지구에서 40광년 · 7개의 지구형 행성이 옹기종기 모인 대표적 생명 탐사 행성.' },
+      { minStage: 3250, bg: 'exoplanet',     name: '💎 55 Cancri e (다이아 행성)',   region: '✨ 외계행성',       fact: '지구에서 41광년 · 탄소가 초고압으로 뭉쳐 내부가 거대한 다이아몬드와 용암!' },
+      { minStage: 3325, bg: 'europa',        name: '🌊 글리제 1214b (물의 행성)',     region: '✨ 외계행성',       fact: '지구에서 48광년 · 행성 전체가 수백 km 깊이의 뜨거운 초임계 바다로 덮인 세계.' },
+      { minStage: 3400, bg: 'neptune',       name: '💠 HD 189733b (유리비 행성)',    region: '✨ 외계행성',       fact: '지구에서 64.5광년 · 코발트빛 하늘에서 시속 8,700km로 녹은 유리 비가 가로로 쏟아짐!' },
+      { minStage: 3480, bg: 'neptune',       name: '🌊 K2-18b (JWST 해양후보)',      region: '✨ 외계행성',       fact: '지구에서 124광년 · 제임스 웹 우주망원경이 메탄과 이산화탄소를 포착한 히시안 행성!' },
+      { minStage: 3560, bg: 'jupiter',       name: '🔥 HD 209458b 오시리스',         region: '✨ 외계행성',       fact: '지구에서 159광년 · 인류 최초로 통과법과 대기가 관측된 증발하는 뜨거운 목성.' },
+      { minStage: 3640, bg: 'saturn',        name: '💍 J1407b (슈퍼 토성 434광년)',  region: '✨ 외계행성',       fact: '지구에서 434광년 · 토성 고리의 200배 크기(지름 1.8억 km) 초대형 고리를 가진 행성!' },
+      { minStage: 3720, bg: 'mars',          name: '🌿 케플러-186f (첫 지구크기)',   region: '✨ 외계행성',       fact: '지구에서 582광년 · 생명 거주가능 영역에서 최초로 발견된 지구 크기 암석 행성.' },
+      { minStage: 3800, bg: 'neptune',       name: '🌟 케플러-22b (슈퍼지구)',       region: '✨ 외계행성',       fact: '지구에서 638광년 · 지구 반지름의 2.4배, 평균온도 22℃로 추정되는 바다 행성.' },
+      { minStage: 3880, bg: 'exoplanet',     name: '🌑 WASP-12b (칠흑 달걀 행성)',   region: '✨ 외계행성',       fact: '지구에서 1,410광년 · 빛의 94%를 흡수하고 별의 중력에 달걀처럼 늘어난 행성.' },
+      { minStage: 3960, bg: 'venus',         name: '🌎 케플러-452b (제2의 지구)',    region: '✨ 외계행성',       fact: '지구에서 1,800광년 · 태양과 매우 닮은 별을 385일 주기로 도는 지구의 사촌!' },
+      { minStage: 4040, bg: 'quasar',        name: '⚡ PSR B1257+12 (펄사 행성)',    region: '✨ 극한 행성',      fact: '지구에서 2,300광년 · 초신성 잔해 중성자별 주위를 도는 인류 최초 발견 외계행성!' },
+      // Phase 5: 거대 성운 & 우리은하 중심 (4개, 4120~4550지구)
+      { minStage: 4120, bg: 'nebula',        name: '💥 게 성운 M1 (초신성 잔해)',    region: '🌌 우리은하',       fact: '지구에서 6,500광년 · 1054년 고려사에도 기록된 낮에도 보인 초신성 폭발의 흔적!' },
+      { minStage: 4220, bg: 'nebula',        name: '🏛️ 창조의 기둥 (독수리 성운)',   region: '🌌 우리은하',       fact: '지구에서 7,000광년 · 길이 5광년에 달하는 거대 가스 기둥 속에서 아기 별들이 탄생!' },
+      { minStage: 4320, bg: 'nebula',        name: '✨ 용골자리 성운 (카리나 성운)', region: '🌌 우리은하',       fact: '지구에서 8,500광년 · 제임스 웹 망원경 첫 공개 사진 "우주 절벽"의 찬란한 별 요람.' },
+      { minStage: 4430, bg: 'blackhole',     name: '🕳️ 궁수자리 A* (우리은하 중심)', region: '🌌 은하 중심',      fact: '지구에서 26,000광년 · 태양 질량 430만 배! 우리은하 전체를 붙드는 중심 블랙홀.' },
+      // Phase 6: 외부 은하 · 초은하단 · 퀘이사 · 관측가능 우주 끝 (12개, 4550~6200+지구!)
+      { minStage: 4550, bg: 'galaxy',        name: '🌌 대마젤란 은하 (LMC)',         region: '🌌 국부은하군',     fact: '지구에서 16만 광년 · 남반구 밤하늘을 수놓는 우리은하의 최대 위성 은하.' },
+      { minStage: 4670, bg: 'galaxy',        name: '🌌 안드로메다 은하 (M31)',       region: '🌌 국부은하군',     fact: '지구에서 250만 광년 · 약 1조 개의 별이 빛나며 45억 년 뒤 우리은하와 충돌 합병!' },
+      { minStage: 4790, bg: 'nebula',        name: '🌀 삼각형자리 은하 (M33)',       region: '🌌 국부은하군',     fact: '지구에서 273만 광년 · 안드로메다 옆에서 초고속으로 별을 생산하는 나선은하.' },
+      { minStage: 4920, bg: 'galaxy',        name: '🌀 소용돌이 은하 (M51)',         region: '🌌 심우주 은하',    fact: '지구에서 2,300만 광년 · 완벽한 황금 나선팔을 뽐내는 최초의 나선구조 발견 은하.' },
+      { minStage: 5050, bg: 'saturn',        name: '👒 솜브레로 은하 (M104)',        region: '🌌 심우주 은하',    fact: '지구에서 2,900만 광년 · 멕시코 모자처럼 빛나는 우아한 황금빛 먼지 고리 은하.' },
+      { minStage: 5180, bg: 'blackhole',     name: '🕳️ 블랙홀 M87* (처녀자리 은하)', region: '🌌 초은하단',       fact: '지구에서 5,500만 광년 · 태양 질량 65억 배! 인류가 최초로 직접 촬영한 블랙홀.' },
+      { minStage: 5320, bg: 'quasar',        name: '🕸️ 라니아케아 초은하단',         region: '🌌 초은하단',       fact: '지름 5.2억 광년 · 우리은하를 포함한 10만 개 은하가 모인 "헤아릴 수 없는 천국"!' },
+      { minStage: 5460, bg: 'quasar',        name: '⚡ 퀘이사 3C 273 (초광휘 핵)',   region: '🌌 심우주 퀘이사',  fact: '지구에서 24억 광년 · 태양 4조 개 밝기로 빛나는 인류 최초 발견 퀘이사!' },
+      { minStage: 5620, bg: 'quasar',        name: '🕳️ TON 618 (초극대질량 블랙홀)', region: '🌌 심우주 퀘이사',  fact: '지구에서 104억 광년 · 태양 질량 660억 배! 사건지평선 안에 태양계 수십 개가 들어감!' },
+      { minStage: 5790, bg: 'nebula',        name: '🌟 GN-z11 (태초의 원시은하)',    region: '🌌 태초 우주',      fact: '지구에서 320억 광년(공변거리) · 빅뱅 직후 4억 년 만에 태어난 고대 은하.' },
+      { minStage: 5970, bg: 'quasar',        name: '🔭 JADES-GS-z14-0 (JWST 끝)',    region: '🌌 우주 최원거리',  fact: '지구에서 338억 광년 · 제임스 웹 망원경이 확인한 인류 역사상 가장 먼 은하!' },
+      { minStage: 6180, bg: 'quasar',        name: '🌈 우주배경복사 CMB · 멀티버스', region: '✨ 관측가능 우주 끝',fact: '지구에서 465억 광년 · 빅뱅의 잔광을 넘어 끝없는 다중우주 차원으로 도약!' }
     ],
 
     SOCIAL_RANKS: [
@@ -294,7 +372,41 @@
       { id: 60, spriteId: 29, name: '🌌 은하수 다이슨스피어 성검',   baseAtk: 8.0e24,   waveCount: 10,waveColor: '#fde047', aura: '#8b5cf6', bladeP: '#fef9c3', hiltP: '#6d28d9', sfx: 'swing_laser' },
       { id: 61, spriteId: 30, name: '🌌 안드로메다 성운 단죄검',     baseAtk: 2.2e25,   waveCount: 10,waveColor: '#f43f5e', aura: '#9333ea', bladeP: '#fda4af', hiltP: '#1e1b4b', sfx: 'swing_laser' },
       { id: 62, spriteId: 63, name: '🕳️ M87* 블랙홀 사건지평선 검',  baseAtk: 6.0e25,   waveCount: 10,waveColor: '#fbbf24', aura: '#f97316', bladeP: '#fde68a', hiltP: '#09090b', sfx: 'swing_laser' },
-      { id: 63, spriteId: 31, name: '✨ 멀티버스 절대등기 창세집행검',baseAtk: 1.7e26,  waveCount: 10,waveColor: '#fef08a', aura: '#ec4899', bladeP: '#ffffff', hiltP: '#ffd166', sfx: 'swing_laser' }
+      { id: 63, spriteId: 31, name: '✨ 멀티버스 절대등기 창세집행검',baseAtk: 1.7e26,   waveCount: 10,waveColor: '#fef08a', aura: '#ec4899', bladeP: '#ffffff', hiltP: '#ffd166', sfx: 'swing_laser' },
+      // V8.0 Cosmic Moon, Exoplanet & Nebula Weapons (T65 ~ T80, spriteId 64..79)
+      { id: 64, spriteId: 64, name: '🌋 이오 유황화산 마그마 대검',    baseAtk: 4.8e26,   waveCount: 10,waveColor: '#fb923c', aura: '#ea580c', bladeP: '#fed7aa', hiltP: '#7c2d12', sfx: 'swing_heavy' },
+      { id: 65, spriteId: 65, name: '🧊 유로파 얼음바다 크리스탈 창',  baseAtk: 1.4e27,   waveCount: 10,waveColor: '#7dd3fc', aura: '#0ea5e9', bladeP: '#e0f2fe', hiltP: '#0369a1', sfx: 'swing_laser' },
+      { id: 66, spriteId: 66, name: '🟠 타이탄 메탄폭풍 초승달 낫',    baseAtk: 3.9e27,   waveCount: 10,waveColor: '#f59e0b', aura: '#d97706', bladeP: '#fde68a', hiltP: '#78350f', sfx: 'swing_heavy' },
+      { id: 67, spriteId: 67, name: '❄️ 엔셀라두스 간헐천 빙결도',     baseAtk: 1.1e28,   waveCount: 10,waveColor: '#bae6fd', aura: '#38bdf8', bladeP: '#ffffff', hiltP: '#0284c7', sfx: 'swing_light' },
+      { id: 68, spriteId: 68, name: '🤍 명왕성 하트빙하 절대 해머',    baseAtk: 3.2e28,   waveCount: 10,waveColor: '#cbd5e1', aura: '#60a5fa', bladeP: '#f8fafc', hiltP: '#334155', sfx: 'swing_heavy' },
+      { id: 69, spriteId: 69, name: '🛰️ 보이저 골든레코드 태양검',     baseAtk: 9.2e28,   waveCount: 10,waveColor: '#fde047', aura: '#eab308', bladeP: '#fef08a', hiltP: '#a16207', sfx: 'swing_laser' },
+      { id: 70, spriteId: 70, name: '☄️ 오르트 구름 혜성 빙결창',      baseAtk: 2.6e29,   waveCount: 10,waveColor: '#38bdf8', aura: '#6366f1', bladeP: '#e0f2fe', hiltP: '#312e81', sfx: 'swing_laser' },
+      { id: 71, spriteId: 71, name: '🔴 바너드별 적색왜성 화염검',     baseAtk: 7.5e29,   waveCount: 10,waveColor: '#f87171', aura: '#dc2626', bladeP: '#fecaca', hiltP: '#7f1d1d', sfx: 'swing_heavy' },
+      { id: 72, spriteId: 72, name: '💠 HD-189733b 유리비 레이피어',   baseAtk: 2.1e30,   waveCount: 10,waveColor: '#60a5fa', aura: '#2563eb', bladeP: '#dbeafe', hiltP: '#1e3a8a', sfx: 'swing_light' },
+      { id: 73, spriteId: 73, name: '🌊 K2-18b 심해 히시안 삼지창',    baseAtk: 6.1e30,   waveCount: 10,waveColor: '#22d3ee', aura: '#0d9488', bladeP: '#a5f3fc', hiltP: '#115e59', sfx: 'swing_laser' },
+      { id: 74, spriteId: 74, name: '🌎 케플러-452b 에메랄드 성검',    baseAtk: 1.7e31,   waveCount: 10,waveColor: '#34d399', aura: '#059669', bladeP: '#a7f3d0', hiltP: '#065f46', sfx: 'swing_light' },
+      { id: 75, spriteId: 75, name: '⚡ 펄사 중성자별 빔 배틀액스',    baseAtk: 5.0e31,   waveCount: 10,waveColor: '#67e8f9', aura: '#0284c7', bladeP: '#cffafe', hiltP: '#1e3a8a', sfx: 'swing_heavy' },
+      { id: 76, spriteId: 76, name: '💥 게 성운 초신성 은하대검',      baseAtk: 1.4e32,   waveCount: 10,waveColor: '#fb923c', aura: '#9333ea', bladeP: '#fed7aa', hiltP: '#581c87', sfx: 'swing_laser' },
+      { id: 77, spriteId: 77, name: '🏛️ 창조의 기둥 별의 용광로검',    baseAtk: 4.1e32,   waveCount: 10,waveColor: '#2dd4bf', aura: '#f59e0b', bladeP: '#ccfbf1', hiltP: '#b45309', sfx: 'swing_laser' },
+      { id: 78, spriteId: 78, name: '🔥 카리나 성운 천사화염 대검',    baseAtk: 1.2e33,   waveCount: 10,waveColor: '#fb7185', aura: '#e11d48', bladeP: '#fecdd3', hiltP: '#9f1239', sfx: 'swing_laser' },
+      { id: 79, spriteId: 79, name: '🕳️ 궁수자리 A* 은하중심 할버드',  baseAtk: 3.4e33,   waveCount: 10,waveColor: '#fbbf24', aura: '#18181b', bladeP: '#fde68a', hiltP: '#d97706', sfx: 'swing_heavy' },
+      // V8.0 Deep Galaxy, Quasar & Multiverse Mythic Weapons (T81 ~ T96, spriteId 80..95)
+      { id: 80, spriteId: 80, name: '🌌 대마젤란 성좌 클레이모어',     baseAtk: 9.8e33,   waveCount: 10,waveColor: '#93c5fd', aura: '#3b82f6', bladeP: '#dbeafe', hiltP: '#1d4ed8', sfx: 'swing_laser' },
+      { id: 81, spriteId: 81, name: '🌀 삼각형자리 나선은하 쌍검',     baseAtk: 2.8e34,   waveCount: 10,waveColor: '#c084fc', aura: '#7c3aed', bladeP: '#f3e8ff', hiltP: '#4c1d95', sfx: 'swing_laser' },
+      { id: 82, spriteId: 82, name: '🌀 소용돌이 M51 보텍스 대검',     baseAtk: 8.1e34,   waveCount: 10,waveColor: '#818cf8', aura: '#312e81', bladeP: '#e0e7ff', hiltP: '#1e1b4b', sfx: 'swing_heavy' },
+      { id: 83, spriteId: 83, name: '👒 솜브레로 M104 황금고리검',     baseAtk: 2.3e35,   waveCount: 10,waveColor: '#fde047', aura: '#ca8a04', bladeP: '#fef9c3', hiltP: '#854d0e', sfx: 'swing_laser' },
+      { id: 84, spriteId: 84, name: '🕸️ 라니아케아 초은하단 신검',     baseAtk: 6.7e35,   waveCount: 10,waveColor: '#fcd34d', aura: '#d97706', bladeP: '#fef3c7', hiltP: '#92400e', sfx: 'swing_laser' },
+      { id: 85, spriteId: 85, name: '⚡ 퀘이사 3C-273 하이퍼빔 랜스',  baseAtk: 1.9e36,   waveCount: 10,waveColor: '#38bdf8', aura: '#0284c7', bladeP: '#ffffff', hiltP: '#0c4a6e', sfx: 'swing_laser' },
+      { id: 86, spriteId: 86, name: '🕳️ TON 618 특이점 절단 대검',    baseAtk: 5.5e36,   waveCount: 10,waveColor: '#f97316', aura: '#09090b', bladeP: '#fed7aa', hiltP: '#ea580c', sfx: 'swing_heavy' },
+      { id: 87, spriteId: 87, name: '🌟 GN-z11 태초 여명 카타나',      baseAtk: 1.6e37,   waveCount: 10,waveColor: '#fda4af', aura: '#fb7185', bladeP: '#ffe4e6', hiltP: '#be123c', sfx: 'swing_light' },
+      { id: 88, spriteId: 88, name: '🔭 제임스웹 황금벌집 거울대검',   baseAtk: 4.5e37,   waveCount: 10,waveColor: '#facc15', aura: '#b45309', bladeP: '#fef08a', hiltP: '#1e293b', sfx: 'swing_heavy' },
+      { id: 89, spriteId: 89, name: '🌈 우주배경복사 프리즘 성검',     baseAtk: 1.3e38,   waveCount: 10,waveColor: '#f0abfc', aura: '#38bdf8', bladeP: '#ffffff', hiltP: '#eab308', sfx: 'swing_laser' },
+      { id: 90, spriteId: 90, name: '🟣 암흑에너지 차원균열 대낫',     baseAtk: 3.7e38,   waveCount: 10,waveColor: '#a855f7', aura: '#581c87', bladeP: '#e9d5ff', hiltP: '#3b0764', sfx: 'swing_heavy' },
+      { id: 91, spriteId: 91, name: '⏳ 크로노스 무한 모래시계 대검',  baseAtk: 1.1e39,   waveCount: 10,waveColor: '#34d399', aura: '#d97706', bladeP: '#a7f3d0', hiltP: '#065f46', sfx: 'swing_laser' },
+      { id: 92, spriteId: 92, name: '🕊️ 세라핌 6익 백금 엑스칼리버',   baseAtk: 3.1e39,   waveCount: 10,waveColor: '#fef9c3', aura: '#facc15', bladeP: '#ffffff', hiltP: '#ca8a04', sfx: 'swing_laser' },
+      { id: 93, spriteId: 93, name: '🤖 오메가 건담 빔 버스터 소드',   baseAtk: 8.9e39,   waveCount: 10,waveColor: '#22d3ee', aura: '#2563eb', bladeP: '#cffafe', hiltP: '#facc15', sfx: 'swing_laser' },
+      { id: 94, spriteId: 94, name: '☀️ 빅뱅 특이점 창세 대전해머',    baseAtk: 2.5e40,   waveCount: 10,waveColor: '#fde047', aura: '#f59e0b', bladeP: '#ffffff', hiltP: '#b45309', sfx: 'swing_heavy' },
+      { id: 95, spriteId: 95, name: '👑 절대창세 오메가 집행검 [신화]',baseAtk: 7.5e40,   waveCount: 10,waveColor: '#fef08a', aura: '#ec4899', bladeP: '#ffffff', hiltP: '#ffd166', sfx: 'swing_laser' }
     ],
 
     MONSTERS: [
@@ -394,11 +506,11 @@
         if (stg >= this.WORLD_ZONES[i].minStage) chosen = this.WORLD_ZONES[i];
         else break;
       }
-      if (stg >= 1450) {
-        const extraLoop = this.WORLD_ZONES.slice(12); // Deep astronomical space cycle
-        const pick = extraLoop[Math.floor((stg - 1450) / 80) % extraLoop.length];
-        const cycleN = Math.floor((stg - 1450) / (80 * extraLoop.length)) + 2;
-        return Object.assign({}, pick, { name: `${pick.name} [심우주 ${cycleN}구역]` });
+      if (stg >= 6400) {
+        const extraLoop = this.WORLD_ZONES.slice(31); // All 51 Solar System, Exoplanet, Nebula, Galaxy & Quasar worlds!
+        const pick = extraLoop[Math.floor((stg - 6400) / 90) % extraLoop.length];
+        const dimN = Math.floor((stg - 6400) / (90 * extraLoop.length)) + 2;
+        return Object.assign({}, pick, { name: `${pick.name} [제${dimN}차원 우주]` });
       }
       return chosen;
     },
@@ -423,13 +535,17 @@
       const ceil = base.ceiling
         ? { name: `[${awakening}차 각성] ${base.ceiling.name}`, baseRate: Math.max(2.5, base.ceiling.baseRate * 0.75), jump: base.ceiling.jump }
         : null;
+      // Progression across brand-new Pack D (32..39) in 1차 각성 & Pack E (40..47) in 2차 각성+!
+      const cosmicSkin = awakening === 1
+        ? (32 + (Math.floor(subIdx / 4) % 8))
+        : (40 + ((awakening - 2 + Math.floor(subIdx / 4)) % 8));
       return {
         id: idx,
         awakening,
         rankInCycle: subIdx + 1,
         title: `${ico} [${awakening}차 각성] ${cleanName}`,
         shortTitle: `${ico} ${cleanName}`,
-        skin: 16 + ((awakening + subIdx) % 16),
+        skin: cosmicSkin,
         laborEff: 0.002,
         basePromoteCost: baseCost,
         ceiling: ceil
@@ -438,18 +554,18 @@
     getWeaponData(tier) {
       const t = Math.max(0, Math.floor(tier || 0));
       if (t < this.WEAPONS.length) return this.WEAPONS[t];
-      const extra = t - this.WEAPONS.length; // 0 => T65
-      const gen = Math.floor(extra / 16) + 2;
-      const baseRef = this.WEAPONS[48 + (extra % 16)];
-      const prefixes = ['초신성', '성운제왕', '시공간', '은하창세', '차원군주', '영원불멸', '우주종결', '절대창세'];
-      const nouns = ['빙하성검', '펄사검', '문스톤창', '월광집행검', '태양플레어', '올림푸스검', '대적점검', '토성고리검', '중력참마도', '해왕삼지창', '프록시마검', '다이아행성검', '다이슨성검', '안드로메다검', '블랙홀검', '멀티버스검'];
+      const extra = t - this.WEAPONS.length; // 0 => T97
+      const gen = Math.floor(extra / 24) + 2;
+      const baseRef = this.WEAPONS[48 + (extra % 48)];
+      const prefixes = ['초신성', '성운제왕', '시공간', '은하창세', '차원군주', '영원불멸', '우주종결', '절대창세', '빅뱅오메가', '멀티버스'];
+      const nouns = ['유로파창', '타이탄낫', '보이저검', '혜성빙결창', '유리비검', '히시안창', '펄사액스', '창조기둥검', '카리나화염검', '궁수자리할버드', '마젤란대검', '나선은하검', '소용돌이검', '솜브레로검', '라니아케아검', '퀘이사랜스', 'TON618대검', '태초여명도', '제임스웹대검', '프리즘성검', '암흑균열낫', '크로노스검', '세라핌성검', '오메가집행검'];
       return {
         id: t,
         spriteId: baseRef.spriteId,
         awakeningTag: `[${gen}차 각성] `,
-        baseName: `${prefixes[extra % 8]} ${nouns[extra % 16]}`,
-        name: `[${gen}차 각성] ${prefixes[extra % 8]} ${nouns[extra % 16]}`,
-        baseAtk: Math.min(1e280, 1.7e26 * Math.pow(2.85, extra + 1)),
+        baseName: `${prefixes[extra % prefixes.length]} ${nouns[extra % nouns.length]}`,
+        name: `[${gen}차 각성] ${prefixes[extra % prefixes.length]} ${nouns[extra % nouns.length]}`,
+        baseAtk: Math.min(1e280, 7.5e40 * Math.pow(2.85, extra + 1)),
         waveCount: 10,
         waveColor: baseRef.waveColor,
         aura: baseRef.aura,

@@ -13,10 +13,10 @@
   const BACKUP_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_BACKUP';
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
-  const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoBoss'];
-  const APP_VERSION = '7.3.6';
+  const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoBoss'];
+  const APP_VERSION = '8.0.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=736';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=800';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const isNewerVer = (remoteV, localV) => {
@@ -127,6 +127,7 @@
     autoPromote: false,
     autoQuest: false,
     autoRebirth: false,
+    autoAwaken: false,
     buyMult: 1,
     activeTab: 'armor',
     equippedArmor: createInitialArmor(),
@@ -134,7 +135,9 @@
     realEstates: {},
     companions: {},
     companionSkins: {},
+    companionAwaken: {},
     pets: {},
+    petAwaken: {},
     equippedPets: [],
     selectedHeroSkin: null,
     selectedWeaponSkin: null,
@@ -261,7 +264,9 @@
     s.realEstates = sanitizeNumMap(s.realEstates, 1e7);
     s.companions = sanitizeNumMap(s.companions, 1e7);
     s.companionSkins = sanitizeNumMap(s.companionSkins, 2);
+    s.companionAwaken = sanitizeNumMap(s.companionAwaken, 10000);
     s.pets = sanitizeNumMap(s.pets, 1e7);
+    s.petAwaken = sanitizeNumMap(s.petAwaken, 10000);
     s.relics = sanitizeNumMap(s.relics, 1e7);
     s.landmarks = sanitizeNumMap(s.landmarks, 1e7);
     s.repeatQuestLv = sanitizeNumMap(s.repeatQuestLv, 1e7);
@@ -356,7 +361,9 @@
     }
   } catch (_) {}
 
+  let isHardResetting = false;
   function saveStateNow() {
+    if (isHardResetting) return;
     S.lastSavedAt = Date.now();
     // Clamp critical live values before serializing so Infinity NEVER becomes null in JSON!
     if (!isFinite(S.cash) || S.cash < 0) S.cash = 1e300;
@@ -551,6 +558,59 @@
     return { title: `신분 계급 누적 ${targetRankSteps}호봉 달성`, cur: curSteps, max: targetRankSteps, rewardTxt: `📦+5 · 🎫토벌권+1`, claim() { S.boxes += 5; S.tickets = Math.min(12, S.tickets + 1); } };
   }
 
+  function getCompMaxAwaken(lv) { return Math.floor((lv || 0) / 50); }
+  function getCompAwakenCost(curAw) { return 10 + (curAw || 0) * 10; }
+  function getPetMaxAwaken(lv) { return Math.floor((lv || 0) / 25); }
+  function getPetAwakenCost(curAw) { return 10 + (curAw || 0) * 10; }
+
+  function awakenAllEligible(mode = 'both', silent = false) {
+    if (!S.companionAwaken) S.companionAwaken = {};
+    if (!S.petAwaken) S.petAwaken = {};
+    let compDone = 0, petDone = 0, spent = 0, guard = 0;
+    let progressed = true;
+    while (progressed && guard < 80) {
+      progressed = false;
+      guard++;
+      if (mode === 'both' || mode === 'companions') {
+        D.COMPANIONS.forEach(c => {
+          const lv = S.companions[c.id] || 0;
+          const curAw = S.companionAwaken[c.id] || 0;
+          const maxAw = getCompMaxAwaken(lv);
+          const cost = getCompAwakenCost(curAw);
+          if (curAw < maxAw && (S.relicPts || 0) >= cost) {
+            S.relicPts -= cost;
+            S.companionAwaken[c.id] = curAw + 1;
+            compDone++; spent += cost; progressed = true;
+          }
+        });
+      }
+      if (mode === 'both' || mode === 'pets') {
+        (D.PETS || []).forEach(p => {
+          const lv = (S.pets && S.pets[p.id]) || 0;
+          const curAw = S.petAwaken[p.id] || 0;
+          const maxAw = getPetMaxAwaken(lv);
+          const cost = getPetAwakenCost(curAw);
+          if (curAw < maxAw && (S.relicPts || 0) >= cost) {
+            S.relicPts -= cost;
+            S.petAwaken[p.id] = curAw + 1;
+            petDone++; spent += cost; progressed = true;
+          }
+        });
+      }
+    }
+    if (compDone > 0 || petDone > 0) {
+      saveStateNow();
+      if (!silent) {
+        sound.playSfx('anvil_god3');
+        const parts = [];
+        if (compDone > 0) parts.push(`용병 +${compDone}회`);
+        if (petDone > 0) parts.push(`펫 +${petDone}회`);
+        showToast(`🌟 일괄 각성 완료! (${parts.join(' · ')} · 🏅-${fmtNum(spent)})`);
+      }
+    }
+    return { compDone, petDone, spent };
+  }
+
   function getStats() {
     const mkt = D.MARKET_CYCLES[S.marketIdx % D.MARKET_CYCLES.length];
     const ench = { atkPct: 0, critChance: 0, critDmg: 0, cashPct: 0, stonePct: 0, bossDmg: 0 };
@@ -560,15 +620,22 @@
     const lmLv  = id => (S.landmarks && S.landmarks[id]) || 0;
     const reLv  = id => S.realEstates[id] || 0;
     const compLv = id => S.companions[id] || 0;
+    const compAw = id => (S.companionAwaken && S.companionAwaken[id]) || 0;
     const petLv = id => (S.pets && S.pets[id]) || 0;
+    const petAw = id => (S.petAwaken && S.petAwaken[id]) || 0;
 
-    // Aggregate all 10 SD Companion Pets stackable passive buffs!
+    let totalCompAw = 0, totalPetAw = 0;
+    D.COMPANIONS.forEach(c => { totalCompAw += compAw(c.id); });
+
+    // Aggregate all 10 SD Companion Pets stackable passive buffs (multiplied by Pet Awakening!)
     let petAtkPct = 0, petCashPct = 0, petStonePct = 0, petCritChance = 0, petCritDmg = 0;
     let petAtkSpeedPct = 0, petBossDmgPct = 0, petBoxDrop = 0;
     (D.PETS || []).forEach(p => {
       const lv = petLv(p.id);
       if (lv <= 0) return;
-      const val = lv * p.perLv;
+      const aw = petAw(p.id);
+      totalPetAw += aw;
+      const val = lv * p.perLv * (1 + aw * 1.0);
       if (p.buffType === 'atkPct') petAtkPct += val;
       else if (p.buffType === 'cashPct') petCashPct += val;
       else if (p.buffType === 'stonePct') petStonePct += val;
@@ -580,6 +647,9 @@
       else if (p.buffType === 'allCashStone') { petCashPct += val; petStonePct += val; }
       else if (p.buffType === 'allAtkMult') { petAtkPct += val; petCritDmg += val * 0.6; }
     });
+    const compAwakAtkMult = Math.min(1e120, Math.pow(1.35, Math.min(800, totalCompAw)));
+    const petAwakAtkMult = Math.min(1e120, Math.pow(1.25, Math.min(800, totalPetAw)));
+    const awakEconMult = 1 + (totalCompAw + totalPetAw) * 0.25;
 
     const totalSubCount = (S.rebirthCount || 0) + (S.claimedDistrictLots || 0);
     const subAtkMult = Math.min(1e240, Math.pow(1.38, Math.min(40, totalSubCount)) * Math.pow(1.12, Math.min(4000, Math.max(0, totalSubCount - 40))));
@@ -638,19 +708,21 @@
       * (1 + (S.towerFloor || 0) * 0.10)
       * (Math.pow(1.32, Math.min(200, S.rankIdx)) * (1 + (S.rankStep - 1) * 0.05) * Math.pow(2.5, S.rankTranscend || 0))
       * rankAwakAtkMult
+      * compAwakAtkMult
+      * petAwakAtkMult
       * (1 + ench.atkPct / 100)
       * (1 + petAtkPct / 100)
     ));
     const critChance = Math.min(95, Number((12 + ench.critChance + compLv('al_7') * 1.5 + petCritChance).toFixed(1)));
-    const critDmg = Math.round(200 + ench.critDmg + compLv('al_8') * 24 + petCritDmg + S.grudgeStacks * 15);
+    const critDmg = Math.round(200 + ench.critDmg + compLv('al_8') * 24 + petCritDmg + totalPetAw * 25 + S.grudgeStacks * 15);
     const atkMin = Math.max(1, Math.floor(atk * 0.90));
     const atkMax = Math.max(2, Math.floor(atk * 1.15));
     const critMin = Math.max(2, Math.floor(atkMin * (critDmg / 100)));
     const critMax = Math.max(3, Math.floor(atkMax * (critDmg / 100)));
 
     const rankTransCashMult = Math.pow(2.0, S.rankTranscend || 0) * rankAwakCashMult;
-    const capitalMult = (1 + relLv('rel_passbook') * 0.45) * (1 + compLv('al_3') * 0.08) * (1 + ench.cashPct / 100) * (1 + petCashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * mkt.cashM * 1.65;
-    const stoneMult = (1 + relLv('rel_stone') * 0.35 + reLv('re_12') * 0.12) * (1 + compLv('al_5') * 0.07) * (1 + ench.stonePct / 100) * (1 + petStonePct / 100) * subStoneMult * lmStoneMult * mkt.stoneM * 1.55;
+    const capitalMult = (1 + relLv('rel_passbook') * 0.45) * (1 + compLv('al_3') * 0.08) * (1 + ench.cashPct / 100) * (1 + petCashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * awakEconMult * mkt.cashM * 1.65;
+    const stoneMult = (1 + relLv('rel_stone') * 0.35 + reLv('re_12') * 0.12) * (1 + compLv('al_5') * 0.07) * (1 + ench.stonePct / 100) * (1 + petStonePct / 100) * subStoneMult * lmStoneMult * awakEconMult * mkt.stoneM * 1.55;
     const costDiscount = Math.max(0.25, (1 - Math.min(13, relLv('rel_rate')) * 0.05) * mkt.costM);
 
     // Baseline Rank/District passive dividend + Real Estate portfolio rent & stone mining (snappy dopamine curve!)
@@ -689,7 +761,7 @@
     else if (S.weaponPlus >= 10) rawStoneCost *= 1.38;
     if (S.feverTimer > 0) rawStoneCost *= 0.75;
 
-    const activeHeroSkin = (typeof S.selectedHeroSkin === 'number' && S.selectedHeroSkin >= 0 && S.selectedHeroSkin < 32)
+    const activeHeroSkin = (typeof S.selectedHeroSkin === 'number' && S.selectedHeroSkin >= 0 && S.selectedHeroSkin < 48)
       ? S.selectedHeroSkin : rankObj.skin;
     const activeWeaponSkin = (typeof S.selectedWeaponSkin === 'number' && S.selectedWeaponSkin >= 0)
       ? S.selectedWeaponSkin : S.weaponTier;
@@ -706,6 +778,7 @@
       bossDmgPct: ench.bossDmg + compLv('al_4') * 12 + lmLv('lm_skyline') * 25 + petBossDmgPct, wData,
       totalSubCount, subAtkMult, subCashMult, lmAtkMult, lmCashMult, lmStoneMult,
       lmSkipLv: lmLv('lm_skip'), lmForgeLv: lmLv('lm_forge'),
+      totalCompAw, totalPetAw, compAwakAtkMult, petAwakAtkMult,
       feverDur: 15.0 + lmLv('lm_forge') * 1.5
     };
   }
@@ -915,7 +988,7 @@
   let visSwingDur = 0.46, visSwingElapsed = 999;
   let attackCooldown = 0, swordOrbitTimer = 0, hitStopTimer = 0, shakeAmount = 0, glassFlash = 0, dustTimer = 0;
   let quipText = D.QUIPS[0], quipTimer = 4.0, autoAnvilProg = 0;
-  let autoBoxTimer = 0, autoArmorTimer = 0, autoDungeonTimer = 0, autoPromoteTimer = 0, autoQuestTimer = 0, autoRebirthTimer = 0;
+  let autoBoxTimer = 0, autoArmorTimer = 0, autoDungeonTimer = 0, autoPromoteTimer = 0, autoQuestTimer = 0, autoRebirthTimer = 0, autoAwakenTimer = 0;
   let gameStarted = false;
   let inBossFight = false, bossTimer = 35.0;
   let goldenGoblin = null, goblinSpawnTimer = 55;
@@ -1391,14 +1464,15 @@
       bCtx.fillStyle = 'rgba(0,0,0,0.42)';
       bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, 16, 4, 0, 0, Math.PI * 2); bCtx.fill();
 
-      // Stage 2 (Lv.15+) Shimmer Aura & Stage 3 (Lv.35+) Radiant Goddess Halo!
-      if (evoIdx >= 1) {
+      // Stage 2 (Lv.15+) Shimmer Aura, Stage 3 (Lv.35+) Goddess Halo & Awakened Celestial Ring!
+      const cAw = (S.companionAwaken && S.companionAwaken[c.id]) || 0;
+      if (evoIdx >= 1 || cAw > 0) {
         bCtx.save();
-        bCtx.globalAlpha = evoIdx === 2 ? 0.65 : 0.40;
-        bCtx.strokeStyle = evoIdx === 2 ? '#fde047' : (c.color || '#f472b6');
-        bCtx.lineWidth = evoIdx === 2 ? 2.0 : 1.3;
+        bCtx.globalAlpha = cAw > 0 ? 0.78 : (evoIdx === 2 ? 0.65 : 0.40);
+        bCtx.strokeStyle = cAw > 0 ? '#38bdf8' : (evoIdx === 2 ? '#fde047' : (c.color || '#f472b6'));
+        bCtx.lineWidth = cAw > 0 ? 2.2 : (evoIdx === 2 ? 2.0 : 1.3);
         bCtx.beginPath();
-        bCtx.ellipse(footX, footY + 1, 18, 4.5, 0, 0, Math.PI * 2);
+        bCtx.ellipse(footX, footY + 1, cAw > 0 ? 21 : 18, 4.8, 0, 0, Math.PI * 2);
         bCtx.stroke();
         bCtx.restore();
       }
@@ -1406,11 +1480,20 @@
       bCtx.save();
       bCtx.globalAlpha = 1.0;
       bCtx.translate(footX, footY + gentleFloat);
-      if (evoIdx >= 2) {
+      if (cAw > 0) {
+        bCtx.shadowColor = '#38bdf8';
+        bCtx.shadowBlur = 10;
+      } else if (evoIdx >= 2) {
         bCtx.shadowColor = '#fde047';
         bCtx.shadowBlur = 7;
       }
       bCtx.drawImage(spr, -cSz * 0.5, -cSz, cSz, cSz);
+      if (cAw > 0) {
+        bCtx.shadowBlur = 0;
+        bCtx.fillStyle = '#fde047';
+        bCtx.globalAlpha = 0.88;
+        drawStar4(bCtx, 0, -cSz - 3, 5.2, 1.8, calmFloatTime * 1.4 + slotIdx);
+      }
       bCtx.restore();
 
       if (cm.recoil > 0.10) {
@@ -1524,14 +1607,30 @@
       const px = ps.x + (ps.air ? Math.cos(calmFloatTime * 1.1 + pi * 1.1) * 4.2 : 0);
       const py = ps.y + Math.sin(calmFloatTime * ps.freq + pi * 1.7) * ps.amp;
       const pSz = ps.air ? 38 : 36;
+      const pAw = (S.petAwaken && S.petAwaken[pet.id]) || 0;
       bCtx.save();
       if (!ps.air) {
         bCtx.globalAlpha = 0.36;
         bCtx.fillStyle = '#000';
         bCtx.beginPath(); bCtx.ellipse(px, ps.y + 1, 11, 2.8, 0, 0, Math.PI * 2); bCtx.fill();
       }
+      if (pAw > 0) {
+        bCtx.globalAlpha = 0.65;
+        bCtx.strokeStyle = '#fde047';
+        bCtx.lineWidth = 1.6;
+        bCtx.beginPath();
+        bCtx.ellipse(px, py - pSz * 0.46, pSz * 0.52, pSz * 0.22, Math.sin(calmFloatTime + pi) * 0.15, 0, Math.PI * 2);
+        bCtx.stroke();
+        bCtx.shadowColor = '#fde047';
+        bCtx.shadowBlur = 7;
+      }
       bCtx.globalAlpha = 1.0;
       bCtx.drawImage(pSpr, px - pSz * 0.5, py - pSz, pSz, pSz);
+      if (pAw > 0) {
+        bCtx.shadowBlur = 0;
+        bCtx.fillStyle = '#7dd3fc';
+        drawStar4(bCtx, px, py - pSz - 2, 4.2, 1.5, calmFloatTime * 1.8 + pi);
+      }
       bCtx.restore();
     });
 
@@ -1907,6 +2006,21 @@
         }
       } catch (_) {}
     }
+
+    if (S.autoAwaken) {
+      try {
+        autoAwakenTimer += stepDt;
+        if (autoAwakenTimer >= 1.1) {
+          autoAwakenTimer = 0;
+          const res = awakenAllEligible('both', true);
+          if (res.compDone > 0 || res.petDone > 0) {
+            showToast(`🤖 자동 각성 완료! (용병 +${res.compDone} · 펫 +${res.petDone} · 🏅-${fmtNum(res.spent)})`);
+            updateHUD();
+            if (S.activeTab === 'companions') renderActiveTab();
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   function primeAndRunAutoSystems() {
@@ -1917,6 +2031,7 @@
     autoPromoteTimer = 2.0;
     autoQuestTimer = 2.0;
     autoRebirthTimer = 2.0;
+    autoAwakenTimer = 2.0;
     runAutoSystems(0.05);
   }
 
@@ -2112,8 +2227,10 @@
       D.COMPANIONS.forEach(c => {
         const lv = S.companions[c.id] || 0;
         if (lv > 0) {
+          const cAw = (S.companionAwaken && S.companionAwaken[c.id]) || 0;
+          const awMult = Math.pow(2.5, Math.min(20, cAw));
           compMotion[c.id] = { recoil: 0.22 };
-          projectiles.push({ kind: 'comp', x: 84, y: GROUND_Y - 46, vx: 345, dmg: stats.atk * c.dpsRatio * (1 + lv * 0.12) * 0.32, color: c.projColor });
+          projectiles.push({ kind: 'comp', x: 84, y: GROUND_Y - 46, vx: 345, dmg: stats.atk * c.dpsRatio * (1 + lv * 0.12) * awMult * 0.32, color: c.projColor });
         }
       });
     }
@@ -2335,7 +2452,7 @@
     }
     const autoHubBtn = document.getElementById('btn-auto-hub');
     if (autoHubBtn) {
-      const anyAuto = !!(S.autoAnvil || S.autoArmorAI || S.autoDungeonAI || S.autoBox || S.autoPromote || S.autoQuest || S.autoRebirth);
+      const anyAuto = !!(S.autoAnvil || S.autoArmorAI || S.autoDungeonAI || S.autoBox || S.autoPromote || S.autoQuest || S.autoRebirth || S.autoAwaken);
       autoHubBtn.classList.toggle('active-toggle', anyAuto);
     }
 
@@ -2613,13 +2730,30 @@
       topTarget.appendChild(subBar);
 
       if (curSub === 'pets') {
-        topTarget.appendChild(makeInlineMultBar('🐾 귀여운 SD 펫 영입 & 육성 (보유만 해도 패시브 중첩 적용!)'));
+        topTarget.appendChild(makeInlineMultBar('🐾 귀여운 SD 펫 영입 · 각성 (Lv.25마다 각성! 패시브 2배+공격력 증폭)'));
+        const petAwBar = document.createElement('div');
+        petAwBar.className = 'inline-mult-bar';
+        petAwBar.innerHTML = `
+          <span class="pixel-font" style="color:#7dd3fc;">🌟 펫 누적 각성 ${st.totalPetAw || 0}차 (공×${fmtNum(st.petAwakAtkMult || 1)} · 🏅${fmtNum(S.relicPts || 0)})</span>
+          <button class="mini-btn active-toggle" id="btn-awaken-all-pets" style="padding:3px 8px;">🌟 전체 펫 각성</button>
+        `;
+        petAwBar.querySelector('#btn-awaken-all-pets').addEventListener('click', () => {
+          const r = awakenAllEligible('pets', false);
+          if (r.petDone <= 0) showToast('각성 가능한 펫이 없습니다 (Lv.25마다 각성 오픈 · 🏅가점석 필요)');
+          updateHUD(); renderActiveTab();
+        });
+        topTarget.appendChild(petAwBar);
+
         (D.PETS || []).forEach((pet, idx) => {
           const lv = (S.pets && S.pets[pet.id]) || 0;
+          const curAw = (S.petAwaken && S.petAwaken[pet.id]) || 0;
+          const maxAw = getPetMaxAwaken(lv);
+          const awCost = getPetAwakenCost(curAw);
+          const canAw = curAw < maxAw && (S.relicPts || 0) >= awCost;
           const bulk = calcBulkCost(pet.baseCost, pet.costMult, lv, 1, S.buyMult, S.cash);
           const card = document.createElement('div');
           card.className = 'item-card';
-          card.style.borderColor = lv > 0 ? pet.color : '#3a4761';
+          card.style.borderColor = curAw > 0 ? '#38bdf8' : (lv > 0 ? pet.color : '#3a4761');
           card.innerHTML = `
             <div class="item-icon-box">
               <canvas class="main-ico gfx-adaptive" width="40" height="40"></canvas>
@@ -2628,17 +2762,24 @@
               <div class="item-head">
                 <span class="item-title pixel-font" style="color:${lv > 0 ? '#fde68a' : '#f8fafc'};">${pet.name}</span>
                 <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미보유'}</span>
+                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차 각성</span>` : ''}
               </div>
               <div class="item-desc">${pet.desc}</div>
-              <div class="item-yield">현재 패시브 효과: <strong style="color:#34d399;">+${fmtNum(Number((lv * pet.perLv).toFixed(1)))}%</strong></div>
+              <div class="item-yield">현재 패시브: <strong style="color:#34d399;">+${fmtNum(Number((lv * pet.perLv * (1 + curAw)).toFixed(1)))}%</strong> ${curAw < maxAw ? `<span style="color:#fde047;">· ✨각성 가능!</span>` : `<span style="color:#94a3b8;">· 다음 각성 Lv.${(curAw + 1) * 25}</span>`}</div>
             </div>
-            <button class="buy-btn" ${!bulk.canBuy ? 'disabled' : ''}>
-              <div class="buy-btn-top pixel-font">${lv === 0 ? '입양' : '훈련'} +${bulk.count}</div>
-              <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
-            </button>
+            <div class="buy-btn-pair">
+              <button class="buy-btn buy-btn-one" ${!bulk.canBuy ? 'disabled' : ''}>
+                <div class="buy-btn-top pixel-font">${lv === 0 ? '입양' : '훈련'} +${bulk.count}</div>
+                <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
+              </button>
+              <button class="buy-btn buy-btn-max btn-pet-awak" ${!canAw ? 'disabled' : ''}>
+                <div class="buy-btn-top pixel-font">🌟각성</div>
+                <div class="buy-btn-cost">${curAw < maxAw ? ('🏅 ' + fmtNum(awCost)) : ('Lv.' + ((curAw + 1) * 25))}</div>
+              </button>
+            </div>
           `;
           if (P.getPetSprite) P.paintToCanvas(card.querySelector('canvas'), P.getPetSprite(pet.spriteId));
-          card.querySelector('.buy-btn').addEventListener('click', () => {
+          card.querySelector('.buy-btn-one').addEventListener('click', () => {
             const b = calcBulkCost(pet.baseCost, pet.costMult, (S.pets && S.pets[pet.id]) || 0, 1, S.buyMult, S.cash);
             if (!b.canBuy) return;
             S.cash -= b.cost;
@@ -2648,12 +2789,39 @@
             showToast(`🐾 ${pet.name} Lv.${S.pets[pet.id]}! 주인공 패시브 적용 완료!`);
             updateHUD(); renderActiveTab();
           });
+          card.querySelector('.btn-pet-awak').addEventListener('click', () => {
+            if (!canAw) return;
+            S.relicPts -= awCost;
+            if (!S.petAwaken) S.petAwaken = {};
+            S.petAwaken[pet.id] = curAw + 1;
+            saveStateNow();
+            sound.playSfx('anvil_god3');
+            showToast(`🌟 ${pet.name} [${curAw + 1}차 각성] 달성! 패시브 증폭 & 최종 공격력 ×1.25!`);
+            updateHUD(); renderActiveTab();
+          });
           panel.appendChild(card);
         });
       } else {
-        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.1 비키니 → Lv.15 프로 → Lv.35 여신 · 스킨 자유선택!)'));
+        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.50마다 초월 각성! 스킨 자유선택 · 10인 출격)'));
+        const compAwBar = document.createElement('div');
+        compAwBar.className = 'inline-mult-bar';
+        compAwBar.innerHTML = `
+          <span class="pixel-font" style="color:#f9a8d4;">🌟 용병 누적 각성 ${st.totalCompAw || 0}차 (공×${fmtNum(st.compAwakAtkMult || 1)} · 🏅${fmtNum(S.relicPts || 0)})</span>
+          <button class="mini-btn active-toggle" id="btn-awaken-all-comps" style="padding:3px 8px;">🌟 전체 용병 각성</button>
+        `;
+        compAwBar.querySelector('#btn-awaken-all-comps').addEventListener('click', () => {
+          const r = awakenAllEligible('companions', false);
+          if (r.compDone <= 0) showToast('각성 가능한 용병이 없습니다 (Lv.50마다 각성 오픈 · 🏅가점석 필요)');
+          updateHUD(); renderActiveTab();
+        });
+        topTarget.appendChild(compAwBar);
+
         D.COMPANIONS.forEach((comp, idx) => {
           const lv = S.companions[comp.id] || 0;
+          const curAw = (S.companionAwaken && S.companionAwaken[comp.id]) || 0;
+          const maxAw = getCompMaxAwaken(lv);
+          const awCost = getCompAwakenCost(curAw);
+          const canAw = curAw < maxAw && (S.relicPts || 0) >= awCost;
           const bulk = calcBulkCost(comp.baseCost, comp.costMult, lv, 1, S.buyMult, S.cash);
           const maxEvo = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
           const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
@@ -2662,6 +2830,7 @@
           const evoBadge = curEvo === 2 ? '👑3단계 여신' : (curEvo === 1 ? '🎀2단계 프로' : '🏖️1단계 비키니');
           const card = document.createElement('div');
           card.className = 'item-card';
+          if (curAw > 0) card.style.borderColor = '#38bdf8';
           const skinBtnsHtml = lv > 0 ? `
             <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">
               <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" style="padding:2px 6px;font-size:8.6px;" tabindex="-1">🏖️1단계 비키니</button>
@@ -2678,15 +2847,22 @@
                 <span class="item-title pixel-font">${comp.name}</span>
                 <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미고용'}</span>
                 <span class="item-lv" style="color:#f9a8d4;background:rgba(236,72,153,0.18);">${evoBadge}</span>
+                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차 각성</span>` : ''}
               </div>
               <div class="item-desc">${comp.desc}</div>
-              <div class="item-yield">현재 의상: ${tierName} · 화력 ${Math.round(comp.dpsRatio * 100)}% (능력치 100% 유지)</div>
+              <div class="item-yield">현재 의상: ${tierName} · 화력 ${Math.round(comp.dpsRatio * 100)}% ${curAw < maxAw ? `<span style="color:#fde047;">· ✨각성 가능!</span>` : `<span style="color:#94a3b8;">· 다음 각성 Lv.${(curAw + 1) * 50}</span>`}</div>
               ${skinBtnsHtml}
             </div>
-            <button class="buy-btn" ${!bulk.canBuy ? 'disabled' : ''}>
-              <div class="buy-btn-top pixel-font">${lv === 0 ? '영입' : '승급'} +${bulk.count}</div>
-              <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
-            </button>
+            <div class="buy-btn-pair">
+              <button class="buy-btn buy-btn-one" ${!bulk.canBuy ? 'disabled' : ''}>
+                <div class="buy-btn-top pixel-font">${lv === 0 ? '영입' : '승급'} +${bulk.count}</div>
+                <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
+              </button>
+              <button class="buy-btn buy-btn-max btn-comp-awak" ${!canAw ? 'disabled' : ''}>
+                <div class="buy-btn-top pixel-font">🌟각성</div>
+                <div class="buy-btn-cost">${curAw < maxAw ? ('🏅 ' + fmtNum(awCost)) : ('Lv.' + ((curAw + 1) * 50))}</div>
+              </button>
+            </div>
           `;
           const icoBox = card.querySelector('.item-icon-box');
           const mainC = card.querySelector('.main-ico');
@@ -2713,7 +2889,7 @@
             });
           });
 
-          card.querySelector('.buy-btn').addEventListener('click', () => {
+          card.querySelector('.buy-btn-one').addEventListener('click', () => {
             const b = calcBulkCost(comp.baseCost, comp.costMult, S.companions[comp.id] || 0, 1, S.buyMult, S.cash);
             if (!b.canBuy) return;
             S.cash -= b.cost;
@@ -2728,6 +2904,16 @@
               showToast(`👑 ${comp.name} 3단계 신화 일러스트 [${comp.tiers[2]}] 각성!!`);
             }
             saveStateNow();
+            updateHUD(); renderActiveTab();
+          });
+          card.querySelector('.btn-comp-awak').addEventListener('click', () => {
+            if (!canAw) return;
+            S.relicPts -= awCost;
+            if (!S.companionAwaken) S.companionAwaken = {};
+            S.companionAwaken[comp.id] = curAw + 1;
+            saveStateNow();
+            sound.playSfx('anvil_god3');
+            showToast(`🌟 ${comp.name} [${curAw + 1}차 초월 각성] 달성! 용병 화력 ×2.5 & 주인공 최종 공격력 ×1.35!`);
             updateHUD(); renderActiveTab();
           });
           panel.appendChild(card);
@@ -2859,7 +3045,7 @@
         heroBox.className = 'section-box';
         heroBox.innerHTML = `
           <div class="section-title pixel-font">
-            <span>👕 주인공 SD 코스튬 스킨 (32종 · 성능 100% 유지)</span>
+            <span>👕 주인공 SD 코스튬 스킨 (48종 · 성능 100% 유지)</span>
             <button class="mini-btn ${S.selectedHeroSkin === null ? 'active-toggle' : ''}" id="btn-hero-skin-auto">자동 연동</button>
           </div>
           <div class="skin-grid" id="hero-skin-grid"></div>
@@ -2978,7 +3164,7 @@
         const unlockedList = [...new Set(S.unlockedSwords || [0])].sort((a, b) => a - b);
         wpnBox.innerHTML = `
           <div class="section-title pixel-font">
-            <span>⚔️ 무기 외형 스킨 (${unlockedList.length}/64+ 해금 · 성능 100% 유지)</span>
+            <span>⚔️ 무기 외형 스킨 (${unlockedList.length}/96+ 해금 · 성능 100% 유지)</span>
             <button class="mini-btn ${S.selectedWeaponSkin === null ? 'active-toggle' : ''}" id="btn-wpn-skin-auto">자동 연동</button>
           </div>
           <div class="skin-grid" id="wpn-skin-grid"></div>
@@ -3374,6 +3560,7 @@
       ['auto-sw-promote', !!S.autoPromote],
       ['auto-sw-quest',   !!S.autoQuest],
       ['auto-sw-rebirth', !!S.autoRebirth],
+      ['auto-sw-awaken',  !!S.autoAwaken],
       ['auto-sw-boss',    !!S.autoBoss]
     ];
     map.forEach(([id, on]) => {
@@ -3416,21 +3603,22 @@
   bindAutoSw('auto-sw-promote', 'autoPromote',   '자동 호봉 승급');
   bindAutoSw('auto-sw-quest',   'autoQuest',     '자동 퀘스트 수령');
   bindAutoSw('auto-sw-rebirth', 'autoRebirth',   '자동 신도시 청약 수령');
+  bindAutoSw('auto-sw-awaken',  'autoAwaken',    '자동 용병·펫 각성');
   bindAutoSw('auto-sw-boss',    'autoBoss',      '보스 자동 도전');
 
   const btnAutoAllOn = document.getElementById('btn-auto-all-on');
   if (btnAutoAllOn) {
     btnAutoAllOn.addEventListener('click', () => {
-      S.autoAnvil = true; S.autoArmorAI = true; S.autoDungeonAI = true; S.autoBox = true; S.autoPromote = true; S.autoQuest = true; S.autoRebirth = true; S.autoBoss = true;
+      S.autoAnvil = true; S.autoArmorAI = true; S.autoDungeonAI = true; S.autoBox = true; S.autoPromote = true; S.autoQuest = true; S.autoRebirth = true; S.autoAwaken = true; S.autoBoss = true;
       saveStateNow();
       syncAutoModalUI(); primeAndRunAutoSystems(); updateHUD();
-      showToast('✨ 추천 자동 편의 모드 전체 ON! (AI 갑주·토벌·신도시 청약 포함)');
+      showToast('✨ 추천 자동 편의 모드 전체 ON! (갑주·토벌·청약·용병/펫 각성 포함)');
     });
   }
   const btnAutoAllOff = document.getElementById('btn-auto-all-off');
   if (btnAutoAllOff) {
     btnAutoAllOff.addEventListener('click', () => {
-      S.autoAnvil = false; S.autoArmorAI = false; S.autoDungeonAI = false; S.autoBox = false; S.autoPromote = false; S.autoQuest = false; S.autoRebirth = false;
+      S.autoAnvil = false; S.autoArmorAI = false; S.autoDungeonAI = false; S.autoBox = false; S.autoPromote = false; S.autoQuest = false; S.autoRebirth = false; S.autoAwaken = false;
       saveStateNow();
       syncAutoModalUI(); updateHUD();
       showToast('⏸️ 모든 자동 편의 모드 OFF');
@@ -3543,14 +3731,29 @@
     showToast(slowMoFactor < 1.0 ? '🎬 0.5배속 12페이즈 모션 감상 모드 (저장됨)' : '⚡ 1.0배속 정상 전투 속도 (저장됨)');
   });
   document.getElementById('btn-reset').addEventListener('click', () => {
-    if (confirm('모든 하드코어 파밍 데이터를 초기화하고 고시원 총무부터 다시 시작할까요?')) {
-      localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(BACKUP_SAVE_KEY);
-      localStorage.removeItem(LEGACY_SAVE_KEY);
-      localStorage.removeItem(AUTO_PREFS_KEY);
+    if (confirm('⚠️ 정말 모든 데이터(지구·계급·무기·용병·펫·청약·자동설정)를 완전 제로 베이스로 초기화하고 제1지구부터 새로 시작할까요?')) {
+      isHardResetting = true;
+      try {
+        localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem(BACKUP_SAVE_KEY);
+        localStorage.removeItem(LEGACY_SAVE_KEY);
+        localStorage.removeItem(AUTO_PREFS_KEY);
+        sessionStorage.clear();
+      } catch (_) {}
+      // Completely clear runtime state & URL hash, then reload clean from 제1지구!
       S = defaultState();
-      syncAutoModalUI();
-      spawnWave(); updateHUD(); renderActiveTab();
+      loadedExistingSave = false;
+      enemies = []; deadCorpses = []; projectiles = []; particles = []; floatTexts = []; lightningBolts = [];
+      goldenGoblin = null; inBossFight = false; scrollX = 0;
+      try {
+        if (history && history.replaceState) {
+          history.replaceState(null, document.title, location.pathname + location.search);
+        }
+      } catch (_) {}
+      const stModal = document.getElementById('settings-modal');
+      if (stModal) stModal.classList.remove('open');
+      closeDrawer();
+      setTimeout(() => { location.reload(); }, 60);
     }
   });
 

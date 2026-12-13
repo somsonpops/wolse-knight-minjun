@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '10.0.0';
+  const APP_VERSION = '11.0.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1000';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1100';
   const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -139,7 +139,9 @@
     seenStories: [],
     raidMode: 'mine',
     buyMult: 1,
-    activeTab: 'armor',
+    activeTab: 'forge',
+    subTabForge: 'anvil',
+    subTabEstate: 'map',
     equippedArmor: createInitialArmor(),
     discoveredArmorKeys: ['helm_0', 'shoulder_0', 'chest_0', 'glove_0', 'boots_0', 'sub_0'],
     realEstates: {},
@@ -840,11 +842,17 @@
 
   let toastTimer = null;
   function showToast(msg) {
-    const el = document.getElementById('toast-banner');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    const bar = document.getElementById('toast-banner');
+    const txt = document.getElementById('dos-log-text');
+    if (txt) txt.textContent = msg;
+    else if (bar) bar.textContent = msg;
+    if (bar) {
+      bar.classList.remove('flash');
+      void bar.offsetWidth;
+      bar.classList.add('flash');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => bar.classList.remove('flash'), 420);
+    }
   }
 
   function checkOfflineRewards() {
@@ -1294,18 +1302,7 @@
         addFloatText(enemy.x - 10, enemy.y - 68, '📦+' + bCnt, '#d8b4fe', false);
       }
 
-      // GTX-A Overkill Fast-Skip: only skip straight to Boss when overwhelmingly overgeared (12x+ overkill!)
-      const canGtxSkip = !enemy.isBoss && S.wave < WAVES_PER_STAGE && S.autoBoss && (stats.lmSkipLv || 0) >= 1 && dmg >= enemy.maxHp * 12;
-      if (canGtxSkip) {
-        const remCnt = Math.max(0, enemies.length - 1);
-        if (remCnt > 0) S.cash += cashDrop * remCnt;
-        enemies = [];
-        S.wave = WAVES_PER_STAGE;
-        addFloatText(enemy.x - 18, enemy.y - 114, '🚅 GTX 보스직행!', '#38bdf8', true);
-        spawnWave();
-        return;
-      }
-
+      // V10.0.1: Always progress cleanly 1/10 -> 2/10 -> ... -> 9/10 -> 10/10 [BOSS] (zero premature wave skipping!)
       enemies = enemies.filter(e => e !== enemy);
       if (enemies.length === 0) {
         if (inBossFight) {
@@ -2259,8 +2256,6 @@
   function renderParallelRaid(dt, stats) {
     const cvs = document.getElementById('parallel-raid-canvas');
     if (!cvs || S.activeTab !== 'dungeon') return;
-    const dBack = document.getElementById('deck-drawer-backdrop');
-    if (!dBack || !dBack.classList.contains('open')) return;
     const ctx = cvs.getContext('2d');
     const W = cvs.width, H = cvs.height;
     pRaid.swingP = (pRaid.swingP + dt * 2.4) % 1;
@@ -2511,8 +2506,9 @@
     }
     const engageStopX = frontEnemy && frontEnemy.isBoss ? 380 : 368;
     if (!frontEnemy || frontEnemy.x > engageStopX) {
-      // Decoupled from attack speedMult so enemies always march in at a calm, readable RPG pace!
-      const moveSpd = 108 * dt * (S.feverTimer > 0 ? 1.15 : 1.0);
+      // Decoupled from attack speedMult so enemies always march in at a calm, readable RPG pace (+20% with GTX-A Landmark)!
+      const gtxMoveBoost = (stats.lmSkipLv || 0) >= 1 ? 1.20 : 1.0;
+      const moveSpd = 108 * dt * (S.feverTimer > 0 ? 1.15 : 1.0) * gtxMoveBoost;
       scrollX += moveSpd;
       enemies.forEach(e => {
         const floorX = e.isBoss ? MIN_BOSS_X : MIN_NORMAL_X;
@@ -2763,11 +2759,12 @@
       return (S[rq.statKey] || 0) >= goal;
     }).length;
     const qDone = q.cur >= q.max || readyRepeatCnt > 0;
-    qBtn.classList.toggle('claimable', qDone);
-    document.getElementById('quest-txt').textContent = readyRepeatCnt > 0
-      ? `🎁 퀘스트 보상 ${readyRepeatCnt + (q.cur >= q.max ? 1 : 0)}건 수령 가능! (터치)`
-      : `${q.cur >= q.max ? '🎁 [수령] ' : '🎯 [퀘스트] '}${q.title} (${Math.min(q.cur, q.max)}/${q.max})`;
-    document.getElementById('quest-rew').textContent = readyRepeatCnt > 0 ? '보상 열기 ▶' : q.rewardTxt;
+    if (qBtn) { qBtn.classList.toggle('claimable', qDone); qBtn.classList.toggle('ready', qDone); }
+    const qTotReady = readyRepeatCnt + (q.cur >= q.max ? 1 : 0);
+    document.getElementById('quest-txt').textContent = qTotReady > 0
+      ? `🎁 퀘스트 ${qTotReady}건`
+      : `🎯 ${Math.min(q.cur, q.max)}/${q.max}`;
+    document.getElementById('quest-rew').textContent = qTotReady > 0 ? '수령 ▶' : '';
 
     const zoneInfo = D.getZoneInfo(S.stage);
     const biomeShort = zoneInfo.name;
@@ -2837,11 +2834,6 @@
     }
     const cookCntEl = document.getElementById('badge-cook-cnt');
     if (cookCntEl) cookCntEl.textContent = `${(st.activeCookList || []).length}/3`;
-    const myRoomBtn = document.getElementById('btn-open-myroom');
-    const cookBtn = document.getElementById('btn-open-cooking');
-    const drawerOpen = !!(drawerBackdrop && drawerBackdrop.classList.contains('open'));
-    if (myRoomBtn) myRoomBtn.classList.toggle('active-hub', drawerOpen && S.activeTab === 'myroom');
-    if (cookBtn) cookBtn.classList.toggle('active-hub', drawerOpen && S.activeTab === 'cooking');
     const myRoomDot = document.getElementById('badge-myroom');
     if (myRoomDot) {
       const hasUnclaimedStory = (D.STORY_EPISODES || []).some(ep =>
@@ -2960,12 +2952,63 @@
   function renderActiveTab() {
     const panel = document.getElementById('tab-panel');
     const stickyTop = document.getElementById('drawer-sticky-top');
+    const forgeView = document.getElementById('ws-forge-view');
     const st = getStats();
     panel.innerHTML = '';
     if (stickyTop) stickyTop.innerHTML = '';
     const topTarget = stickyTop || panel;
 
-    if (S.activeTab === 'myroom') {
+    // Normalize legacy activeTab values cleanly into the 6 Clean Bottom Tabs!
+    if (S.activeTab === 'armor') { S.activeTab = 'forge'; S.subTabForge = 'armor'; }
+    else if (S.activeTab === 'enchant') { S.activeTab = 'forge'; S.subTabForge = S.subTabEnchant === 'skins' ? 'skins' : 'enchant'; }
+    else if (S.activeTab === 'rebirth') { S.activeTab = 'realestate'; S.subTabEstate = 'rebirth'; }
+    else if (S.activeTab === 'quests') { S.activeTab = 'realestate'; S.subTabEstate = 'quests'; }
+
+    let renderMode = S.activeTab;
+    if (S.activeTab === 'forge') {
+      if (!S.subTabForge) S.subTabForge = 'anvil';
+      const fSub = document.createElement('div');
+      fSub.className = 'drawer-subtabs';
+      fSub.innerHTML = `
+        <button class="drawer-subtab-btn pixel-font ${S.subTabForge === 'anvil' ? 'active' : ''}" data-fsub="anvil">⚒️ 모루 강화</button>
+        <button class="drawer-subtab-btn pixel-font ${S.subTabForge === 'armor' ? 'active' : ''}" data-fsub="armor">🛡️ 갑주 6세트</button>
+        <button class="drawer-subtab-btn pixel-font ${S.subTabForge === 'enchant' ? 'active' : ''}" data-fsub="enchant">✨ 각인·만검</button>
+        <button class="drawer-subtab-btn pixel-font ${S.subTabForge === 'skins' ? 'active' : ''}" data-fsub="skins">👗 스킨</button>
+      `;
+      fSub.querySelectorAll('[data-fsub]').forEach(b => b.addEventListener('click', () => {
+        S.subTabForge = b.dataset.fsub;
+        if (S.subTabForge === 'skins' || S.subTabForge === 'enchant') S.subTabEnchant = S.subTabForge;
+        renderActiveTab();
+      }));
+      topTarget.appendChild(fSub);
+      if (S.subTabForge === 'anvil') {
+        if (forgeView) forgeView.style.display = 'flex';
+        panel.style.display = 'none';
+        renderQuickSwordTray(false);
+        return;
+      }
+      renderMode = (S.subTabForge === 'armor') ? 'armor' : 'enchant';
+    } else if (S.activeTab === 'realestate') {
+      if (!S.subTabEstate) S.subTabEstate = 'map';
+      const eSub = document.createElement('div');
+      eSub.className = 'drawer-subtabs';
+      eSub.innerHTML = `
+        <button class="drawer-subtab-btn pixel-font ${S.subTabEstate === 'map' ? 'active' : ''}" data-esub="map">🗺️ 부동산·지도</button>
+        <button class="drawer-subtab-btn pixel-font ${S.subTabEstate === 'rebirth' ? 'active' : ''}" data-esub="rebirth">👑 청약·유물</button>
+        <button class="drawer-subtab-btn pixel-font ${S.subTabEstate === 'quests' ? 'active' : ''}" data-esub="quests">🎯 퀘스트</button>
+      `;
+      eSub.querySelectorAll('[data-esub]').forEach(b => b.addEventListener('click', () => {
+        S.subTabEstate = b.dataset.esub;
+        renderActiveTab();
+      }));
+      topTarget.appendChild(eSub);
+      renderMode = (S.subTabEstate === 'map') ? 'realestate' : S.subTabEstate;
+    }
+
+    if (forgeView) forgeView.style.display = 'none';
+    panel.style.display = 'flex';
+
+    if (renderMode === 'myroom') {
       const unlockedRooms = (D.MY_ROOMS || []).filter(r => (S.rankIdx || 0) >= r.minRank || (S.maxStage || 1) >= r.minStage);
       const maxRoom = unlockedRooms[unlockedRooms.length - 1] || D.MY_ROOMS[0];
       if (typeof S.viewRoomId !== 'number' || S.viewRoomId > maxRoom.id) S.viewRoomId = maxRoom.id;
@@ -3088,7 +3131,7 @@
       });
       panel.appendChild(albumBox);
 
-    } else if (S.activeTab === 'cooking') {
+    } else if (renderMode === 'cooking') {
       const cb = S.cookingBuffs || {};
       const activeList = st.activeCookList || [];
       const fmtMinSec = sec => {
@@ -3150,7 +3193,7 @@
       });
       panel.appendChild(grid);
 
-    } else if (S.activeTab === 'armor') {
+    } else if (renderMode === 'armor') {
       const nextSetTier = st.minArmorTier < 3 ? 4 : (st.minArmorTier < 7 ? 8 : (st.minArmorTier < 11 ? 12 : 16));
       const weakLabel = (D.ARMOR_SLOTS.find(x => x.slot === st.weakestSlot) || D.ARMOR_SLOTS[0]).label;
       const goldenProg = (S.boxesOpened || 0) % 50;
@@ -3272,7 +3315,7 @@
       });
       panel.appendChild(grid);
 
-    } else if (S.activeTab === 'realestate') {
+    } else if (renderMode === 'realestate') {
       if (!S.estateMapEra) S.estateMapEra = S.maxStage >= 3601 ? 'cosmos' : (S.maxStage >= 1601 ? 'world' : 'korea');
       const vaultCash = Math.max(30, Math.floor(st.cashPerSec * Math.max(8, S.estateVaultSec || 0)));
 
@@ -3396,7 +3439,7 @@
         panel.appendChild(card);
       });
 
-    } else if (S.activeTab === 'companions') {
+    } else if (renderMode === 'companions') {
       const subBar = document.createElement('div');
       subBar.className = 'drawer-subtabs';
       const curSub = S.subTabComp || 'companions';
@@ -3602,7 +3645,7 @@
         });
       }
 
-    } else if (S.activeTab === 'dungeon') {
+    } else if (renderMode === 'dungeon') {
       const mineReward = Math.max(25, Math.floor(st.stonePerSec * 210 + S.mineLv * 18));
       const vaultBoxes = 8 + Math.min(28, S.vaultLv * 2);
       const nextTowerReq = Math.floor(180 * Math.pow(1.38, S.towerFloor || 0));
@@ -3726,20 +3769,8 @@
       });
       panel.appendChild(d3);
 
-    } else if (S.activeTab === 'enchant') {
-      const subBar = document.createElement('div');
-      subBar.className = 'drawer-subtabs';
+    } else if (renderMode === 'enchant') {
       const curSub = S.subTabEnchant || 'enchant';
-      subBar.innerHTML = `
-        <button class="drawer-subtab-btn pixel-font ${curSub === 'enchant' ? 'active' : ''}" data-esub="enchant">✨ 집행검 마법 각인</button>
-        <button class="drawer-subtab-btn pixel-font ${curSub === 'skins' ? 'active' : ''}" data-esub="skins">👗 코스튬·무기 스킨 선택</button>
-      `;
-      subBar.querySelectorAll('[data-esub]').forEach(b => b.addEventListener('click', () => {
-        S.subTabEnchant = b.dataset.esub;
-        renderActiveTab();
-      }));
-      topTarget.appendChild(subBar);
-
       if (curSub === 'skins') {
         const heroBox = document.createElement('div');
         heroBox.className = 'section-box';
@@ -3966,7 +3997,7 @@
         });
       }
 
-    } else if (S.activeTab === 'quests') {
+    } else if (renderMode === 'quests') {
       const zInfo = D.getZoneInfo(S.stage);
       const astroBox = document.createElement('div');
       astroBox.className = 'astro-fact-banner';
@@ -4065,7 +4096,7 @@
         panel.appendChild(card);
       });
 
-    } else if (S.activeTab === 'rebirth') {
+    } else if (renderMode === 'rebirth') {
       const earnedLots = Math.floor(S.maxStage / 10);
       const claimedLots = S.claimedDistrictLots || 0;
       const availLots = Math.max(0, earnedLots - claimedLots);
@@ -4611,21 +4642,13 @@
   // Hardware Back / Escape key modal & drawer dismissal (Android WebView friendly)
   const drawerBackdrop = document.getElementById('deck-drawer-backdrop');
   const DRAWER_TITLES = {
-    myroom: '🏠 민준의 보금자리 & 📖 인간극장',
-    cooking: '🍜 세계관 미식 밥상 (야식·글로벌·우주 만찬)',
-    armor: '📦 갑주·세트 파밍 & 96종 도감',
-    realestate: '🗺️ 신도시·글로벌·우주 수금 지도 & 부동산',
-    companions: '💃 여성 용병단 & 🐾 펫 시스템',
-    dungeon: '🗝️ 지하감옥: 상·하단 분할 병렬 토벌',
-    enchant: '⚔️ 만검 보유효과 · 마법 각인 · 스킨',
-    rebirth: '👑 신도시 청약 당첨 & 랜드마크',
-    quests: '🎯 퀘스트·현상수배 & 🌍 세계·우주 도감'
+    myroom: '🏠 민준의 보금자리 & 개척 연대기',
+    forge: '⚔️ 집행검 대장간 · 갑주 · 각인 · 스킨',
+    cooking: '🍜 세계관 미식 밥상 (3슬롯 만찬)',
+    realestate: '🏢 부동산 수금 지도 · 청약 · 퀘스트',
+    companions: '💃 여성 용병단 10인 & 🐾 펫 10종',
+    dungeon: '🗝️ 지하감옥: 상·하단 병렬 특수 토벌'
   };
-  // V9.0.0 Quick Hub & Story Modal Bindings
-  const btnMyRoom = document.getElementById('btn-open-myroom');
-  if (btnMyRoom) btnMyRoom.addEventListener('click', () => openDrawer('myroom'));
-  const btnCooking = document.getElementById('btn-open-cooking');
-  if (btnCooking) btnCooking.addEventListener('click', () => openDrawer('cooking'));
   const rivalCenter = document.getElementById('rival-track-center');
   if (rivalCenter) {
     rivalCenter.addEventListener('click', () => {
@@ -4659,29 +4682,21 @@
     });
   }
   function openDrawer(tabId) {
-    S.activeTab = tabId;
-    document.querySelectorAll('.deck-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    if (tabId === 'armor') { S.activeTab = 'forge'; S.subTabForge = 'armor'; }
+    else if (tabId === 'enchant') { S.activeTab = 'forge'; S.subTabForge = 'enchant'; S.subTabEnchant = 'enchant'; }
+    else if (tabId === 'skins') { S.activeTab = 'forge'; S.subTabForge = 'skins'; S.subTabEnchant = 'skins'; }
+    else if (tabId === 'rebirth') { S.activeTab = 'realestate'; S.subTabEstate = 'rebirth'; }
+    else if (tabId === 'quests') { S.activeTab = 'realestate'; S.subTabEstate = 'quests'; }
+    else { S.activeTab = tabId; }
+    document.querySelectorAll('.cnav-btn, .deck-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === S.activeTab));
     const titleEl = document.getElementById('drawer-title');
-    if (titleEl) titleEl.textContent = DRAWER_TITLES[tabId] || '시스템';
+    if (titleEl) titleEl.textContent = DRAWER_TITLES[S.activeTab] || '시스템';
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
     renderActiveTab();
     updateHUD();
-    if (drawerBackdrop) drawerBackdrop.classList.add('open');
   }
   function closeDrawer() {
-    if (drawerBackdrop) drawerBackdrop.classList.remove('open');
-    if (S.activeTab === 'dungeon') {
-      S.activeTab = 'enchant';
-      sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
-    }
-  }
-  if (document.getElementById('btn-close-drawer')) {
-    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
-  }
-  if (drawerBackdrop) {
-    drawerBackdrop.addEventListener('click', (e) => {
-      if (e.target === drawerBackdrop) closeDrawer();
-    });
+    if (S.activeTab !== 'forge') openDrawer('forge');
   }
 
   // ============================================================================
@@ -5027,24 +5042,21 @@
     });
   }
 
-  document.querySelectorAll('.deck-btn').forEach(btn => {
+  document.querySelectorAll('.cnav-btn, .deck-btn').forEach(btn => {
     btn.addEventListener('click', () => openDrawer(btn.dataset.tab));
   });
-  const incomeTickerWrap = document.querySelector('.income-ticker-wrap');
-  if (incomeTickerWrap) {
-    incomeTickerWrap.style.cursor = 'pointer';
-    incomeTickerWrap.title = '클릭하여 부동산 포트폴리오 열기';
-    incomeTickerWrap.addEventListener('click', () => openDrawer('realestate'));
+  const wsIncome = document.querySelector('.ws-income');
+  if (wsIncome) {
+    wsIncome.style.cursor = 'pointer';
+    wsIncome.addEventListener('click', () => openDrawer('realestate'));
   }
 
-  // Default resting deck highlight: 집행검 (matching ui_target_mockup.jpg)
-  document.querySelectorAll('.deck-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'enchant'));
+  // Default open clean workspace tab: ⚔️ 장비 (모루 대장간)
   try { renderQuickSwordTray(true); } catch (_) {}
   try { spawnWave(); } catch (_) {}
   try { checkOfflineRewards(); } catch (_) {}
   try { syncAutoModalUI(); } catch (_) {}
-  try { updateHUD(); } catch (_) {}
-  try { renderActiveTab(); } catch (_) {}
+  try { openDrawer(S.activeTab || 'forge'); } catch (_) {}
   if (restoredFromLinkMsg) {
     try { showToast(restoredFromLinkMsg); } catch (_) {}
   }

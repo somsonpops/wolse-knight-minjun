@@ -598,7 +598,7 @@
       { id: 'al_10', name: '은하 성좌 여신 세라',    baseCost: 4.2e12, costMult: 1.29, dpsRatio: 4.10, color: '#fde68a', projColor: '#ffffff', desc: '성좌 탄막 폭격 + 김민준 최종 공격력 +16%/Lv', tiers: ['🏖️ 펄화이트 엔젤 비키니', '🎀 아크엔젤 천사 날개복', '👑 멀티버스 6익 창세 대여신'] }
     ],
     LANDMARKS: [
-      { id: 'lm_skip',    name: '🚅 GTX-A 초고속 스킵 노선',      baseCost: 15, costStep: 14, icon: 'tower',     desc: '압도적 오버킬(8배) 시 보스 직행 스킵! 최종 공격력 +15%/Lv · 공속 +5%/Lv' },
+      { id: 'lm_skip',    name: '🚅 GTX-A 초고속 급행 노선',      baseCost: 15, costStep: 14, icon: 'tower',     desc: '전장 행군 속도 +20% 가속! 최종 공격력 +15%/Lv · 공속 +5%/Lv (모든 웨이브 보상 풀수령)' },
       { id: 'lm_skyline', name: '🏙️ 반포 한강뷰 스카이 랜드마크', baseCost: 20, costStep: 18, icon: 'penthouse', desc: '무제한 상승! 최종 공격력 +22%/Lv · 수문장 보스 추가피해 +25%/Lv' },
       { id: 'lm_finance', name: '🏦 여의도 금융허브 타워',         baseCost: 18, costStep: 16, icon: 'apt',       desc: '안정적 복리! 월세·현금 +18%/Lv · 강화석 채굴 +16%/Lv' },
       { id: 'lm_forge',   name: '🔨 용산 신화 대장간 아카데미',   baseCost: 22, costStep: 16, icon: 'anvil',     desc: '강화석 비용 -8%/Lv(최대 -75%) · 드랍 강화석 +18%/Lv · 피버 +1.5초/Lv' }

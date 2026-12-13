@@ -290,9 +290,9 @@ body.mode-retro-dot canvas.gfx-adaptive { image-rendering: pixelated; }
    ============================================================================ */
 .anvil-dock {
   position: relative; z-index: 10; flex-shrink: 0;
-  height: 192px;
-  margin-top: -10px;
-  padding: 26px 10px 10px;
+  height: 186px;
+  margin-top: 0;
+  padding: 26px 10px 8px;
   background: url('../../public/assets/ui/forge_panel_frame.png') center/100% 100% no-repeat;
   display: flex; align-items: center; justify-content: space-between; gap: 4px;
 }
@@ -878,16 +878,48 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   font-size: 9px; color: #94a3b8; text-align: center; margin-top: 6px; line-height: 1.35;
 }
 
-#toast-banner {
-  position: absolute; top: calc(108px + var(--sat)); left: 50%;
-  transform: translateX(-50%) translateY(-12px);
-  background: rgba(12, 16, 26, 0.95); border: 1.5px solid var(--gold-bright);
-  color: #fff; padding: 5px 12px; border-radius: 16px; font-size: 10.5px;
-  pointer-events: none; opacity: 0; transition: opacity 0.2s, transform 0.2s;
-  z-index: 100; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.75);
+/* V10.0.1 Bottom 1-Line Retro DOS Console Log Bar (Zero HUD/Battlefield Obstruction!) */
+#toast-banner.dos-log-bar {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 22px;
+  padding: 3px 8px calc(3px + var(--sab));
+  background: linear-gradient(180deg, #070b12 0%, #030508 100%);
+  border-top: 1px solid #2b384f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Consolas', 'DungGeunMo', 'Malgun Gothic', monospace;
+  font-size: 9.8px;
+  line-height: 1.25;
+  color: #4ade80;
+  overflow: hidden;
+  z-index: 15;
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
-#toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast-banner.dos-log-bar.flash {
+  background: linear-gradient(180deg, #13211a 0%, #07120c 100%);
+  border-top-color: #4ade80;
+}
+.dos-prompt {
+  flex-shrink: 0;
+  color: #fde047;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.dos-log-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #86efac;
+  text-shadow: 0 0 6px rgba(74, 222, 128, 0.35);
+}
+#toast-banner.dos-log-bar.flash .dos-log-text {
+  color: #fef08a;
+}
 
 /* ============================================================================
    MULTI-DEVICE RESPONSIVE BREAKPOINTS
@@ -937,7 +969,7 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 
 /* 3. Short-Height Portrait Phones (<= 740px height: 360x640, 375x667, 412x732) */
 @media (max-height: 740px) and (orientation: portrait) {
-  .anvil-dock { height: 156px; margin-top: -8px; padding: 20px 8px 7px; }
+  .anvil-dock { height: 156px; margin-top: 0; padding: 22px 8px 7px; }
   .anvil-ribbon { font-size: 9.8px; top: 5.5px; }
   .tube-gauge-col { margin-top: -6px; }
   .tube-frame, .tube-sprite { height: 96px; }
@@ -1071,7 +1103,7 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   .q-sword-stars { font-size: 5.8px; }
   .drawer-backdrop { justify-content: flex-end; align-items: flex-end; }
   .rpg-drawer { width: 370px; max-width: 52%; max-height: 98%; border-radius: 12px 0 0 0; border-left: 2px solid #d9a74a; }
-  #toast-banner { left: 32%; max-width: 54%; }
+  #toast-banner.dos-log-bar { display: none; }
   .snapshot-box { max-width: 520px; }
   .snapshot-preview-wrap { max-height: 46dvh; }
   #snapshot-preview-canvas { max-height: 45dvh; }
@@ -1134,18 +1166,18 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   transform: translate(-50%, -50%) scale(1);
 }
 
-/* Zone 1.5: Warm Wood Rival Overtake Track + My Room / Cooking Quick Strip */
+/* Zone 1.5: Cohesive Antique-Bronze & Dark-Wood Rival Track Strip (Seamlessly joins Anvil Dock with ZERO overlap!) */
 .rival-hub-strip {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 7px;
-  background: linear-gradient(180deg, #52321b 0%, #3a2111 52%, #29160a 100%);
-  border-top: 2px solid #9a693d;
-  border-bottom: 2px solid #1b0e06;
-  box-shadow: inset 0 1px 0 rgba(255, 232, 185, 0.26);
+  padding: 5px 7px 6px;
+  background: linear-gradient(180deg, #2d2015 0%, #1e150e 60%, #160f09 100%);
+  border-top: 1.5px solid #8c6d42;
+  border-bottom: 1.5px solid #5a4326;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 154, 0.18), 0 2px 6px rgba(0, 0, 0, 0.55);
   flex-shrink: 0;
-  z-index: 12;
+  z-index: 11;
 }
 .hub-wood-btn {
   position: relative;
@@ -1153,17 +1185,17 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   align-items: center;
   justify-content: center;
   gap: 3px;
-  height: 30px;
+  height: 29px;
   padding: 0 8px;
-  border-radius: 7px;
-  border: 1.5px solid #c68e4f;
-  background: linear-gradient(180deg, #754724 0%, #4e2d15 100%);
-  color: #fef3c7;
-  font-size: 9.8px;
+  border-radius: 6px;
+  border: 1.5px solid #a68249;
+  background: linear-gradient(180deg, #4b331d 0%, #2d1d10 100%);
+  color: #fde68a;
+  font-size: 9.5px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,244,214,0.3);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,235,190,0.22);
   flex-shrink: 0;
 }
 .hub-wood-btn:active { transform: translateY(1px); }
@@ -1575,4 +1607,341 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: 8px 13px 12px;
+}
+
+/* ============================================================================
+   V11.0.0 CLEAN BONGSIK-2 EDITION — ULTRA-SIMPLE 2-ZONE PORTRAIT UI
+   Zero overlapping boxes, wide-open battlefield, always-live bottom workspace,
+   6 clean bottom tabs, and 1-line retro DOS console log!
+   ============================================================================ */
+.clean-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: calc(4px + var(--sat)) 8px 4px;
+  background: linear-gradient(180deg, #251a12 0%, #17100a 100%);
+  border-bottom: 1.5px solid #8c6d42;
+  flex-shrink: 0;
+  z-index: 20;
+}
+.clean-res-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.clean-res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid #594429;
+  font-size: 10.2px;
+  white-space: nowrap;
+}
+.clean-res-pill.res-gold  { color: #fde68a; border-color: #a1742b; }
+.clean-res-pill.res-stone { color: #7dd3fc; border-color: #0284c7; }
+.clean-res-pill.res-relic { color: #f9a8d4; border-color: #be185d; }
+.clean-util-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.clean-ico-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1.5px solid #8c6d42;
+  background: linear-gradient(180deg, #3c2a1b 0%, #24180e 100%);
+  color: #fef3c7;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.clean-ico-btn:active { transform: scale(0.94); }
+.clean-ico-btn.active-toggle {
+  border-color: #34d399;
+  background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+}
+
+/* Zone 2: Wide-Open Unobstructed Battlefield (~40% height) */
+.clean-battle-zone {
+  flex: 0 0 40dvh !important;
+  min-height: 215px !important;
+  max-height: 350px;
+}
+.clean-battle-hud {
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  right: 7px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+.clean-stage-strip {
+  pointer-events: auto;
+  align-self: center;
+  width: 100%;
+  max-width: 360px;
+  background: rgba(10, 14, 24, 0.72);
+  border: 1px solid rgba(217, 167, 74, 0.55);
+  border-radius: 8px;
+  padding: 3px 8px 4px;
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+.clean-stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.clean-stage-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fef3c7;
+  font-weight: 700;
+}
+.clean-hp-bar {
+  position: relative;
+  height: 13px;
+  border-radius: 99px;
+  background: rgba(5, 8, 16, 0.85);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  overflow: hidden;
+}
+.clean-hp-txt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+  font-size: 8.6px;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+.clean-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.clean-rank-pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  max-width: 68%;
+  padding: 2.5px 5px;
+  border-radius: 99px;
+  background: rgba(10, 14, 24, 0.70);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+.clean-rank-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+.clean-rank-title {
+  font-size: 9px;
+  color: #e2e8f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clean-rank-step {
+  flex-shrink: 0;
+  font-size: 8.2px;
+  color: #7dd3fc;
+}
+.clean-rank-pill .btn-promote {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 8.6px;
+  border-radius: 99px;
+}
+.clean-right-micro {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.clean-quest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid #475569;
+  color: #e2e8f0;
+  font-size: 8.6px;
+  cursor: pointer;
+  max-width: 145px;
+}
+.clean-quest-chip span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clean-quest-chip.ready {
+  background: linear-gradient(90deg, #065f46, #047857);
+  border-color: #6ee7b7;
+  color: #ecfdf5;
+}
+
+/* Zone 2.5: Ultra-Slim 24px Rival Progress Rail (ZERO overlap!) */
+.clean-rival-rail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  background: linear-gradient(180deg, #2d2015 0%, #1c130c 100%);
+  border-top: 1.5px solid #9a7441;
+  border-bottom: 1.5px solid #5c4324;
+  flex-shrink: 0;
+  cursor: pointer;
+  z-index: 12;
+}
+.clean-rv-name {
+  font-size: 9px;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 36%;
+}
+.clean-rv-bar { flex: 1; height: 8px; }
+
+/* Zone 3: Unified Always-Open Live Workspace Panel */
+.clean-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #161b26 0%, #0e121b 100%);
+  overflow: hidden;
+}
+.ws-head-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 10px 4px;
+  background: linear-gradient(180deg, #211912 0%, #16110c 100%);
+  border-bottom: 1px solid #4a3721;
+  flex-shrink: 0;
+}
+.ws-title { font-size: 11px; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-income { font-size: 9.2px; color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
+.ws-income strong { color: #34d399; }
+.ws-sticky-top {
+  flex-shrink: 0;
+  padding: 5px 8px 0;
+}
+.ws-sticky-top:empty { padding: 0; }
+.ws-forge-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.clean-anvil-dock {
+  margin-top: 0 !important;
+  height: 178px !important;
+  padding: 25px 10px 8px !important;
+  border-radius: 10px;
+}
+.ws-sword-strip-wrap {
+  background: rgba(12, 16, 26, 0.85);
+  border: 1px solid #3c4a66;
+  border-radius: 8px;
+  padding: 5px;
+}
+.clean-tab-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 8px 10px;
+}
+
+/* Zone 4: Crisp 6-Tab Wood & Gold Bottom Navigation Bar (Bongsik-2 Style!) */
+.clean-bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  padding: 4px 5px;
+  background: linear-gradient(180deg, #3a2413 0%, #24150a 100%);
+  border-top: 2px solid #a67c46;
+  flex-shrink: 0;
+  z-index: 18;
+}
+.cnav-btn {
+  position: relative;
+  height: 46px;
+  border-radius: 8px;
+  border: 1.5px solid #6b4827;
+  background: linear-gradient(180deg, #4b2f19 0%, #2b1a0d 100%);
+  color: #e7d3b3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  padding: 2px;
+}
+.cnav-btn:active { transform: scale(0.95); }
+.cnav-btn.active {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  color: #fffbeb;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.4), inset 0 1px 0 rgba(255, 251, 235, 0.4);
+}
+.cnav-ico { font-size: 16px; line-height: 1.05; }
+.cnav-lbl { font-size: 8.8px; font-weight: 700; white-space: nowrap; }
+.cnav-mini-cnt {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 7.4px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgba(6, 78, 59, 0.9);
+  color: #6ee7b7;
+}
+
+@media (max-height: 700px) {
+  .clean-battle-zone { flex: 0 0 36dvh !important; min-height: 185px !important; }
+  .clean-anvil-dock { height: 154px !important; padding: 22px 8px 6px !important; }
+  .cnav-btn { height: 42px; }
 }

@@ -7,18 +7,18 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>월세기사 김민준 : 집행검으로 신도시 매입</title>
-  <meta name="description" content="64종 집행검 초월 · 32종 코스튬 · 여성용병 10인 &amp; 펫 10종! 설치 없이 지금 바로 플레이" />
+  <meta name="description" content="96종 집행검 초월 · 120종 직업 · 135개 지역 · 34단계 보금자리! 심플 원탭 방치형 액션 RPG" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://somsonpops.github.io/wolse-knight-minjun/play/" />
   <meta property="og:title" content="⚔️ 월세기사 김민준 : 집행검으로 신도시·우주 매입" />
-  <meta property="og:description" content="64종 집행검 초월 · 32종 코스튬 · 여성용병 10인 &amp; 펫 10종! 아이폰·PC 무설치 웹 바로 플레이" />
+  <meta property="og:description" content="96종 집행검 초월 · 120종 직업 · 135개 지역 · 34단계 보금자리! 아이폰·PC 무설치 웹 바로 플레이" />
   <meta property="og:image" content="https://somsonpops.github.io/wolse-knight-minjun/og-card-v3.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://somsonpops.github.io/wolse-knight-minjun/og-card-v3.jpg" />
-  <link rel="stylesheet" href="src/css/style.css?v=102" />
+  <link rel="stylesheet" href="src/css/style.css?v=110" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="월세기사 김민준" />
@@ -33,21 +33,20 @@
     <div class="rotate-sub">《월세기사 김민준》은 세로 화면에 최적화된 방치형 RPG입니다.<br />가로 모드로 계속 보시려면 아래 버튼을 눌러주세요.</div>
     <button id="btn-allow-landscape" class="mini-btn active-toggle pixel-font" style="padding:7px 16px;font-size:11px;margin-top:4px;" tabindex="-1">↔️ 가로 모드로 계속 보기</button>
   </div>
+
   <div id="app-shell">
-    <!-- V6 TITLE KEYART SPLASH SCREEN -->
+    <!-- TITLE KEYART SPLASH SCREEN -->
     <div id="title-splash" class="title-splash">
-      <img src="public/assets/title_keyart.jpg" alt="월세기사 김민준 V6.0" class="title-splash-bg" />
+      <img src="public/assets/title_keyart.jpg" alt="월세기사 김민준" class="title-splash-bg" />
       <div class="title-splash-vignette"></div>
       <div class="title-splash-footer">
-        <div class="title-splash-badge pixel-font">V10.0.0 GRAND UNIVERSE · 135지역 · 48배경 · 120직업 · 34보금자리</div>
+        <div class="title-splash-badge pixel-font">V11.0.0 CLEAN EDITION · 135지역 · 48배경 · 120직업 · 34보금자리</div>
         <div class="title-splash-save pixel-font" id="title-save-status">제 1지구 · 신규 출정 준비 완료</div>
         <button id="btn-start-game" class="title-start-btn pixel-font" tabindex="-1">⚔️ 신도시 매입 출정하기</button>
         <button id="btn-splash-import" class="mini-btn pixel-font" style="padding:5px 12px;font-size:10px;border-color:#38bdf8;color:#bae6fd;" tabindex="-1">📥 세이브 코드 · 이동 링크로 이어하기</button>
         <div class="title-splash-sub" id="title-splash-hint">터치 시 8종 다이내믹 BGM &amp; 16종 타격 SFX 활성화</div>
       </div>
     </div>
-
-    <div id="toast-banner" class="pixel-font">알림</div>
 
     <!-- OFFLINE IDLE RECEIPT MODAL -->
     <div class="modal-backdrop" id="offline-modal">
@@ -60,17 +59,17 @@
       </div>
     </div>
 
-    <!-- SNAPSHOT PHOTOCARD & KAKAO BRAG MODAL -->
+    <!-- SNAPSHOT PHOTOCARD & KAKAO SHARE MODAL -->
     <div class="modal-backdrop" id="snapshot-modal">
       <div class="receipt-box snapshot-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="pixel-font" style="font-size:13.5px;color:#ffd166;">📷 전적 포토카드 저장 &amp; 자랑하기</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+          <span class="pixel-font" style="font-size:13.5px;color:#fde68a;">📷 전장 인증샷 · 자랑하기 카드</span>
           <button class="mini-btn" id="btn-close-snapshot" tabindex="-1">✕ 닫기</button>
         </div>
         <div class="snapshot-preview-wrap">
-          <canvas id="snapshot-preview-canvas" width="720" height="960"></canvas>
+          <canvas id="snapshot-preview-canvas" width="900" height="900"></canvas>
         </div>
-        <div class="snapshot-btn-row">
+        <div class="snapshot-actions">
           <button class="snap-action-btn snap-save-btn pixel-font" id="btn-snap-save" tabindex="-1">💾 사진첩 저장</button>
           <button class="snap-action-btn snap-kakao-btn pixel-font" id="btn-snap-share" tabindex="-1">💬 카톡 자랑하기</button>
         </div>
@@ -78,7 +77,7 @@
       </div>
     </div>
 
-    <!-- AUTO-PLAY CONVENIENCE CONTROL MODAL (V10.0.0 Sticky Header + Fixed Bulk ON/OFF + Scrollable List) -->
+    <!-- AUTO-PLAY CONVENIENCE CONTROL MODAL (Sticky Header + Bulk ON/OFF + Scrollable List) -->
     <div class="modal-backdrop" id="auto-modal">
       <div class="receipt-box auto-modal-box">
         <div class="auto-modal-sticky-head">
@@ -97,94 +96,64 @@
 
         <div class="auto-modal-scroll-list">
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">⚙️ 자동 모루 강화</div>
-              <div class="auto-row-sub">강화석이 모이면 자동으로 집행검 강화·초월 진화</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">⚙️ 자동 모루 강화</div><div class="auto-row-sub">강화석이 모이면 자동으로 집행검 강화·초월 진화</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-anvil" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">🛡️ AI 갑주 자동 관리 (상자·강화·연성)</div>
-              <div class="auto-row-sub">택배 대량개봉·최고티어 자동장착·6부위 균등강화·잉여강화석 연성 자동화</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">🛡️ AI 갑주 자동 관리 (상자·강화·연성)</div><div class="auto-row-sub">택배 대량개봉·최고티어 자동장착·6부위 균등강화·잉여연성</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-armor" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">📦 자동 택배 개봉 &amp; 5→1 합성</div>
-              <div class="auto-row-sub">택배 상자 자동 개봉 및 상위 갑주·잉여 조각 자동 정리</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">📦 자동 택배 개봉 &amp; 5→1 합성</div><div class="auto-row-sub">택배 상자 자동 개봉 및 상위 갑주·잉여 조각 정리</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-box" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">🗝️ AI 자동 토벌 (무한의 탑·광산·금고)</div>
-              <div class="auto-row-sub">전투력 충족 시 무한의 탑 자동 등반 &amp; 출입증 충전 시 광산·금고 자동 토벌</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">🗝️ AI 자동 토벌 (무한의 탑·광산·금고)</div><div class="auto-row-sub">무한의 탑 자동 등반 &amp; 출입증 충전 시 자동 토벌</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-dungeon" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">⬆️ 자동 호봉 승급 &amp; 유리천장 돌파</div>
-              <div class="auto-row-sub">일반 호봉 승급 및 <span style="color:#7dd3fc;">유리천장 돌파 심사까지 완전 자동 진행</span></div>
-            </div>
+            <div><div class="pixel-font auto-row-title">⬆️ 자동 호봉 승급 &amp; 유리천장 돌파</div><div class="auto-row-sub">일반 호봉 승급 및 유리천장 돌파 심사까지 완전 자동</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-promote" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">🎯 자동 메인 퀘스트 수령</div>
-              <div class="auto-row-sub">달성한 메인 마일스톤 보상 자동 수령</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">🎯 자동 메인 퀘스트 수령</div><div class="auto-row-sub">달성한 메인·반복 퀘스트 보상 자동 수령</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-quest" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">👑 자동 신도시 청약 당첨 수령</div>
-              <div class="auto-row-sub">10지구 돌파마다 오픈되는 신도시 청약 단지를 자동 수령 (무초기화 · 🏅가점석 즉시 지급)</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">👑 자동 신도시 청약 당첨 수령</div><div class="auto-row-sub">10지구 돌파마다 오픈되는 청약 단지 자동 수령</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-rebirth" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">🌟 자동 용병·펫 초월 각성</div>
-              <div class="auto-row-sub">용병 Lv.50 / 펫 Lv.25마다 보유 🏅가점석으로 자동 초월 각성 실행</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">🌟 자동 용병·펫 초월 각성</div><div class="auto-row-sub">용병 Lv.50 / 펫 Lv.25마다 가점석으로 자동 각성</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-awaken" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">🍜 자동 세계관 미식 밥상</div>
-              <div class="auto-row-sub">보유 🥬식재료로 자취·글로벌·우주 만찬 3슬롯 자동 조리·유지</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">🍜 자동 세계관 미식 밥상</div><div class="auto-row-sub">보유 식재료로 자취·글로벌·우주 만찬 3슬롯 자동 유지</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-cook" tabindex="-1">OFF</button>
           </div>
-
           <div class="auto-toggle-row">
-            <div>
-              <div class="pixel-font auto-row-title">🔥 수문장 보스 자동 도전</div>
-              <div class="auto-row-sub">웨이브 9/10 클리어 후 자동으로 수문장 보스전 진입</div>
-            </div>
+            <div><div class="pixel-font auto-row-title">🔥 수문장 보스 자동 도전</div><div class="auto-row-sub">웨이브 9/10 클리어 후 자동으로 수문장 보스전 진입</div></div>
             <button class="auto-switch-btn pixel-font" id="auto-sw-boss" tabindex="-1">ON</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- V6 GRAPHICS & DUAL-BUS AUDIO SETTINGS MODAL -->
+    <!-- GRAPHICS, PLAY UTILITIES & 3-CHANNEL AUDIO SETTINGS MODAL -->
     <div class="modal-backdrop" id="settings-modal">
       <div class="receipt-box">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="pixel-font" style="font-size:14px;color:#ffd166;">⚙️ V7.3 그래픽 &amp; 3채널 사운드 설정</span>
+          <span class="pixel-font" style="font-size:14px;color:#ffd166;">⚙️ 그래픽 · 편의 · 사운드 설정</span>
           <button class="mini-btn" id="btn-close-settings" tabindex="-1">✕ 닫기</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head pixel-font"><span>📱 화면 편의 · 배속 · 그래픽 전환</span></div>
+          <div style="display:flex;gap:5px;">
+            <button class="mini-btn" id="btn-keep-awake" style="flex:1;padding:6px;" tabindex="-1">💤 화면유지 OFF</button>
+            <button class="mini-btn" id="btn-slowmo" style="flex:1;padding:6px;" tabindex="-1">🎬 1.0x</button>
+            <button class="mini-btn active-toggle" id="btn-gfx-toggle" style="flex:1;padding:6px;" tabindex="-1">🎨 원화</button>
+          </div>
         </div>
 
         <div class="setting-row">
@@ -206,7 +175,7 @@
 
         <div class="setting-row">
           <div class="setting-head pixel-font">
-            <span>🎵 배경음악 (8종 자동 전환)</span>
+            <span>🎵 배경음악</span>
             <div style="display:flex;align-items:center;gap:6px;">
               <span id="set-bgm-pct" style="color:#ffd166;">55%</span>
               <button class="mini-btn active-toggle" id="set-bgm-toggle" tabindex="-1">🔊 ON</button>
@@ -218,13 +187,13 @@
 
         <div class="setting-row">
           <div class="setting-head pixel-font">
-            <span>⚔️ 전투·타격 효과음 (16종 SFX)</span>
+            <span>⚔️ 타격·강화 효과음</span>
             <div style="display:flex;align-items:center;gap:6px;">
-              <span id="set-sfx-pct" style="color:#38bdf8;">78%</span>
+              <span id="set-sfx-pct" style="color:#7dd3fc;">85%</span>
               <button class="mini-btn active-toggle" id="set-sfx-toggle" tabindex="-1">🔊 ON</button>
             </div>
           </div>
-          <input type="range" min="0" max="100" value="78" class="vol-slider" id="set-sfx-vol" />
+          <input type="range" min="0" max="100" value="85" class="vol-slider" id="set-sfx-vol" />
         </div>
 
         <div class="setting-row">
@@ -244,9 +213,6 @@
 
         <div class="setting-row">
           <div class="setting-head pixel-font"><span>💾 세이브 백업 · 이동 (카톡↔사파리↔앱)</span></div>
-          <div style="font-size:9.3px;color:#94a3b8;line-height:1.4;margin-bottom:6px;">
-            아이폰 카톡 브라우저와 사파리는 저장공간이 분리됩니다. 아래 <strong style="color:#fde047;">[이동 링크 복사]</strong> 후 사파리 주소창에 붙여넣으면 1초 만에 그대로 이어집니다!
-          </div>
           <div style="display:flex;flex-direction:column;gap:5px;">
             <button class="mini-btn active-toggle" id="btn-export-link" style="width:100%;padding:6px;font-size:10.5px;" tabindex="-1">🔗 사파리·다른 기기 이어하기 이동 링크 복사</button>
             <div style="display:flex;gap:5px;">
@@ -258,7 +224,7 @@
       </div>
     </div>
 
-    <!-- V9.0.0 4-CUT COMIC STORY MODAL (월세기사 인간극장) -->
+    <!-- 4-CUT COMIC STORY MODAL (월세기사 인간극장) -->
     <div class="modal-backdrop" id="story-comic-modal">
       <div class="story-comic-box">
         <div class="story-comic-header">
@@ -279,7 +245,7 @@
       </div>
     </div>
 
-    <!-- V6 FLOATING CHARACTER ACTION MINI-PLAYER MODAL -->
+    <!-- FLOATING CHARACTER ACTION MINI-PLAYER MODAL -->
     <div class="modal-backdrop" id="action-player-modal">
       <div class="receipt-box">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
@@ -289,28 +255,21 @@
           </div>
           <button class="mini-btn" data-mp-close tabindex="-1">✕</button>
         </div>
-
         <div class="mp-stage-box">
           <span class="mp-phase-tag pixel-font" data-mp-phase>Phase 1/12</span>
           <canvas data-mp-canvas width="300" height="200"></canvas>
-          <div class="mp-pip-inset" data-mp-pip-wrap title="실시간 동기화 미니 도트 PIP">
-            <canvas data-mp-pip-canvas width="38" height="38"></canvas>
-          </div>
+          <div class="mp-pip-inset" data-mp-pip-wrap><canvas data-mp-pip-canvas width="38" height="38"></canvas></div>
         </div>
-
         <div data-mp-stage-wrap style="display:flex;gap:3px;margin-bottom:6px;overflow-x:auto;"></div>
-
         <div style="display:flex;gap:4px;margin-bottom:6px;">
           <button class="mini-btn" data-mp-mode="idle" style="flex:1;padding:5px;" tabindex="-1">호흡 대기</button>
           <button class="mini-btn" data-mp-mode="run" style="flex:1;padding:5px;" tabindex="-1">4단계 질주</button>
           <button class="mini-btn active-toggle" data-mp-mode="attack" style="flex:1.25;padding:5px;" tabindex="-1">⚔️ 돌진 내려베기</button>
         </div>
-
         <div style="display:flex;gap:5px;margin-bottom:6px;">
           <button class="mini-btn" data-mp-style style="flex:1;padding:5px;" tabindex="-1">🎨 원화 보기</button>
           <button class="mini-btn" data-mp-speed style="flex:1;padding:5px;" tabindex="-1">⚡ 1.0x 정상</button>
         </div>
-
         <div data-mp-weapon-wrap style="display:flex;align-items:center;gap:6px;background:#0b1120;border:1px solid #4a3c28;border-radius:6px;padding:5px 7px;">
           <span class="pixel-font" style="font-size:10px;color:#fde68a;white-space:nowrap;">🗡️ 소켓 무기:</span>
           <select data-mp-weapon style="flex:1;background:#141a29;color:#fff;border:1px solid #6b5431;border-radius:4px;padding:3px;font-size:10.5px;"></select>
@@ -318,253 +277,200 @@
       </div>
     </div>
 
-    <!-- SLIDE-UP RIVETED RPG SYSTEM DRAWER (Opens cleanly over bottom half on deck button tap) -->
-    <div class="drawer-backdrop" id="deck-drawer-backdrop">
-      <div class="rpg-drawer" id="deck-drawer">
-        <div class="drawer-header">
-          <span class="drawer-title pixel-font" id="drawer-title">📦 갑주·세트 파밍</span>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span class="drawer-res-mini pixel-font" id="drawer-res-mini">📦 6 · 🎫 3/12</span>
-            <button class="mini-btn" id="btn-close-drawer" tabindex="-1">✕ 닫기</button>
-          </div>
-        </div>
-        <div class="drawer-sticky-top" id="drawer-sticky-top"></div>
-        <main class="tab-panel" id="tab-panel"></main>
+    <!-- ======================================================================
+         ZONE 1: ULTRA-CLEAN 40px TOP RESOURCE & UTILITY HEADER (ZERO OVERLAP!)
+         ====================================================================== -->
+    <header class="clean-top-bar">
+      <div class="clean-res-group pixel-font">
+        <span class="clean-res-pill res-gold">🪙 <strong id="cash-val">450원</strong></span>
+        <span class="clean-res-pill res-stone">💎 <strong id="stone-val">18</strong></span>
+        <span class="clean-res-pill res-relic" title="가점석 · 신용">🏅 <strong id="relic-val">0</strong></span>
       </div>
-    </div>
+      <div class="clean-util-group">
+        <button class="clean-ico-btn pixel-font" id="btn-auto-hub" title="자동 편의 컨트롤" tabindex="-1">🤖</button>
+        <button class="clean-ico-btn pixel-font" id="btn-snapshot" title="전장 인증샷 · 카톡 자랑" tabindex="-1">📷</button>
+        <button class="clean-ico-btn pixel-font" id="btn-settings" title="설정 (화면유지·배속·그래픽·사운드)" tabindex="-1">⚙️</button>
+      </div>
+    </header>
 
     <!-- ======================================================================
-         ZONE 1 (53%): FULL-BLEED BATTLEFIELD + EXACT ui_target_mockup.jpg TOP HUD
+         ZONE 2 (42%): WIDE-OPEN UNOBSTRUCTED BATTLEFIELD (BONGSIK-2 STYLE!)
          ====================================================================== -->
-    <section class="battle-wrap" id="battle-wrap">
+    <section class="battle-wrap clean-battle-zone" id="battle-wrap">
       <canvas id="battle-canvas" class="gfx-adaptive" width="920" height="720"></canvas>
 
-      <div class="battle-hud-overlay">
-        <div class="hud-top-split">
-          <!-- TOP-LEFT 3 CLEAN STEEL-BEVELED MOCKUP BOXES -->
-          <div class="hud-left-stack">
-            <!-- Box 1: Stage, Full Zone Name (Zero Ellipsis!) & Monster HP Bar -->
-            <div class="mockup-hud-box stage-banner" title="클릭하여 지구 정보 &amp; 지역/천문학 상식 보기">
-              <div class="stage-head-line">
-                <span class="stage-num-pill pixel-font" id="stage-num-pill">제1지구</span>
-                <span class="boss-tag pixel-font" id="boss-tag" style="display:none;">[BOSS]</span>
-                <span class="wave-tag pixel-font" id="wave-tag">1/10</span>
-              </div>
-              <div class="stage-title pixel-font" id="stage-title">🌾 전남 해남군 송지면 땅끝리</div>
-              <div class="enemy-fullname-row pixel-font" id="boss-name-mini">꼰대 직장상사 김부장</div>
-              <div class="boss-hp-bar-frame" id="boss-hp-frame">
-                <div class="boss-hp-fill" id="boss-hp-fill" style="width:100%;"></div>
-                <div class="boss-hp-overlay">
-                  <span class="zone-region-mini pixel-font" id="zone-region-mini">🇰🇷 대한민국</span>
-                  <span class="boss-hp-pct pixel-font" id="boss-hp-pct">전투력 24</span>
-                </div>
-              </div>
-              <button class="boss-retry-mini pixel-font" id="btn-boss-challenge" style="display:none;" tabindex="-1">🔥 수문장 보스 재도전</button>
+      <!-- Minimal Floating Top Strip inside Battlefield (Zero Bulky Boxes!) -->
+      <div class="clean-battle-hud">
+        <!-- Row 1: Stage Pill (Center) + Slim Wave/Boss HP -->
+        <div class="clean-stage-strip stage-banner" title="클릭하여 지역 정보 &amp; 몬스터 모션 보기">
+          <div class="clean-stage-top pixel-font">
+            <span class="stage-num-pill" id="stage-num-pill">제1지구</span>
+            <span class="clean-stage-name" id="stage-title">🌾 전남 해남군 송지면 땅끝리</span>
+            <span class="boss-tag" id="boss-tag" style="display:none;">[BOSS]</span>
+            <span class="wave-tag" id="wave-tag">1/10</span>
+          </div>
+          <div class="clean-hp-bar" id="boss-hp-frame">
+            <div class="boss-hp-fill" id="boss-hp-fill" style="width:100%;"></div>
+            <div class="clean-hp-txt pixel-font">
+              <span id="boss-name-mini">꼰대 직장상사 김부장</span>
+              <span id="boss-hp-pct">전투력 24</span>
             </div>
+          </div>
+          <button class="boss-retry-mini pixel-font" id="btn-boss-challenge" style="display:none;" tabindex="-1">🔥 수문장 보스 재도전</button>
+        </div>
 
-            <!-- Box 2: Rank & Golden EXP Bar (2-Tier Zero-Truncation Layout!) -->
-            <div class="mockup-hud-box rank-hud-card" id="ceiling-bar">
-              <div class="rank-top-line" id="hero-badge-btn" title="클릭하여 주인공 8단계 갑주 모션 보기">
-                <span class="rank-tier-pill pixel-font" id="rank-tier-pill">계급 1</span>
-                <button class="btn-promote pixel-font" id="btn-promote" tabindex="-1">승급 400원</button>
-              </div>
-              <div class="rank-title-full pixel-font" id="residence-badge">📦 노량진 고시원 총무</div>
-              <div class="exp-bar-row">
-                <span class="exp-lbl pixel-font">EXP</span>
-                <div class="rank-exp-bar">
-                  <div class="rank-exp-fill" id="rank-exp-fill" style="width:10%;"></div>
-                  <span class="rank-exp-pct pixel-font" id="rank-step-txt">10.0% (1/10호봉)</span>
-                </div>
-              </div>
+        <!-- Row 2: Slim 1-Line Rank Pill + Promote Button + Tiny Buff Chips -->
+        <div class="clean-sub-row">
+          <div class="clean-rank-pill" id="ceiling-bar">
+            <div class="clean-rank-info" id="hero-badge-btn" title="주인공 모션 보기">
+              <span class="rank-tier-pill pixel-font" id="rank-tier-pill">계급 1</span>
+              <span class="clean-rank-title pixel-font" id="residence-badge">📦 땅끝리 고시원 총무</span>
+              <span class="clean-rank-step pixel-font" id="rank-step-txt">1/10</span>
             </div>
-
-            <!-- Box 3: Slim Pin Mission Bar -->
-            <button class="mockup-pin-bar pixel-font" id="btn-quest" tabindex="-1">
-              <span class="quest-txt" id="quest-txt">📌 [메인] 제 4지구 돌파 (1/4)</span>
+            <button class="btn-promote pixel-font" id="btn-promote" tabindex="-1">승급 320원</button>
+          </div>
+          <div class="clean-right-micro">
+            <button class="clean-quest-chip pixel-font" id="btn-quest" tabindex="-1">
+              <span id="quest-txt">🎯 퀘스트</span>
               <span class="quest-rew" id="quest-rew">💎15</span>
             </button>
-          </div>
-
-          <!-- TOP-RIGHT 3 SQUARE STEEL BUTTONS + CLEAN FLOATING SKY CURRENCIES -->
-          <div class="hud-right-stack">
-            <div class="hud-icon-bar">
-              <button class="mockup-sq-btn pixel-font" id="btn-keep-awake" title="화면 항상 켜짐 ON/OFF" tabindex="-1">💤</button>
-              <button class="mockup-sq-btn pixel-font" id="btn-snapshot" title="스크린샷 저장 &amp; 카톡 자랑하기" tabindex="-1">📷</button>
-              <button class="mockup-sq-btn pixel-font" id="btn-slowmo" title="1.0x / 0.5x 슬로모션" tabindex="-1">🎬 1.0x</button>
-              <button class="mockup-sq-btn pixel-font" id="btn-auto-hub" title="자동 편의 모드 ON/OFF" tabindex="-1">🤖</button>
-              <button class="mockup-sq-btn active-toggle pixel-font" id="btn-gfx-toggle" title="공식 원화 ↔ 레트로 도트" tabindex="-1">🎨</button>
-              <button class="mockup-sq-btn pixel-font" id="btn-settings" title="그래픽·오디오 설정" tabindex="-1">⚙️</button>
-            </div>
-            <div class="sky-currency-line pixel-font">
-              <span class="sky-curr val-gold">🪙 <span id="cash-val">450원</span></span>
-              <span class="sky-curr val-stone">💎 강화석 <span id="stone-val">18</span></span>
-              <span class="sky-curr val-credit">신용 <span id="credit-val">398</span></span>
-            </div>
-            <div class="sky-sub-line pixel-font">
-              <span class="market-chip" id="market-pill">📊 보합 40s</span>
-              <span class="sky-curr-mini val-box">📦<span id="box-val">6</span></span>
-              <span class="sky-curr-mini val-relic">🏅<span id="relic-val">0</span></span>
-              <span class="sky-curr-mini val-ticket">🎫<span id="ticket-val">3/12</span></span>
-            </div>
             <div class="battle-quick-buffs pixel-font" id="battle-quick-buffs"></div>
           </div>
         </div>
-        <!-- V9.0.0 RIVAL OVERTAKE CELEBRATION CUT-IN -->
-        <div class="rival-cutin pixel-font" id="rival-cutin"></div>
+        <!-- Hidden compatibility spans updated seamlessly by HUD -->
+        <span style="display:none;"><span id="zone-region-mini"></span><span id="rank-exp-fill"></span><span id="credit-val">398</span><span id="box-val">6</span><span id="ticket-val">3/12</span><span id="market-pill"></span></span>
       </div>
+
+      <!-- Rival Overtake Celebration Cut-in -->
+      <div class="rival-cutin pixel-font" id="rival-cutin"></div>
     </section>
 
     <!-- ======================================================================
-         ZONE 1.5 (V9.0.0): WARM WOOD RIVAL OVERTAKE TRACK + MY ROOM / COOKING HUB
+         ZONE 2.5 (24px): ULTRA-SLIM RIVAL PROGRESS RAIL (ZERO BUTTONS, ZERO OVERLAP!)
          ====================================================================== -->
-    <section class="rival-hub-strip" id="rival-hub-strip">
-      <button class="hub-wood-btn pixel-font" id="btn-open-myroom" title="민준의 보금자리 (마이룸)" tabindex="-1">
-        <span>🏠 보금자리</span>
-        <span class="hub-dot-badge" id="badge-myroom" style="display:none;">N</span>
-      </button>
-      <div class="rival-track-center" id="rival-track-center" title="부동산 라이벌 추월 트랙">
-        <div class="rival-track-top pixel-font">
-          <span class="rival-name-txt" id="rival-name-txt">🏆 라이벌: 옆방 고시생 철수</span>
-          <span class="rival-gap-pill" id="rival-gap-pill">추월 11지구 전!</span>
-        </div>
-        <div class="rival-bar-rail">
-          <div class="rival-bar-fill" id="rival-bar-fill" style="width:12%;"></div>
-          <span class="rival-runner-me" id="rival-runner-me" style="left:12%;">⚔️</span>
-          <span class="rival-runner-foe" id="rival-runner-foe">🧢</span>
-        </div>
+    <div class="clean-rival-rail" id="rival-track-center" title="클릭하여 다음 라이벌 보상 보기">
+      <span class="clean-rv-name pixel-font" id="rival-name-txt">🏆 옆방 고시생 철수</span>
+      <div class="rival-bar-rail clean-rv-bar">
+        <div class="rival-bar-fill" id="rival-bar-fill" style="width:12%;"></div>
+        <span class="rival-runner-me" id="rival-runner-me" style="left:12%;">⚔️</span>
+        <span class="rival-runner-foe" id="rival-runner-foe">🧢</span>
       </div>
-      <button class="hub-wood-btn hub-cook-btn pixel-font" id="btn-open-cooking" title="자취 밥상 (야식 버프)" tabindex="-1">
-        <span>🍜 밥상</span>
-        <span class="hub-cook-cnt" id="badge-cook-cnt">0/3</span>
-      </button>
-    </section>
-
-    <!-- ======================================================================
-         ZONE 2 (24%): EXACT SYMMETRICAL ui_target_mockup.jpg ANVIL FORGE PANEL
-         ====================================================================== -->
-    <section class="anvil-dock" id="anvil-dock">
-      <!-- Top Centered Floating Forge Ribbon (Shows FEVER ONLY when Fever is active!) -->
-      <div class="anvil-ribbon pixel-font" id="anvil-ribbon-txt">⚒️ 집행검 모루 대장간</div>
-
-      <!-- Left Tall Vertical Flame Glass Tube (장인의 분노) -->
-      <div class="tube-gauge-col" id="fury-tube-wrap" title="장인의 분노 (100% 시 확정 강화)">
-        <div class="tube-frame">
-          <div class="tube-liquid-mask">
-            <div class="tube-liquid-fill fury-fill" id="pity-fill" style="height:0%;"></div>
-          </div>
-          <img src="public/assets/ui/gauge_tube_fury.png" alt="분노" class="tube-sprite" id="img-tube-fury" />
-        </div>
-        <span class="tube-lbl pixel-font" id="pity-lbl">분노 0%</span>
-      </div>
-
-      <!-- Center Symmetrical Forge Stage (1:1 ui_target_mockup.jpg Layout!) -->
-      <div class="forge-sym-center">
-        <!-- Upper Row: Horizontal Energy Bar | Centered Gold Weapon Icon | Right Stats -->
-        <div class="forge-upper-row">
-          <div class="forge-left-meter">
-            <div class="forge-meter-track">
-              <div class="forge-meter-fill" id="forge-energy-fill" style="width:15%;"></div>
-            </div>
-          </div>
-          <div class="weapon-showcase" title="클릭하여 장착 무기 스윙 플레이어 열기">
-            <img src="public/assets/ui/frame_metal_rivet.png" alt="" class="showcase-rivet-bg" />
-            <span class="weapon-plus-tag pixel-font" id="wpn-plus-tag">+0</span>
-            <canvas id="weapon-preview-canvas" class="gfx-adaptive" width="96" height="96"></canvas>
-            <span class="weapon-stars-tag" id="wpn-stars-tag">★</span>
-          </div>
-          <div class="forge-right-stats pixel-font">
-            <div class="forge-stat-atk" id="wpn-atk-txt">공격력: 22~28</div>
-            <div class="forge-stat-mult" id="fever-chip-txt">치명타: 12%</div>
-            <div class="forge-stat-bonus" id="bonus-chance-txt">치명딜: 44~56</div>
-          </div>
-        </div>
-
-        <!-- Centered Weapon Title -->
-        <div class="forge-weapon-title pixel-font" id="wpn-name-txt">+0 당근 무료나눔 과도 (T1)</div>
-
-        <!-- Bottom Row: Dead-Center Symmetrical Gold Upgrade Button -->
-        <div class="forge-bottom-row">
-          <button class="mockup-upgrade-btn" id="btn-enhance-main" tabindex="-1">
-            <span class="upg-main pixel-font" id="upg-main-txt">강화하기 (UPGRADE)</span>
-            <span class="upg-sub pixel-font" id="upg-sub-txt">비용: 강화석 -4 (성공률 92%)</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Right Tall Vertical Purple Lightning Glass Tube (모루 피버) -->
-      <div class="tube-gauge-col" id="fever-tube-wrap" title="모루 피버 (100% 시 15초간 공속 폭주 &amp; 강화석 25% 할인)">
-        <div class="tube-frame">
-          <div class="tube-liquid-mask">
-            <div class="tube-liquid-fill fever-fill" id="fever-fill" style="height:0%;"></div>
-          </div>
-          <img src="public/assets/ui/gauge_tube_fever.png" alt="피버" class="tube-sprite" id="img-tube-fever" />
-        </div>
-        <span class="tube-lbl tube-lbl-fever pixel-font" id="fever-lbl">피버 0%</span>
-      </div>
-    </section>
-
-    <!-- ======================================================================
-         ZONE 3 (3.5%): EXACT RIVETED PASSIVE INCOME TICKER BAR
-         ====================================================================== -->
-    <div class="income-ticker-wrap">
-      <div class="income-bolt"></div>
-      <div class="income-ticker pixel-font">
-        월세 수입: <strong id="cash-rate">+0원 / 초</strong> <span class="ticker-dim">(💎 <span id="stone-rate">+0.0/초</span> · 방치 누적 중)</span>
-      </div>
-      <div class="income-bolt"></div>
+      <span class="rival-gap-pill pixel-font" id="rival-gap-pill">11지구 전</span>
     </div>
 
     <!-- ======================================================================
-         ZONE 4 (19.5%): EXACT ui_target_mockup.jpg 2-ROW RIVETED COMMAND DECK
+         ZONE 3 (47%): UNIFIED ALWAYS-OPEN LIVE WORKSPACE STAGE (BONGSIK-2 STYLE!)
+         No dark modal popups — swap tabs cleanly while watching battle above!
          ====================================================================== -->
-    <nav class="mockup-deck">
-      <!-- Top Row: 4 Chunky Riveted Dark-Steel Buttons -->
-      <div class="deck-row-top">
-        <button class="deck-btn pixel-font" data-tab="realestate" tabindex="-1">
-          <img src="public/assets/ui/tab_icon_realestate.png" alt="" class="deck-ico" />
-          <span>부동산</span>
-        </button>
-        <button class="deck-btn active pixel-font" data-tab="enchant" tabindex="-1">
-          <img src="public/assets/ui/tab_icon_enchant.png" alt="" class="deck-ico" />
-          <span>검·스킨</span>
-        </button>
-        <button class="deck-btn pixel-font" data-tab="armor" tabindex="-1">
-          <img src="public/assets/ui/tab_icon_armor.png" alt="" class="deck-ico" />
-          <span>갑주</span>
-          <span class="tab-badge-n" id="badge-armor" style="display:none;">N</span>
-        </button>
-        <button class="deck-btn pixel-font" data-tab="companions" tabindex="-1">
-          <img src="public/assets/ui/tab_icon_companions.png" alt="" class="deck-ico" />
-          <span>용병·펫</span>
-        </button>
+    <section class="clean-workspace" id="clean-workspace">
+      <!-- Fixed Workspace Header (Tab Title + Passive Income + Quick Sub-tabs) -->
+      <div class="ws-head-bar">
+        <span class="ws-title pixel-font" id="drawer-title">⚔️ 집행검 모루 대장간</span>
+        <span class="ws-income pixel-font">월세 <strong id="cash-rate">+0원/s</strong> · 💎<span id="stone-rate">+0/s</span></span>
       </div>
 
-      <!-- Bottom Row: Left Button | Center 4-Slot Live Showcase | Right Button -->
-      <div class="deck-row-bottom">
-        <button class="deck-btn pixel-font" data-tab="rebirth" tabindex="-1">
-          <img src="public/assets/ui/tab_icon_rebirth.png" alt="" class="deck-ico" />
-          <span>청약</span>
-          <span class="tab-badge-n badge-gold" id="badge-rebirth" style="display:none;">UP</span>
-        </button>
+      <!-- Sub-tab Strip (Rendered dynamically per active bottom tab) -->
+      <div class="ws-sticky-top" id="drawer-sticky-top"></div>
 
-        <!-- Center 4-Slot Live Showcase Tray (T1~T24 Swords with stars & bars, exact mockup!) -->
-        <div class="quick-sword-tray" id="quick-sword-tray"></div>
+      <!-- Live Forge View (Shown cleanly when activeTab==='forge' & subTabForge==='anvil') -->
+      <div class="ws-forge-view" id="ws-forge-view">
+        <section class="anvil-dock clean-anvil-dock" id="anvil-dock">
+          <div class="anvil-ribbon pixel-font" id="anvil-ribbon-txt">⚒️ 집행검 모루 대장간</div>
+          <div class="tube-gauge-col" id="fury-tube-wrap" title="장인의 분노 (100% 시 확정 강화)">
+            <div class="tube-frame">
+              <div class="tube-liquid-mask"><div class="tube-liquid-fill fury-fill" id="pity-fill" style="height:0%;"></div></div>
+              <img src="public/assets/ui/gauge_tube_fury.png" alt="분노" class="tube-sprite" id="img-tube-fury" />
+            </div>
+            <span class="tube-lbl pixel-font" id="pity-lbl">분노 0%</span>
+          </div>
 
-        <button class="deck-btn pixel-font" data-tab="dungeon" tabindex="-1">
-          <img src="public/assets/ui/tab_icon_dungeon.png" alt="" class="deck-ico" />
-          <span>토벌</span>
-          <span class="tab-badge-n" id="badge-dungeon" style="display:none;">!</span>
-        </button>
+          <div class="forge-sym-center">
+            <div class="forge-upper-row">
+              <div class="forge-left-meter"><div class="forge-meter-track"><div class="forge-meter-fill" id="forge-energy-fill" style="width:15%;"></div></div></div>
+              <div class="weapon-showcase" title="클릭하여 장착 무기 모션 보기">
+                <img src="public/assets/ui/frame_metal_rivet.png" alt="" class="showcase-rivet-bg" />
+                <span class="weapon-plus-tag pixel-font" id="wpn-plus-tag">+0</span>
+                <canvas id="weapon-preview-canvas" class="gfx-adaptive" width="96" height="96"></canvas>
+                <span class="weapon-stars-tag" id="wpn-stars-tag">★</span>
+              </div>
+              <div class="forge-right-stats pixel-font">
+                <div class="forge-stat-atk" id="wpn-atk-txt">공격: 22~28</div>
+                <div class="forge-stat-mult" id="fever-chip-txt">치명타: 12%</div>
+                <div class="forge-stat-bonus" id="bonus-chance-txt">치명딜: 44~56</div>
+              </div>
+            </div>
+            <div class="forge-weapon-title pixel-font" id="wpn-name-txt">+0 당근 무료나눔 과도 (T1)</div>
+            <div class="forge-bottom-row">
+              <button class="mockup-upgrade-btn" id="btn-enhance-main" tabindex="-1">
+                <span class="upg-main pixel-font" id="upg-main-txt">강화하기 (UPGRADE)</span>
+                <span class="upg-sub pixel-font" id="upg-sub-txt">비용: 강화석 -6 (성공률 96%)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tube-gauge-col" id="fever-tube-wrap" title="모루 피버 (100% 시 공속 폭주 &amp; 25% 할인)">
+            <div class="tube-frame">
+              <div class="tube-liquid-mask"><div class="tube-liquid-fill fever-fill" id="fever-fill" style="height:0%;"></div></div>
+              <img src="public/assets/ui/gauge_tube_fever.png" alt="피버" class="tube-sprite" id="img-tube-fever" />
+            </div>
+            <span class="tube-lbl tube-lbl-fever pixel-font" id="fever-lbl">피버 0%</span>
+          </div>
+        </section>
+
+        <!-- Clean 4-Slot Sword Evolution Strip right inside Forge View -->
+        <div class="ws-sword-strip-wrap">
+          <div class="quick-sword-tray" id="quick-sword-tray"></div>
+        </div>
       </div>
+
+      <!-- Scrollable Content Panel (My Room, Armor, Enchant/Skins, Companions/Pets, RealEstate/Rebirth/Quests, Cooking, Parallel Raid) -->
+      <main class="tab-panel clean-tab-panel" id="tab-panel"></main>
+    </section>
+
+    <!-- ======================================================================
+         ZONE 4 (52px): CLEAN 6-TAB WOOD & GOLD BOTTOM NAVIGATION BAR
+         ====================================================================== -->
+    <nav class="clean-bottom-nav" id="clean-bottom-nav">
+      <button class="cnav-btn pixel-font" data-tab="myroom" id="btn-open-myroom" tabindex="-1">
+        <span class="cnav-ico">🏠</span><span class="cnav-lbl">보금자리</span>
+        <span class="hub-dot-badge" id="badge-myroom" style="display:none;">!</span>
+      </button>
+      <button class="cnav-btn active pixel-font" data-tab="forge" tabindex="-1">
+        <span class="cnav-ico">⚔️</span><span class="cnav-lbl">장비</span>
+        <span class="hub-dot-badge" id="badge-armor" style="display:none;">N</span>
+      </button>
+      <button class="cnav-btn pixel-font" data-tab="companions" tabindex="-1">
+        <span class="cnav-ico">💃</span><span class="cnav-lbl">동료·펫</span>
+      </button>
+      <button class="cnav-btn pixel-font" data-tab="realestate" tabindex="-1">
+        <span class="cnav-ico">🏢</span><span class="cnav-lbl">부동산</span>
+        <span class="hub-dot-badge badge-gold" id="badge-rebirth" style="display:none;">UP</span>
+      </button>
+      <button class="cnav-btn pixel-font" data-tab="cooking" id="btn-open-cooking" tabindex="-1">
+        <span class="cnav-ico">🍜</span><span class="cnav-lbl">밥상</span>
+        <span class="cnav-mini-cnt" id="badge-cook-cnt">0/3</span>
+      </button>
+      <button class="cnav-btn pixel-font" data-tab="dungeon" tabindex="-1">
+        <span class="cnav-ico">🗝️</span><span class="cnav-lbl">토벌</span>
+        <span class="hub-dot-badge" id="badge-dungeon" style="display:none;">!</span>
+      </button>
     </nav>
+
+    <!-- ======================================================================
+         ZONE 5 (22px): BOTTOM 1-LINE RETRO DOS CONSOLE LOG BAR (ZERO POPUP!)
+         ====================================================================== -->
+    <div id="toast-banner" class="dos-log-bar" role="status" aria-live="polite">
+      <span class="dos-prompt">C:\MINJUN&gt;</span>
+      <span class="dos-log-text" id="dos-log-text">시스템 가동 완료 · 집행검 신도시 매입 작전 개시!</span>
+    </div>
   </div>
 
   <!-- Classical ordered scripts: works immediately on local file:/// double-click AND Capacitor WebView -->
-  <script src="src/js/data.js?v=102"></script>
-  <script src="src/js/motionEngineV6.js?v=102"></script>
-  <script src="src/js/soundEngineV6.js?v=102"></script>
-  <script src="src/js/graphicsAndModalV6.js?v=102"></script>
-  <script src="src/js/pixelEngine.js?v=102"></script>
-  <script src="src/js/game.js?v=102"></script>
+  <script src="src/js/data.js?v=110"></script>
+  <script src="src/js/motionEngineV6.js?v=110"></script>
+  <script src="src/js/soundEngineV6.js?v=110"></script>
+  <script src="src/js/graphicsAndModalV6.js?v=110"></script>
+  <script src="src/js/pixelEngine.js?v=110"></script>
+  <script src="src/js/game.js?v=110"></script>
 </body>
 </html>

@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.0.0';
+  const APP_VERSION = '11.0.1';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1100';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1101';
   const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -692,7 +692,11 @@
 
     D.ARMOR_SLOTS.forEach(slotMeta => {
       const item = S.equippedArmor[slotMeta.slot];
-      if (!item) return;
+      const isUnequipped = !!(S.unequippedArmor && S.unequippedArmor[slotMeta.slot]);
+      if (!item || isUnequipped) {
+        if (-1 < minArmorTier) { minArmorTier = -1; weakestSlot = slotMeta.slot; }
+        return;
+      }
       if (item.tier < minArmorTier) { minArmorTier = item.tier; weakestSlot = slotMeta.slot; }
       const rar = getRarityObj(item.rarity);
       totalArmorPlus += (item.plus || 0);
@@ -975,7 +979,7 @@
       showToast(goldenTriggered > 0 && upgradedCount > 0 ? `🎁 로켓 황금택배 잭팟!! ${bestDropMsg}` : (upgradedCount > 0 ? `📦 최고 스펙 자동장착! ${bestDropMsg}` : `📦 택배 ${n}개 개봉! (황금천장 ${S.boxesOpened % 50}/50)`));
     }
     updateHUD();
-    if (S.activeTab === 'armor') renderActiveTab();
+    if (S.activeTab === 'armor' || (S.activeTab === 'forge' && S.subTabForge === 'armor')) renderActiveTab();
   }
 
   function synthesizeAllArmor() {
@@ -2140,36 +2144,39 @@
     if (S.autoQuest) {
       try {
         autoQuestTimer += stepDt;
-        if (autoQuestTimer >= 0.9) {
+        if (autoQuestTimer >= 0.85) {
           autoQuestTimer = 0;
-          let claimedAny = false;
-          const qNow = getCurrentQuest();
-          if (qNow.cur >= qNow.max) {
-            qNow.claim();
-            S.questStep = (S.questStep || 0) + 1;
-            claimedAny = true;
-          }
-          // Also auto-claim ready repeatable quests!
+          let claimedCnt = 0;
           const stQ = getStats();
-          (D.REPEAT_QUESTS || []).forEach(rq => {
-            const curLv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
-            const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, curLv)));
-            const curVal = S[rq.statKey] || 0;
-            if (curVal >= goal) {
-              S.cash += Math.max(250, Math.floor(stQ.cashPerSec * rq.cashSec * (1 + curLv * 0.25)));
-              S.stones += Math.max(15, Math.floor(stQ.stonePerSec * rq.stoneSec * (1 + curLv * 0.25)));
-              S.boxes += rq.boxes;
-              S.relicPts = (S.relicPts || 0) + rq.relicPts;
-              if (!S.repeatQuestLv) S.repeatQuestLv = {};
-              S.repeatQuestLv[rq.id] = curLv + 1;
-              claimedAny = true;
+          for (let pass = 0; pass < 15; pass++) {
+            let stepHit = false;
+            const qNow = getCurrentQuest();
+            if (qNow.cur >= qNow.max) {
+              qNow.claim();
+              S.questStep = (S.questStep || 0) + 1;
+              claimedCnt++; stepHit = true;
             }
-          });
-          if (claimedAny) {
+            (D.REPEAT_QUESTS || []).forEach(rq => {
+              const curLv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
+              const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, curLv)));
+              const curVal = S[rq.statKey] || 0;
+              if (curVal >= goal) {
+                S.cash += Math.max(250, Math.floor(stQ.cashPerSec * rq.cashSec * (1 + curLv * 0.25)));
+                S.stones += Math.max(15, Math.floor(stQ.stonePerSec * rq.stoneSec * (1 + curLv * 0.25)));
+                S.boxes += rq.boxes;
+                S.relicPts = (S.relicPts || 0) + rq.relicPts;
+                if (!S.repeatQuestLv) S.repeatQuestLv = {};
+                S.repeatQuestLv[rq.id] = curLv + 1;
+                claimedCnt++; stepHit = true;
+              }
+            });
+            if (!stepHit) break;
+          }
+          if (claimedCnt > 0) {
             sound.playSfx('goblin_catch');
-            showToast('🤖 퀘스트 보상 자동 수령 완료!');
+            showToast(`🤖 퀘스트 완료 보상 ${claimedCnt}건 자동 일괄 수령 완료!`);
             updateHUD();
-            if (S.activeTab === 'quests') renderActiveTab();
+            if (S.activeTab === 'realestate' && S.subTabEstate === 'quests') renderActiveTab();
           }
         }
       } catch (_) {}
@@ -2195,7 +2202,7 @@
             sound.playSfx('fever_start');
             showToast(`🤖 자동 신도시 청약 ${availLots}개 단지 당첨! 🏅+${fmtNum(totalClaimPts)}점`);
             updateHUD();
-            if (S.activeTab === 'rebirth') renderActiveTab();
+            if (S.activeTab === 'realestate' && S.subTabEstate === 'rebirth') renderActiveTab();
           }
         }
       } catch (_) {}
@@ -3025,13 +3032,13 @@
 
       const topHeader = document.createElement('div');
       topHeader.className = 'section-box';
+      topHeader.style.cssText = 'padding:5px 7px;';
       topHeader.innerHTML = `
-        <div class="section-title pixel-font">
-          <span>🏠 ${curRoom.name}</span>
-          <span style="font-size:9.5px;color:#fde047;">해금 ${unlockedRooms.length}/${D.MY_ROOMS.length}단계</span>
+        <div class="section-title pixel-font" style="margin-bottom:3px;">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🏠 ${curRoom.name}</span>
+          <span style="font-size:9px;color:#fde047;flex-shrink:0;">${unlockedRooms.length}/${D.MY_ROOMS.length}단계</span>
         </div>
-        <div style="font-size:9.4px;color:#cbd5e1;margin-bottom:5px;">${curRoom.desc}</div>
-        <div class="drawer-subtabs" style="margin-bottom:5px;">
+        <div class="drawer-subtabs" style="margin-bottom:4px;">
           <button class="drawer-subtab-btn pixel-font ${S.myRoomEra === 'korea' ? 'active' : ''}" data-mr-era="korea">🇰🇷 한국 1~16</button>
           <button class="drawer-subtab-btn pixel-font ${S.myRoomEra === 'world' ? 'active' : ''}" data-mr-era="world">🌍 세계 17~31</button>
           <button class="drawer-subtab-btn pixel-font ${S.myRoomEra === 'cosmos' ? 'active' : ''}" data-mr-era="cosmos">🚀 우주 32~34</button>
@@ -3039,7 +3046,7 @@
         <div style="display:flex;gap:3px;flex-wrap:wrap;">
           ${eraRooms.map(r => {
             const ok = unlockedRooms.some(u => u.id === r.id);
-            return `<button class="mini-btn mr-sel-btn ${curRoom.id === r.id ? 'active-toggle' : ''}" data-rid="${r.id}" style="padding:2px 5.5px;font-size:8.4px;${ok ? '' : 'opacity:0.42;'}" tabindex="-1">${ok ? '' : '🔒'}${r.id + 1}단계</button>`;
+            return `<button class="mini-btn mr-sel-btn ${curRoom.id === r.id ? 'active-toggle' : ''}" data-rid="${r.id}" style="padding:1.5px 5px;font-size:8.2px;${ok ? '' : 'opacity:0.42;'}" tabindex="-1">${ok ? '' : '🔒'}${r.id + 1}</button>`;
           }).join('')}
         </div>
       `;
@@ -3093,38 +3100,22 @@
       });
       panel.appendChild(roomStage);
 
-      // Regional Conquest Story Chronicle (Shows unlocked zones & story entries across all 135 regions!)
-      const unlockedZones = (D.WORLD_ZONES || []).filter(z => (S.maxStage || 1) >= z.minStage);
-      const chronBox = document.createElement('div');
-      chronBox.className = 'section-box';
-      chronBox.innerHTML = `
-        <div class="section-title pixel-font">
-          <span>🗺️ 개척 스토리 연대기 (정복 ${unlockedZones.length}/${D.WORLD_ZONES.length}지역)</span>
-          <span style="color:#7dd3fc;">최근 해금 5곳</span>
-        </div>
-        ${unlockedZones.slice(-5).reverse().map(z => `
-          <div style="font-size:9px;color:#cbd5e1;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.16);line-height:1.35;">
-            <strong style="color:#fde68a;">[제${z.minStage}지구 · ${z.name}]</strong> ${z.fact}
-          </div>
-        `).join('')}
-      `;
-      panel.appendChild(chronBox);
-
-      // Full-Saga 4-Cut Story Timeline Album (Korea -> Banpo -> World -> Cosmos!)
+      // Compact 1-Line 4-Cut Story Album (Minimal text, instant play!)
       const albumBox = document.createElement('div');
       albumBox.className = 'section-box';
-      albumBox.innerHTML = `<div class="section-title pixel-font"><span>📖 월세기사 인간극장 4컷 앨범 (전체 서사 5부작)</span><span style="color:#fde047;">${(S.claimedStories || []).length}/${D.STORY_EPISODES.length}</span></div>`;
+      albumBox.style.cssText = 'padding:5px 6px;display:flex;flex-direction:column;gap:3px;';
+      albumBox.innerHTML = `<div class="section-title pixel-font" style="margin-bottom:1px;"><span>📖 4컷 인간극장 (5부작)</span><span style="color:#fde047;">${(S.claimedStories || []).length}/${D.STORY_EPISODES.length}</span></div>`;
       (D.STORY_EPISODES || []).forEach(ep => {
         const unlocked = (S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage;
         const claimed = (S.claimedStories || []).includes(ep.id);
         const row = document.createElement('div');
         row.className = 'quest-row-card' + (unlocked && !claimed ? ' ready' : '');
+        row.style.cssText = 'padding:4px 6px;';
         row.innerHTML = `
           <div style="flex:1;min-width:0;">
-            <div class="pixel-font" style="font-size:10.5px;color:${unlocked ? '#fef3c7' : '#64748b'};">${unlocked ? '📖' : '🔒'} ${ep.title}</div>
-            <div style="font-size:8.8px;color:${claimed ? '#34d399' : '#fde047'};margin-top:2px;">${claimed ? '✅ 보상 수령 완료 · 클릭하여 4컷 만화 재감상' : (unlocked ? ep.rewardTxt : `해금 조건: 계급 ${ep.unlockRank + 1} 또는 제 ${ep.unlockStage}지구`)}</div>
+            <div class="pixel-font" style="font-size:9.6px;color:${unlocked ? '#fef3c7' : '#64748b'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${unlocked ? '📖' : '🔒'} ${ep.title}</div>
           </div>
-          <button class="buy-btn" ${!unlocked ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${claimed ? '다시보기' : (unlocked ? '감상·수령' : '잠김')}</div></button>
+          <button class="buy-btn" style="min-width:58px;padding:3px 6px;" ${!unlocked ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${claimed ? '보기' : (unlocked ? '수령' : (ep.unlockStage + '지구'))}</div></button>
         `;
         row.querySelector('.buy-btn').addEventListener('click', () => { if (unlocked) openStoryModal(ep); });
         albumBox.appendChild(row);
@@ -3136,104 +3127,99 @@
       const activeList = st.activeCookList || [];
       const fmtMinSec = sec => {
         const s = Math.max(0, Math.ceil(sec));
-        return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`;
+        return s >= 60 ? `${Math.floor(s / 60)}분${s % 60 > 0 ? (s % 60 + '초') : ''}` : `${s}초`;
       };
-      const topC = document.createElement('div');
-      topC.className = 'section-box';
-      topC.innerHTML = `
-        <div class="section-title pixel-font">
-          <span>🍜 세계관 미식 밥상 (자취 → 글로벌 → 우주 만찬)</span>
-          <span style="color:#4ade80;">🥬 식재료 ${fmtNum(S.ingredients || 0)}</span>
-        </div>
-        <div style="font-size:9.3px;color:#cbd5e1;margin-bottom:6px;">몬스터 처치로 🥬식재료를 모아 조리! 최대 <strong>3슬롯 동시 적용</strong> · 재조리 시 버프 시간 누적!</div>
-        <div class="cook-slot-grid">
-          ${[0, 1, 2].map(i => {
-            const item = activeList[i];
-            if (!item) return `<div class="cook-slot-card"><div style="font-size:15px;">➕</div><div style="font-size:9px;">빈 야식 슬롯</div></div>`;
-            return `<div class="cook-slot-card filled">
-              <div style="font-size:18px;">${item.icon}</div>
-              <div class="pixel-font" style="font-size:9.2px;color:#fef3c7;">${item.name}</div>
-              <div style="font-size:8.4px;color:#6ee7b7;">${item.buffLabel}</div>
-              <div style="font-size:8.4px;color:#fde047;">⏱ ${fmtMinSec(cb[item.id] || 0)}</div>
-            </div>`;
-          }).join('')}
-        </div>
-      `;
-      topTarget.appendChild(topC);
 
-      const grid = document.createElement('div');
-      grid.className = 'cook-recipe-grid';
+      // V11.0.1 Zero-Scroll 2-Column Cooking Layout: Left 3 Vertical Slots | Right 6 Compact Menu Rows!
+      const splitWrap = document.createElement('div');
+      splitWrap.className = 'cook-split-wrap';
+
+      const leftCol = document.createElement('div');
+      leftCol.className = 'cook-left-slots';
+      leftCol.innerHTML = `
+        <div class="cook-ingr-pill pixel-font">🥬 ${fmtNum(S.ingredients || 0)}</div>
+        ${[0, 1, 2].map(i => {
+          const item = activeList[i];
+          if (!item) {
+            return `<div class="cook-vslot"><span style="font-size:13px;opacity:0.65;">➕</span><span style="font-size:8.4px;">빈 슬롯 ${i + 1}</span></div>`;
+          }
+          return `<div class="cook-vslot filled">
+            <div style="display:flex;align-items:center;gap:3px;width:100%;justify-content:center;">
+              <span style="font-size:13px;">${item.icon}</span>
+              <span class="pixel-font" style="font-size:8.6px;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</span>
+            </div>
+            <div style="font-size:7.6px;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${item.buffLabel}</div>
+            <div style="font-size:7.8px;color:#fde047;font-weight:700;">⏱ ${fmtMinSec(cb[item.id] || 0)}</div>
+          </div>`;
+        }).join('')}
+      `;
+
+      const rightCol = document.createElement('div');
+      rightCol.className = 'cook-right-menu';
       (D.COOKING_RECIPES || []).forEach(rec => {
         const unlocked = (S.maxStage || 1) >= (rec.unlockStage || 1);
         const rem = cb[rec.id] || 0;
         const canAfford = (S.ingredients || 0) >= rec.cost;
         const canSlot = rem > 0 || activeList.length < 3;
-        const card = document.createElement('div');
-        card.className = 'cook-recipe-card';
-        card.style.opacity = unlocked ? '1' : '0.58';
-        card.innerHTML = `
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-              <span style="font-size:18px;">${rec.icon}</span>
-              <span class="item-lv" style="font-size:8.2px;">${rec.era}</span>
-            </div>
-            <div class="pixel-font" style="font-size:10.5px;color:#fef3c7;margin-top:3px;">${rec.name}</div>
-            <div style="font-size:9px;color:#34d399;font-weight:700;margin-top:2px;">${rec.buffLabel}</div>
-            <div style="font-size:8.4px;color:#94a3b8;margin-top:2px;line-height:1.35;">${unlocked ? rec.desc : `🔒 제 ${rec.unlockStage}지구 돌파 해금`}</div>
+        const row = document.createElement('div');
+        row.className = 'cook-menu-row' + (rem > 0 ? ' active-dish' : '');
+        row.style.opacity = unlocked ? '1' : '0.52';
+        row.innerHTML = `
+          <span class="cook-row-ico">${rec.icon}</span>
+          <div class="cook-row-body">
+            <div class="cook-row-name pixel-font">${rec.name}</div>
+            <div class="cook-row-buff">${unlocked ? rec.buffLabel : ('🔒 ' + rec.unlockStage + '지구 해금')}</div>
           </div>
-          <button class="btn-enhance" style="width:100%;padding:5px 7px;font-size:9.8px;" ${(!unlocked || !canAfford || !canSlot) ? 'disabled' : ''}>
-            <span class="pixel-font">${rem > 0 ? '⏱ 시간연장' : '🍳 조리·장착'}</span>
-            <span>🥬${rec.cost}</span>
+          <button class="cook-row-btn" ${(!unlocked || !canAfford || !canSlot) ? 'disabled' : ''} tabindex="-1">
+            <span class="pixel-font">${rem > 0 ? '⏱연장' : '🍳조리'}</span>
+            <span style="font-size:7.8px;color:${canAfford ? '#fef08a' : '#94a3b8'};">🥬${rec.cost}</span>
           </button>
         `;
-        card.querySelector('button').addEventListener('click', () => {
+        row.querySelector('button').addEventListener('click', () => {
           if (cookDish(rec.id, false)) { updateHUD(); renderActiveTab(); }
         });
-        grid.appendChild(card);
+        rightCol.appendChild(row);
       });
-      panel.appendChild(grid);
+
+      splitWrap.appendChild(leftCol);
+      splitWrap.appendChild(rightCol);
+      panel.appendChild(splitWrap);
 
     } else if (renderMode === 'armor') {
-      const nextSetTier = st.minArmorTier < 3 ? 4 : (st.minArmorTier < 7 ? 8 : (st.minArmorTier < 11 ? 12 : 16));
-      const weakLabel = (D.ARMOR_SLOTS.find(x => x.slot === st.weakestSlot) || D.ARMOR_SLOTS[0]).label;
+      if (!S.unequippedArmor) S.unequippedArmor = {};
+      if (!S.selectedArmorSlot || !D.ARMOR_SLOTS.some(x => x.slot === S.selectedArmorSlot)) S.selectedArmorSlot = 'helm';
       const goldenProg = (S.boxesOpened || 0) % 50;
-      const maxDropT = Math.min(16, Math.floor(S.maxStage / 15) + 1);
       const evenPrev = previewEvenArmorUpgrade(S.stones);
       const alchPrev = previewStoneAlchemy(S.stones);
       const hasT16Dupes = D.ARMOR_SLOTS.some(sm => {
         const it = S.equippedArmor[sm.slot];
         return it && it.tier >= 15 && (it.dupeCount || 0) >= 25;
       });
+      const equippedCnt = D.ARMOR_SLOTS.filter(sm => S.equippedArmor[sm.slot] && !S.unequippedArmor[sm.slot]).length;
+      const slotIconMap = { helm: '🪖', shoulder: '🛡️', chest: '🦺', glove: '🥊', boots: '🥾', sub: '📜' };
 
+      // Ultra-slim Diablo action header (replaces bulky 3-line explanation!)
       const topBox = document.createElement('div');
-      topBox.className = 'section-box';
+      topBox.className = 'diablo-top-bar';
       topBox.innerHTML = `
-        <div class="section-title pixel-font">
-          <span>🛡️ 갑주 6세트 (도감 ${S.discoveredArmorKeys.length}/96 · 공명 ×${st.setResonanceMult.toFixed(1)})</span>
-          <div style="display:flex;gap:4px;align-items:center;">
-            <button id="btn-armor-ai-quick" class="mini-btn ${S.autoArmorAI ? 'active-toggle' : ''}" style="padding:2px 6px;font-size:8.6px;" tabindex="-1">🤖AI자동 ${S.autoArmorAI ? 'ON' : 'OFF'}</button>
-            <button id="btn-hero-codex" class="mini-btn" style="padding:2px 6px;font-size:8.6px;color:#7dd3fc;border-color:#38bdf8;" tabindex="-1">🦸 모션</button>
+        <div class="diablo-stat-line">
+          <span class="pixel-font" style="color:#fde68a;">🛡️ 공 <strong style="color:#fbbf24;">×${fmtNum(st.armorAtkMult)}</strong> · 월세 <strong style="color:#34d399;">×${fmtNum(st.armorCapitalMult)}</strong> · 공명 <strong style="color:#7dd3fc;">×${st.setResonanceMult.toFixed(1)}</strong></span>
+          <div style="display:flex;gap:3px;flex-shrink:0;">
+            <button id="btn-armor-ai-quick" class="mini-btn ${S.autoArmorAI ? 'active-toggle' : ''}" style="padding:2px 5px;font-size:8.3px;" tabindex="-1">🤖AI ${S.autoArmorAI ? 'ON' : 'OFF'}</button>
+            <button id="btn-open-1" class="mini-btn" style="padding:2px 5px;font-size:8.3px;" ${S.boxes < 1 ? 'disabled' : ''} tabindex="-1">📦1(${fmtNum(S.boxes)})</button>
+            <button id="btn-open-25" class="mini-btn" style="padding:2px 5px;font-size:8.3px;border-color:#a855f7;color:#e9d5ff;" ${S.boxes < 1 ? 'disabled' : ''} tabindex="-1">📦25(${goldenProg}/50)</button>
           </div>
         </div>
-        <div style="font-size:9.1px;color:#cbd5e1;margin-bottom:5px;line-height:1.45;background:#0a0f1c;border:1px solid #283550;border-radius:5px;padding:4px 7px;">
-          <div>• <strong>6부위 합산:</strong> 공 <strong style="color:#fde047;">×${fmtNum(st.armorAtkMult)}배</strong> · 월세 <strong style="color:#34d399;">×${fmtNum(st.armorCapitalMult)}배</strong> · 평균 <strong style="color:#7dd3fc;">+${fmtNum(st.avgArmorPlus)}강</strong></div>
-          <div style="color:#34d399;">✅ <strong>최고 티어 자동 장착 ON</strong> · 기준: <span style="color:#cbd5e1;">티어 T1~<strong>T16</strong> · 등급 D~<strong>EX</strong> · 접두사 일반~<strong style="color:#fde047;">★신화</strong></span></div>
-          <div style="color:#9fb0c9;">${st.minArmorTier >= 15 ? '👑 전 부위 T16 최고 공명 완성! (AI자동 켜두면 상자·강화·연성까지 자동 관리)' : `✨ 다음 공명(T${nextSetTier}): <strong style="color:#ffd166;">[${weakLabel}]</strong> 보강 필요 (50상자 천장 S~EX 확정)`}</div>
-        </div>
-        <div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;">
-          <button id="btn-armor-even-all" class="btn-enhance" style="flex:1.25;padding:5px 7px;font-size:9.8px;" ${evenPrev.totalLevels <= 0 ? 'disabled' : ''} tabindex="-1">
-            <span class="pixel-font">⚡ 6부위 일괄강화 ${evenPrev.totalLevels > 0 ? ('(+' + fmtNum(evenPrev.totalLevels) + ')') : ''}</span>
+        <div class="diablo-action-row">
+          <button id="btn-armor-even-all" class="btn-enhance" style="flex:1.2;padding:3.5px 6px;font-size:9px;" ${evenPrev.totalLevels <= 0 ? 'disabled' : ''} tabindex="-1">
+            <span class="pixel-font">⚡ 일괄강화${evenPrev.totalLevels > 0 ? (' +' + fmtNum(evenPrev.totalLevels)) : ''}</span>
             <span>💎${fmtNum(evenPrev.totalCost)}</span>
           </button>
-          <button id="btn-stone-alchemy" class="btn-enhance evolve-ready" style="flex:1;padding:5px 7px;font-size:9.8px;" ${alchPrev.steps <= 0 ? 'disabled' : ''} tabindex="-1">
-            <span class="pixel-font">💎강화석→🏅연성</span>
-            <span>${alchPrev.steps > 0 ? ('+' + fmtNum(alchPrev.ptsGain) + '점') : ('💎' + fmtNum(alchPrev.nextCost))}</span>
+          <button id="btn-stone-alchemy" class="btn-enhance evolve-ready" style="flex:0.95;padding:3.5px 6px;font-size:9px;" ${alchPrev.steps <= 0 ? 'disabled' : ''} tabindex="-1">
+            <span class="pixel-font">💎→🏅연성</span>
+            <span>${alchPrev.steps > 0 ? ('+' + fmtNum(alchPrev.ptsGain)) : ('💎' + fmtNum(alchPrev.nextCost))}</span>
           </button>
-        </div>
-        <div style="display:flex;gap:4px;align-items:center;">
-          <button id="btn-open-1" class="mini-btn" style="flex:0.9;padding:4px 5px;font-size:9.5px;" ${S.boxes < 1 ? 'disabled' : ''} tabindex="-1">📦1개 (${fmtNum(S.boxes)})</button>
-          <button id="btn-open-25" class="mini-btn" style="flex:1.1;padding:4px 5px;font-size:9.5px;border-color:#a855f7;color:#e9d5ff;" ${S.boxes < 1 ? 'disabled' : ''} tabindex="-1">📦연속25 (🎁${goldenProg}/50)</button>
-          <button id="btn-synth-all" class="mini-btn" style="flex:1.1;padding:4px 6px;border-color:#34d399;color:#34d399;font-size:9.5px;" tabindex="-1">${hasT16Dupes ? '♻️잉여→🏅분해' : '✨5→1합성'}</button>
+          <button id="btn-synth-all" class="mini-btn" style="padding:3.5px 6px;border-color:#34d399;color:#34d399;font-size:8.8px;white-space:nowrap;" tabindex="-1">${hasT16Dupes ? '♻️분해' : '✨합성'}</button>
         </div>
       `;
       topTarget.appendChild(topBox);
@@ -3264,56 +3250,163 @@
         S.stoneAlchemyCount = (S.stoneAlchemyCount || 0) + ap.steps;
         S.relicPts = (S.relicPts || 0) + ap.ptsGain;
         sound.playSfx('goblin_catch');
-        showToast(`💎 잉여 강화석 연성 성공! 🏅가점석 +${fmtNum(ap.ptsGain)}점 획득! (청약 랜드마크에 투자하세요)`);
+        showToast(`💎 잉여 강화석 연성 성공! 🏅가점석 +${fmtNum(ap.ptsGain)}점 획득!`);
         updateHUD(); renderActiveTab();
       });
       topBox.querySelector('#btn-open-1').addEventListener('click', () => openArmorBoxes(1));
       topBox.querySelector('#btn-open-25').addEventListener('click', () => openArmorBoxes(Math.min(25, Math.max(1, Math.floor(S.boxes)))));
       topBox.querySelector('#btn-synth-all').addEventListener('click', synthesizeAllArmor);
-      topBox.querySelector('#btn-hero-codex').addEventListener('click', () => {
+
+      // Diablo-style 3-Column Character Equipment Paper-Doll (Left 3 Slots | Hero Doll | Right 3 Slots)
+      const makeSlotNode = (slotKey) => {
+        const slotMeta = D.ARMOR_SLOTS.find(x => x.slot === slotKey);
+        const eq = S.equippedArmor[slotKey];
+        const rar = getRarityObj(eq.rarity);
+        const isUnequipped = !!S.unequippedArmor[slotKey];
+        const isSel = S.selectedArmorSlot === slotKey;
+        const prefM = eq.prefMult || 1.0;
+        const prefTag = prefM >= 1.75 ? '★신화' : (prefM >= 1.45 ? '희귀' : (prefM >= 1.20 ? '고급' : '일반'));
+        const prefCls = prefM >= 1.75 ? 'pref-tier-4' : (prefM >= 1.45 ? 'pref-tier-3' : (prefM >= 1.20 ? 'pref-tier-2' : 'pref-tier-1'));
+        const badge = isUnequipped ? '<span style="color:#94a3b8;">해제됨</span>'
+          : (eq.tier >= 15 && eq.rarity === 'EX' && prefM >= 2.0 ? '<span style="color:#fde047;">👑종결</span>' : `T${eq.tier + 1}`);
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = `diablo-slot-tile r-border-${isUnequipped ? 'EMPTY' : eq.rarity}${isSel ? ' selected' : ''}${isUnequipped ? ' unequipped' : ''}`;
+        el.innerHTML = `
+          <div class="d-slot-top">
+            <span>${slotIconMap[slotKey] || '🛡️'} ${slotMeta.label}</span>
+            <span>${badge}</span>
+          </div>
+          <div class="d-slot-name pixel-font ${isUnequipped ? '' : ('rarity-' + rar.id)}">
+            ${isUnequipped ? '빈 슬롯 (탭해 장착)' : `${slotMeta.tiers[eq.tier]}`}
+          </div>
+          <div class="d-slot-bot">
+            <span class="${isUnequipped ? '' : prefCls}">${isUnequipped ? '장착 대기' : `${prefTag} · ${rar.id}`}</span>
+            <span style="color:#7dd3fc;font-weight:700;">+${fmtNum(eq.plus)}</span>
+          </div>
+        `;
+        el.addEventListener('click', () => {
+          S.selectedArmorSlot = slotKey;
+          renderActiveTab();
+        });
+        return el;
+      };
+
+      const dollWrap = document.createElement('div');
+      dollWrap.className = 'diablo-paperdoll-wrap';
+
+      const leftCol = document.createElement('div');
+      leftCol.className = 'diablo-slot-col';
+      ['helm', 'shoulder', 'chest'].forEach(k => leftCol.appendChild(makeSlotNode(k)));
+
+      const centerCol = document.createElement('div');
+      centerCol.className = 'diablo-hero-stage';
+      centerCol.innerHTML = `
+        <div class="diablo-doll-badge pixel-font">장착 ${equippedCnt}/6</div>
+        <canvas id="armor-doll-canvas" width="104" height="114"></canvas>
+        <div class="diablo-doll-foot pixel-font">${equippedCnt === 6 ? `✨ 공명 ×${st.setResonanceMult.toFixed(1)}` : `⚠️ ${6 - equippedCnt}부위 미장착`}</div>
+      `;
+      centerCol.addEventListener('click', () => {
         const sk = (D.HERO_SKINS && D.HERO_SKINS[st.activeHeroSkin]) || D.HERO_STAGES_META[st.activeHeroSkin % 8];
         actionPlayer.open({ kind: 'hero', id: st.activeHeroSkin, weaponTier: st.activeWeaponSkin, title: sk.name, subtitle: sk.desc });
       });
 
-      const grid = document.createElement('div');
-      grid.className = 'armor-grid-3x2';
-      D.ARMOR_SLOTS.forEach(slotMeta => {
-        const eq = S.equippedArmor[slotMeta.slot];
-        const rar = getRarityObj(eq.rarity);
-        const maxUpg = calcMaxArmorPlus(eq.tier, eq.plus, S.stones);
-        const isWeakest = slotMeta.slot === st.weakestSlot && st.minArmorTier < 15;
-        const prefM = eq.prefMult || 1.0;
-        const prefTier = prefM >= 1.75 ? { cls: 'pref-tier-4', name: '★신화' }
-          : prefM >= 1.45 ? { cls: 'pref-tier-3', name: '희귀' }
-          : prefM >= 1.20 ? { cls: 'pref-tier-2', name: '고급' }
-          : { cls: 'pref-tier-1', name: '일반' };
-        const isAbsoluteBiS = eq.tier >= 15 && eq.rarity === 'EX' && prefM >= 2.0;
-        const isTopTierEX = eq.tier >= 15 && eq.rarity === 'EX';
-        const tierBadge = isAbsoluteBiS
-          ? '<span style="color:#fde047;font-weight:800;">👑종결</span>'
-          : (isTopTierEX ? '<span style="color:#38bdf8;font-weight:700;">⭐최고T16</span>' : `T${eq.tier + 1}/16`);
-        const cell = document.createElement('div');
-        cell.className = 'armor-slot-card' + (isWeakest ? ' weakest-slot' : '');
-        cell.innerHTML = `
-          <div class="armor-slot-head">
-            <span>${slotMeta.label} ${tierBadge}${isWeakest ? '⚠️' : ''}</span>
-            <span>${eq.tier >= 15 ? ('잉여 ' + (eq.dupeCount || 0)) : ((eq.dupeCount || 0) + '/5')}</span>
+      const rightCol = document.createElement('div');
+      rightCol.className = 'diablo-slot-col';
+      ['glove', 'boots', 'sub'].forEach(k => rightCol.appendChild(makeSlotNode(k)));
+
+      dollWrap.appendChild(leftCol);
+      dollWrap.appendChild(centerCol);
+      dollWrap.appendChild(rightCol);
+      panel.appendChild(dollWrap);
+
+      // Paint live Hero Costume + Equipped Excalibur + Diablo Rune Pedestal on #armor-doll-canvas!
+      const dollCanvas = centerCol.querySelector('#armor-doll-canvas');
+      if (dollCanvas) {
+        const dctx = dollCanvas.getContext('2d');
+        dctx.clearRect(0, 0, dollCanvas.width, dollCanvas.height);
+        const cx = dollCanvas.width / 2, cy = 96;
+        // Glowing Diablo magic circle pedestal
+        const grd = dctx.createRadialGradient(cx, cy, 4, cx, cy, 42);
+        grd.addColorStop(0, equippedCnt === 6 ? 'rgba(250, 204, 21, 0.55)' : 'rgba(56, 189, 248, 0.32)');
+        grd.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        dctx.fillStyle = grd;
+        dctx.beginPath();
+        dctx.ellipse(cx, cy, 42, 13, 0, 0, Math.PI * 2);
+        dctx.fill();
+        dctx.strokeStyle = equippedCnt === 6 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(148, 163, 184, 0.45)';
+        dctx.lineWidth = 1.4;
+        dctx.beginPath();
+        dctx.ellipse(cx, cy, 34, 9, 0, 0, Math.PI * 2);
+        dctx.stroke();
+
+        // Draw Weapon behind/beside Hero
+        const wSpr = P.getWeaponSprite ? P.getWeaponSprite(st.activeWeaponSkin) : null;
+        if (wSpr) {
+          dctx.save();
+          dctx.translate(cx + 26, 56);
+          dctx.rotate(0.45);
+          dctx.drawImage(wSpr, -24, -30, 48, 60);
+          dctx.restore();
+        }
+        // Draw Live Hero SD Sprite
+        const hSpr = P.getSdHeroSprite ? P.getSdHeroSprite(st.activeHeroSkin) : null;
+        if (hSpr) {
+          dctx.drawImage(hSpr, cx - 40, 12, 80, 86);
+        }
+      }
+
+      // Selected Equipment Detail + Diablo Equip / Unequip + MAX Upgrade Inspector Bar
+      const selMeta = D.ARMOR_SLOTS.find(x => x.slot === S.selectedArmorSlot) || D.ARMOR_SLOTS[0];
+      const selEq = S.equippedArmor[selMeta.slot];
+      const selRar = getRarityObj(selEq.rarity);
+      const selUnequipped = !!S.unequippedArmor[selMeta.slot];
+      const selMaxUpg = calcMaxArmorPlus(selEq.tier, selEq.plus, S.stones);
+      const selPrefM = selEq.prefMult || 1.0;
+      const selPrefCls = selPrefM >= 1.75 ? 'pref-tier-4' : (selPrefM >= 1.45 ? 'pref-tier-3' : (selPrefM >= 1.20 ? 'pref-tier-2' : 'pref-tier-1'));
+      const selPrefName = selPrefM >= 1.75 ? '★신화' : (selPrefM >= 1.45 ? '희귀' : (selPrefM >= 1.20 ? '고급' : '일반'));
+
+      const inspBox = document.createElement('div');
+      inspBox.className = 'diablo-inspector-bar';
+      inspBox.innerHTML = `
+        <div class="d-insp-info">
+          <div class="d-insp-title pixel-font rarity-${selRar.id}">
+            ${slotIconMap[selMeta.slot] || ''} <span class="${selPrefCls}">${selEq.prefix}</span> ${selMeta.tiers[selEq.tier]} +${fmtNum(selEq.plus)}
           </div>
-          <div class="armor-slot-name pixel-font rarity-${rar.id}">
-            <span class="${prefTier.cls}">${eq.prefix}</span> ${slotMeta.tiers[eq.tier]} +${fmtNum(eq.plus)}
+          <div class="d-insp-sub">
+            T${selEq.tier + 1}/16 · ${selRar.name}×${selRar.mult} · <span class="${selPrefCls}">${selPrefName}</span> · ${selEq.tier >= 15 ? ('잉여 ' + (selEq.dupeCount || 0)) : ('조각 ' + (selEq.dupeCount || 0) + '/5')} · 도감 ${S.discoveredArmorKeys.length}/96
           </div>
-          <div class="armor-slot-meta">${rar.name}×${rar.mult} · <span class="${prefTier.cls}">${prefTier.name}</span></div>
-          <button class="mini-btn armor-slot-btn btn-slot-plus" ${maxUpg.count <= 0 ? 'disabled' : ''} tabindex="-1">${maxUpg.count > 0 ? ('+' + fmtNum(maxUpg.count) + ' MAX (💎' + fmtNum(maxUpg.cost) + ')') : ('+1 (💎' + fmtNum(maxUpg.cost) + ')')}</button>
-        `;
-        cell.querySelector('.btn-slot-plus').addEventListener('click', () => {
-          const curM = calcMaxArmorPlus(eq.tier, eq.plus, S.stones);
-          if (curM.count <= 0 || S.stones < curM.cost) return;
-          S.stones -= curM.cost; eq.plus += curM.count;
-          sound.playSfx('anvil_hit'); updateHUD(); renderActiveTab();
-        });
-        grid.appendChild(cell);
+        </div>
+        <div class="d-insp-btns">
+          <button id="btn-sel-plus" class="buy-btn" style="min-width:66px;padding:4px 6px;" ${selMaxUpg.count <= 0 ? 'disabled' : ''}>
+            <div class="buy-btn-top pixel-font">${selMaxUpg.count > 0 ? ('+' + fmtNum(selMaxUpg.count) + ' 강화') : '+1 강화'}</div>
+            <div class="buy-btn-cost">💎${fmtNum(selMaxUpg.cost)}</div>
+          </button>
+          <button id="btn-sel-equip" class="mini-btn ${selUnequipped ? 'active-toggle' : 'btn-danger-reset'}" style="padding:5px 7px;font-size:9.2px;font-weight:800;">
+            ${selUnequipped ? '⚔️ 장착' : '🔓 해제'}
+          </button>
+        </div>
+      `;
+      inspBox.querySelector('#btn-sel-plus').addEventListener('click', () => {
+        const curM = calcMaxArmorPlus(selEq.tier, selEq.plus, S.stones);
+        if (curM.count <= 0 || S.stones < curM.cost) return;
+        S.stones -= curM.cost; selEq.plus += curM.count;
+        sound.playSfx('anvil_hit'); updateHUD(); renderActiveTab();
       });
-      panel.appendChild(grid);
+      inspBox.querySelector('#btn-sel-equip').addEventListener('click', () => {
+        if (!S.unequippedArmor) S.unequippedArmor = {};
+        if (S.unequippedArmor[selMeta.slot]) {
+          delete S.unequippedArmor[selMeta.slot];
+          sound.playSfx('anvil_hit');
+          showToast(`⚔️ [${selMeta.label}] ${selMeta.tiers[selEq.tier]} 장착 완료!`);
+        } else {
+          S.unequippedArmor[selMeta.slot] = true;
+          sound.playSfx('box_open');
+          showToast(`🔓 [${selMeta.label}] 장착 해제! (탭하여 언제든 재장착 가능)`);
+        }
+        saveStateNow(); updateHUD(); renderActiveTab();
+      });
+      panel.appendChild(inspBox);
 
     } else if (renderMode === 'realestate') {
       if (!S.estateMapEra) S.estateMapEra = S.maxStage >= 3601 ? 'cosmos' : (S.maxStage >= 1601 ? 'world' : 'korea');
@@ -3326,19 +3419,7 @@
         topTarget.appendChild(fb);
       }
 
-      const eraBar = document.createElement('div');
-      eraBar.className = 'drawer-subtabs';
-      eraBar.innerHTML = `
-        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'korea' ? 'active' : ''}" data-era="korea">🇰🇷 대한민국 지도</button>
-        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'world' ? 'active' : ''}" data-era="world">🌍 세계 GDP 지도</button>
-        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'cosmos' ? 'active' : ''}" data-era="cosmos">🚀 우주 성도</button>
-      `;
-      eraBar.querySelectorAll('[data-era]').forEach(b => b.addEventListener('click', () => {
-        S.estateMapEra = b.dataset.era;
-        renderActiveTab();
-      }));
-      topTarget.appendChild(eraBar);
-      topTarget.appendChild(makeInlineMultBar('🏢 부동산 수금 지도 & 포트폴리오 (매입 시 25초 열일피버!)'));
+      topTarget.appendChild(makeInlineMultBar('🏢 부동산 포트폴리오 (매입 시 25초 피버)'));
 
       // 3-Era Illustrated Interactive Collection Map (Korea -> Global GDP -> Cosmos!)
       const mapCfg = {
@@ -3370,6 +3451,22 @@
         }
       }[S.estateMapEra] || {};
 
+      const mapCard = document.createElement('div');
+      mapCard.className = 'estate-map-card';
+
+      const eraBar = document.createElement('div');
+      eraBar.className = 'estate-era-strip';
+      eraBar.innerHTML = `
+        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'korea' ? 'active' : ''}" data-era="korea">🇰🇷 대한민국 지도</button>
+        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'world' ? 'active' : ''}" data-era="world">🌍 세계 GDP 지도</button>
+        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'cosmos' ? 'active' : ''}" data-era="cosmos">🚀 우주 성도</button>
+      `;
+      eraBar.querySelectorAll('[data-era]').forEach(b => b.addEventListener('click', () => {
+        S.estateMapEra = b.dataset.era;
+        renderActiveTab();
+      }));
+      mapCard.appendChild(eraBar);
+
       const mapWrap = document.createElement('div');
       mapWrap.className = 'estate-map-box';
       const pinsHtml = (mapCfg.pins || []).map(pin => {
@@ -3386,7 +3483,7 @@
       mapWrap.innerHTML = `
         <img src="${mapCfg.img}" alt="신도시 수금 지도" class="estate-map-img" />
         ${pinsHtml}
-        <button class="btn-enhance evolve-ready" id="btn-map-collect-all" style="position:absolute;right:7px;bottom:7px;padding:5px 10px;font-size:10px;width:auto;" tabindex="-1">
+        <button class="btn-enhance evolve-ready" id="btn-map-collect-all" style="position:absolute;right:6px;bottom:6px;padding:4px 8px;font-size:9.5px;width:auto;" tabindex="-1">
           <span class="pixel-font">💰 일괄 수금 +${fmtKR(vaultCash)}</span>
         </button>
       `;
@@ -3406,7 +3503,8 @@
           collectVault();
         });
       });
-      panel.appendChild(mapWrap);
+      mapCard.appendChild(mapWrap);
+      panel.appendChild(mapCard);
 
       D.REAL_ESTATES.forEach(re => {
         const lv = S.realEstates[re.id] || 0;
@@ -3418,8 +3516,7 @@
           <div class="item-icon-box"><canvas class="main-ico gfx-adaptive" width="38" height="38"></canvas></div>
           <div class="item-body">
             <div class="item-head"><span class="item-title pixel-font">${re.name}</span><span class="item-lv">Lv.${lv}</span></div>
-            <div class="item-desc">${unlocked ? re.desc : (`🔒 매수 자격: 신도시 제 ${re.unlockStage}지구 돌파 필요`)}</div>
-            <div class="item-yield">월세 +${fmtKR(re.cashPerSec * st.capitalMult)}/초 · 💎 +${fmtNum(re.stonePerSec * st.stoneMult)}/초</div>
+            <div class="item-yield">${unlocked ? `월세 +${fmtKR(re.cashPerSec * st.capitalMult)}/초 · 💎 +${fmtNum(re.stonePerSec * st.stoneMult)}/초` : `🔒 제 ${re.unlockStage}지구 돌파 시 해금`}</div>
           </div>
           <button class="buy-btn" ${(!unlocked || !bulk.canBuy) ? 'disabled' : ''}>
             <div class="buy-btn-top pixel-font">매입 +${bulk.count}</div>
@@ -3444,8 +3541,8 @@
       subBar.className = 'drawer-subtabs';
       const curSub = S.subTabComp || 'companions';
       subBar.innerHTML = `
-        <button class="drawer-subtab-btn pixel-font ${curSub === 'companions' ? 'active' : ''}" data-csub="companions">💃 여성 용병단 (10인 전원출격)</button>
-        <button class="drawer-subtab-btn pixel-font ${curSub === 'pets' ? 'active' : ''}" data-csub="pets">🐾 펫 시스템 (10종 패시브)</button>
+        <button class="drawer-subtab-btn pixel-font ${curSub === 'companions' ? 'active' : ''}" data-csub="companions">💃 용병단 (10인)</button>
+        <button class="drawer-subtab-btn pixel-font ${curSub === 'pets' ? 'active' : ''}" data-csub="pets">🐾 펫 (10종)</button>
       `;
       subBar.querySelectorAll('[data-csub]').forEach(b => b.addEventListener('click', () => {
         S.subTabComp = b.dataset.csub;
@@ -3454,19 +3551,19 @@
       topTarget.appendChild(subBar);
 
       if (curSub === 'pets') {
-        topTarget.appendChild(makeInlineMultBar('🐾 귀여운 SD 펫 영입 · 각성 (Lv.25마다 각성! 패시브 2배+공격력 증폭)'));
-        const petAwBar = document.createElement('div');
-        petAwBar.className = 'inline-mult-bar';
-        petAwBar.innerHTML = `
-          <span class="pixel-font" style="color:#7dd3fc;">🌟 펫 누적 각성 ${st.totalPetAw || 0}차 (공×${fmtNum(st.petAwakAtkMult || 1)} · 🏅${fmtNum(S.relicPts || 0)})</span>
-          <button class="mini-btn active-toggle" id="btn-awaken-all-pets" style="padding:3px 8px;">🌟 전체 펫 각성</button>
-        `;
-        petAwBar.querySelector('#btn-awaken-all-pets').addEventListener('click', () => {
+        const petCtrlBar = makeInlineMultBar(`🌟각성 ${st.totalPetAw || 0}차 (공×${fmtNum(st.petAwakAtkMult || 1)})`);
+        const petAwBtn = document.createElement('button');
+        petAwBtn.className = 'mini-btn active-toggle';
+        petAwBtn.id = 'btn-awaken-all-pets';
+        petAwBtn.style.cssText = 'padding:2px 6px;font-size:8.6px;margin-right:4px;';
+        petAwBtn.textContent = '🌟일괄각성';
+        petAwBtn.addEventListener('click', () => {
           const r = awakenAllEligible('pets', false);
-          if (r.petDone <= 0) showToast('각성 가능한 펫이 없습니다 (Lv.25마다 각성 오픈 · 🏅가점석 필요)');
+          if (r.petDone <= 0) showToast('각성 가능 펫 없음 (Lv.25마다 오픈 · 🏅필요)');
           updateHUD(); renderActiveTab();
         });
-        topTarget.appendChild(petAwBar);
+        petCtrlBar.insertBefore(petAwBtn, petCtrlBar.querySelector('.mult-group'));
+        topTarget.appendChild(petCtrlBar);
 
         (D.PETS || []).forEach((pet, idx) => {
           const lv = (S.pets && S.pets[pet.id]) || 0;
@@ -3486,10 +3583,9 @@
               <div class="item-head">
                 <span class="item-title pixel-font" style="color:${lv > 0 ? '#fde68a' : '#f8fafc'};">${pet.name}</span>
                 <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미보유'}</span>
-                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차 각성</span>` : ''}
+                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차</span>` : ''}
               </div>
-              <div class="item-desc">${pet.desc}</div>
-              <div class="item-yield">현재 패시브: <strong style="color:#34d399;">+${fmtNum(Number((lv * pet.perLv * (1 + curAw)).toFixed(1)))}%</strong> ${curAw < maxAw ? `<span style="color:#fde047;">· ✨각성 가능!</span>` : `<span style="color:#94a3b8;">· 다음 각성 Lv.${(curAw + 1) * 25}</span>`}</div>
+              <div class="item-yield">패시브 <strong style="color:#34d399;">+${fmtNum(Number((lv * pet.perLv * (1 + curAw)).toFixed(1)))}%</strong> · ${curAw < maxAw ? `<span style="color:#fde047;">✨각성가능</span>` : `<span style="color:#94a3b8;">다음 Lv.${(curAw + 1) * 25}</span>`}</div>
             </div>
             <div class="buy-btn-pair">
               <button class="buy-btn buy-btn-one" ${!bulk.canBuy ? 'disabled' : ''}>
@@ -3526,19 +3622,19 @@
           panel.appendChild(card);
         });
       } else {
-        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.50마다 초월 각성! 스킨 자유선택 · 10인 출격)'));
-        const compAwBar = document.createElement('div');
-        compAwBar.className = 'inline-mult-bar';
-        compAwBar.innerHTML = `
-          <span class="pixel-font" style="color:#f9a8d4;">🌟 용병 누적 각성 ${st.totalCompAw || 0}차 (공×${fmtNum(st.compAwakAtkMult || 1)} · 🏅${fmtNum(S.relicPts || 0)})</span>
-          <button class="mini-btn active-toggle" id="btn-awaken-all-comps" style="padding:3px 8px;">🌟 전체 용병 각성</button>
-        `;
-        compAwBar.querySelector('#btn-awaken-all-comps').addEventListener('click', () => {
+        const compCtrlBar = makeInlineMultBar(`🌟각성 ${st.totalCompAw || 0}차 (공×${fmtNum(st.compAwakAtkMult || 1)})`);
+        const compAwBtn = document.createElement('button');
+        compAwBtn.className = 'mini-btn active-toggle';
+        compAwBtn.id = 'btn-awaken-all-comps';
+        compAwBtn.style.cssText = 'padding:2px 6px;font-size:8.6px;margin-right:4px;';
+        compAwBtn.textContent = '🌟일괄각성';
+        compAwBtn.addEventListener('click', () => {
           const r = awakenAllEligible('companions', false);
-          if (r.compDone <= 0) showToast('각성 가능한 용병이 없습니다 (Lv.50마다 각성 오픈 · 🏅가점석 필요)');
+          if (r.compDone <= 0) showToast('각성 가능 용병 없음 (Lv.50마다 오픈 · 🏅필요)');
           updateHUD(); renderActiveTab();
         });
-        topTarget.appendChild(compAwBar);
+        compCtrlBar.insertBefore(compAwBtn, compCtrlBar.querySelector('.mult-group'));
+        topTarget.appendChild(compCtrlBar);
 
         D.COMPANIONS.forEach((comp, idx) => {
           const lv = S.companions[comp.id] || 0;
@@ -3551,18 +3647,17 @@
           const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
           const curEvo = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
           const tierName = (comp.tiers && comp.tiers[curEvo]) || '기본 코스튬';
-          const evoBadge = curEvo === 2 ? '👑3단계 여신' : (curEvo === 1 ? '🎀2단계 프로' : '🏖️1단계 비키니');
           const card = document.createElement('div');
           card.className = 'item-card';
           if (curAw > 0) card.style.borderColor = '#38bdf8';
           const skinBtnsHtml = lv > 0 ? `
-            <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">
-              <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" style="padding:2px 6px;font-size:8.6px;" tabindex="-1">🏖️1단계 비키니</button>
-              <button class="mini-btn comp-skin-pill ${curEvo === 1 ? 'active-toggle' : ''}" data-cstage="1" style="padding:2px 6px;font-size:8.6px;${maxEvo < 1 ? 'opacity:0.55;' : ''}" tabindex="-1">${maxEvo >= 1 ? '🎀2단계 프로' : '🔒2단계(Lv.15)'}</button>
-              <button class="mini-btn comp-skin-pill ${curEvo === 2 ? 'active-toggle' : ''}" data-cstage="2" style="padding:2px 6px;font-size:8.6px;${maxEvo < 2 ? 'opacity:0.55;' : ''}" tabindex="-1">${maxEvo >= 2 ? '👑3단계 여신' : '🔒3단계(Lv.35)'}</button>
+            <div style="display:flex;gap:3px;margin-top:2px;">
+              <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" style="padding:1.5px 5px;font-size:8px;" tabindex="-1">🏖️1</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 1 ? 'active-toggle' : ''}" data-cstage="1" style="padding:1.5px 5px;font-size:8px;${maxEvo < 1 ? 'opacity:0.45;' : ''}" tabindex="-1">${maxEvo >= 1 ? '🎀2' : '🔒15'}</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 2 ? 'active-toggle' : ''}" data-cstage="2" style="padding:1.5px 5px;font-size:8px;${maxEvo < 2 ? 'opacity:0.45;' : ''}" tabindex="-1">${maxEvo >= 2 ? '👑3' : '🔒35'}</button>
             </div>` : '';
           card.innerHTML = `
-            <div class="item-icon-box" title="클릭하여 용병 액션 플레이어 열기">
+            <div class="item-icon-box" title="클릭하여 용병 액션 보기">
               <canvas class="main-ico gfx-adaptive" width="38" height="38"></canvas>
               <div class="mini-dot-pip"><canvas class="pip-dot" width="16" height="16"></canvas></div>
             </div>
@@ -3570,11 +3665,9 @@
               <div class="item-head">
                 <span class="item-title pixel-font">${comp.name}</span>
                 <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미고용'}</span>
-                <span class="item-lv" style="color:#f9a8d4;background:rgba(236,72,153,0.18);">${evoBadge}</span>
-                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차 각성</span>` : ''}
+                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차</span>` : ''}
               </div>
-              <div class="item-desc">${comp.desc}</div>
-              <div class="item-yield">현재 의상: ${tierName} · 화력 ${Math.round(comp.dpsRatio * 100)}% ${curAw < maxAw ? `<span style="color:#fde047;">· ✨각성 가능!</span>` : `<span style="color:#94a3b8;">· 다음 각성 Lv.${(curAw + 1) * 50}</span>`}</div>
+              <div class="item-yield">화력 ${Math.round(comp.dpsRatio * 100)}% · ${curAw < maxAw ? `<span style="color:#fde047;">✨각성가능</span>` : `<span style="color:#94a3b8;">다음 Lv.${(curAw + 1) * 50}</span>`}</div>
               ${skinBtnsHtml}
             </div>
             <div class="buy-btn-pair">
@@ -3651,38 +3744,27 @@
       const nextTowerReq = Math.floor(180 * Math.pow(1.38, S.towerFloor || 0));
       const canBeatTower = st.atk >= nextTowerReq;
 
-      const header = document.createElement('div');
-      header.className = 'section-box';
-      header.innerHTML = `
-        <div class="section-title pixel-font">
-          <span>🗝️ 지하감옥: 상·하단 분할 병렬 토벌</span>
-          <div style="display:flex;gap:5px;align-items:center;">
-            <button id="btn-dungeon-ai-quick" class="mini-btn ${S.autoDungeonAI ? 'active-toggle' : ''}" style="padding:2px 6px;font-size:8.6px;" tabindex="-1">🤖AI토벌 ${S.autoDungeonAI ? 'ON' : 'OFF'}</button>
-            <span style="color:#fb923c;">🎫 ${Math.floor(S.tickets)}/12장</span>
-          </div>
+      // Slim 1-Row Top Mode Bar + AI Toggle + Tickets (No overlap with cards!)
+      const topBar = document.createElement('div');
+      topBar.className = 'dungeon-top-strip';
+      topBar.innerHTML = `
+        <div class="drawer-subtabs" style="flex:1;min-width:0;">
+          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'mine' ? 'active' : ''}" data-rmode="mine">⛏️ 광산</button>
+          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'vault' ? 'active' : ''}" data-rmode="vault">💼 금고</button>
+          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'tower' ? 'active' : ''}" data-rmode="tower">🗼 탑</button>
         </div>
-        <div class="drawer-subtabs" style="margin-bottom:5px;">
-          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'mine' ? 'active' : ''}" data-rmode="mine">⛏️ 광산 골렘</button>
-          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'vault' ? 'active' : ''}" data-rmode="vault">💼 비밀금고</button>
-          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'tower' ? 'active' : ''}" data-rmode="tower">🗼 무한의 탑</button>
-        </div>
-        <div class="parallel-raid-wrap">
-          <div class="parallel-raid-bar pixel-font">
-            <span class="parallel-live-pill">🟢 상단 제${S.stage}지구 사냥 동시 진행 중!</span>
-            <span>실시간 병렬 토벌 보상 자동 누적</span>
-          </div>
-          <canvas id="parallel-raid-canvas" width="420" height="128"></canvas>
-        </div>
+        <button id="btn-dungeon-ai-quick" class="mini-btn ${S.autoDungeonAI ? 'active-toggle' : ''}" style="padding:3px 6px;font-size:8.6px;white-space:nowrap;" tabindex="-1">🤖AI ${S.autoDungeonAI ? 'ON' : 'OFF'}</button>
+        <span class="pixel-font" style="color:#fb923c;font-size:9.2px;white-space:nowrap;">🎫${Math.floor(S.tickets)}/12</span>
       `;
-      topTarget.appendChild(header);
-      header.querySelectorAll('[data-rmode]').forEach(btn => {
+      topTarget.appendChild(topBar);
+      topBar.querySelectorAll('[data-rmode]').forEach(btn => {
         btn.addEventListener('click', () => {
           S.raidMode = btn.dataset.rmode;
           pRaid.hp = pRaid.maxHp; pRaid.timer = 18;
           renderActiveTab();
         });
       });
-      header.querySelector('#btn-dungeon-ai-quick').addEventListener('click', () => {
+      topBar.querySelector('#btn-dungeon-ai-quick').addEventListener('click', () => {
         S.autoDungeonAI = !S.autoDungeonAI;
         saveStateNow();
         syncAutoModalUI();
@@ -3691,18 +3773,29 @@
         updateHUD(); renderActiveTab();
       });
 
-      const d1 = document.createElement('div');
-      d1.className = 'item-card';
-      d1.innerHTML = `
-        <div class="item-icon-box"><canvas class="main-ico" width="38" height="38"></canvas></div>
-        <div class="item-body">
-          <div class="item-head"><span class="item-title pixel-font">⛏️ 폭주 광산 골렘 토벌</span><span class="item-lv">심도 ${S.mineLv}층</span></div>
-          <div class="item-desc">초당 채굴량 비례 대량의 강화석 광맥을 즉시 강탈합니다.</div>
-          <div class="item-yield">예상 강탈량: 💎 +${fmtNum(mineReward)}개</div>
+      // Compact Live Parallel Raid Window (Fits cleanly with all 3 Raid Controls below — ZERO scroll!)
+      const raidBox = document.createElement('div');
+      raidBox.className = 'parallel-raid-wrap compact-raid';
+      raidBox.innerHTML = `
+        <div class="parallel-raid-bar pixel-font">
+          <span class="parallel-live-pill">🟢 제${S.stage}지구 동시 사냥 중</span>
+          <span>실시간 병렬 토벌 보상 누적</span>
         </div>
-        <button class="buy-btn" id="btn-raid-mine" ${S.tickets < 1 ? 'disabled' : ''}><div class="buy-btn-top pixel-font">즉시 토벌</div><div class="buy-btn-cost">🎫 1장</div></button>
+        <canvas id="parallel-raid-canvas" width="420" height="128"></canvas>
       `;
-      P.paintToCanvas(d1.querySelector('canvas'), P.getIconSprite('gem'));
+      panel.appendChild(raidBox);
+
+      const d1 = document.createElement('div');
+      d1.className = 'raid-compact-row';
+      d1.innerHTML = `
+        <div class="raid-c-info">
+          <div class="raid-c-title pixel-font">⛏️ 폭주 광산 골렘 <span class="item-lv">${S.mineLv}층</span></div>
+          <div class="raid-c-sub">즉시 강탈: <strong style="color:#7dd3fc;">💎 +${fmtNum(mineReward)}개</strong></div>
+        </div>
+        <button class="buy-btn raid-c-btn" id="btn-raid-mine" ${S.tickets < 1 ? 'disabled' : ''}>
+          <div class="buy-btn-top pixel-font">즉시 토벌</div><div class="buy-btn-cost">🎫 1장</div>
+        </button>
+      `;
       d1.querySelector('#btn-raid-mine').addEventListener('click', () => {
         if (S.tickets < 1) return;
         S.tickets -= 1; S.stones += mineReward; S.mineLv++;
@@ -3713,17 +3806,16 @@
       panel.appendChild(d1);
 
       const d2 = document.createElement('div');
-      d2.className = 'item-card';
+      d2.className = 'raid-compact-row';
       d2.innerHTML = `
-        <div class="item-icon-box"><canvas class="main-ico" width="38" height="38"></canvas></div>
-        <div class="item-body">
-          <div class="item-head"><span class="item-title pixel-font">💼 전세사기 총책 비밀금고</span><span class="item-lv">금고 Lv.${S.vaultLv}</span></div>
-          <div class="item-desc">은닉된 새벽배송 택배 보급상자와 비상금을 압류합니다.</div>
-          <div class="item-yield">압류 보상: 📦 +${vaultBoxes}상자 & 💰보너스</div>
+        <div class="raid-c-info">
+          <div class="raid-c-title pixel-font">💼 전세사기 비밀금고 <span class="item-lv">Lv.${S.vaultLv}</span></div>
+          <div class="raid-c-sub">압류 보상: <strong style="color:#fde68a;">📦 +${vaultBoxes}상자 & 💰비상금</strong></div>
         </div>
-        <button class="buy-btn" id="btn-raid-vault" ${S.tickets < 1 ? 'disabled' : ''}><div class="buy-btn-top pixel-font">금고 압류</div><div class="buy-btn-cost">🎫 1장</div></button>
+        <button class="buy-btn raid-c-btn" id="btn-raid-vault" ${S.tickets < 1 ? 'disabled' : ''}>
+          <div class="buy-btn-top pixel-font">금고 압류</div><div class="buy-btn-cost">🎫 1장</div>
+        </button>
       `;
-      P.paintToCanvas(d2.querySelector('canvas'), P.getIconSprite('shop'));
       d2.querySelector('#btn-raid-vault').addEventListener('click', () => {
         if (S.tickets < 1) return;
         S.tickets -= 1; S.boxes += vaultBoxes; S.cash += Math.floor(st.cashPerSec * 120 + 500); S.vaultLv++;
@@ -3741,17 +3833,16 @@
       }
       const towerPts = 2 + Math.floor((S.towerFloor + 1) / 5);
       const d3 = document.createElement('div');
-      d3.className = 'item-card';
+      d3.className = 'raid-compact-row';
       d3.innerHTML = `
-        <div class="item-icon-box"><canvas class="main-ico" width="38" height="38"></canvas></div>
-        <div class="item-body">
-          <div class="item-head"><span class="item-title pixel-font">🗼 청약 가점 무한의 탑</span><span class="item-lv">현재 ${S.towerFloor}F</span></div>
-          <div class="item-desc">요구 전투력: <strong style="color:${canBeatTower ? '#34d399' : '#f43f5e'};">${fmtNum(nextTowerReq)}</strong></div>
-          <div class="item-yield">${maxClimbable > 1 ? `일괄 +${maxClimbable}층 가능: 🏅+${fmtNum(simPts)}점` : `${S.towerFloor + 1}F 돌파 시: 🏅+${towerPts}점 · 신용+15 · 공+10%`}</div>
+        <div class="raid-c-info">
+          <div class="raid-c-title pixel-font">🗼 청약 가점 무한의 탑 <span class="item-lv">${S.towerFloor}F</span></div>
+          <div class="raid-c-sub">요구 <strong style="color:${canBeatTower ? '#34d399' : '#f43f5e'};">${fmtNum(nextTowerReq)}</strong> · <strong style="color:#f9a8d4;">🏅+${maxClimbable > 1 ? fmtNum(simPts) : towerPts}점</strong></div>
         </div>
-        <button class="buy-btn" id="btn-climb-tower" ${!canBeatTower ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${maxClimbable > 1 ? (`+${maxClimbable}층 등반`) : (`${S.towerFloor + 1}층 등반`)}</div><div class="buy-btn-cost">무료 도전</div></button>
+        <button class="buy-btn raid-c-btn" id="btn-climb-tower" ${!canBeatTower ? 'disabled' : ''}>
+          <div class="buy-btn-top pixel-font">${maxClimbable > 1 ? ('+' + maxClimbable + '층 등반') : ((S.towerFloor + 1) + 'F 도전')}</div><div class="buy-btn-cost">무료</div>
+        </button>
       `;
-      P.paintToCanvas(d3.querySelector('canvas'), P.getIconSprite('tower'));
       d3.querySelector('#btn-climb-tower').addEventListener('click', () => {
         let climbed = 0, gained = 0;
         while (climbed < 25) {
@@ -3931,39 +4022,33 @@
       } else {
         const lockedCount = S.enchants.filter(e => e.locked).length;
         const rerollCost = 5 + lockedCount * 10;
+        const colUnlocked = [...new Set(S.unlockedSwords || [0])];
 
-        // V9.0.0: Lower Weapon Collection Passive Synergy Strip (Every unlocked sword permanently boosts ATK, Rent & Crit!)
-        const collBox = document.createElement('div');
-        collBox.className = 'section-box';
-        const colUnlocked = [...new Set(S.unlockedSwords || [0])].sort((a, b) => b - a);
-        collBox.innerHTML = `
-          <div class="section-title pixel-font">
-            <span>⚔️ 만검 보유 효과 (해금 ${colUnlocked.length}자루 영구 적용)</span>
-            <span style="font-size:9.5px;color:#fde047;">공+${st.weaponCollAtkPct}% · 월세+${st.weaponCollCashPct}% · 치명+${st.weaponCollCritPct}%</span>
-          </div>
-          <div class="collection-strip" id="weapon-coll-strip"></div>
+        // 1-Line Compact Weapon Collection Passive Bar (No bulky thumbnails, zero scroll!)
+        const collLine = document.createElement('div');
+        collLine.className = 'inline-mult-bar';
+        collLine.style.cssText = 'border-color:#7c5b22;background:linear-gradient(90deg,#1f1810,#141a26);padding:4px 7px;';
+        collLine.innerHTML = `
+          <span class="pixel-font" style="color:#fde68a;font-size:9.6px;white-space:nowrap;">⚔️ 만검 보유 (${colUnlocked.length}자루)</span>
+          <span class="pixel-font" style="color:#34d399;font-size:9.2px;white-space:nowrap;">공+${st.weaponCollAtkPct}% · 월세+${st.weaponCollCashPct}% · 치명+${st.weaponCollCritPct}%</span>
         `;
-        const stripEl = collBox.querySelector('#weapon-coll-strip');
-        colUnlocked.slice(0, 14).forEach(wid => {
-          const ch = document.createElement('div');
-          ch.className = 'coll-chip';
-          ch.innerHTML = `<canvas width="32" height="32"></canvas><div class="coll-chip-t pixel-font">T${wid + 1}</div><div class="coll-chip-b">공+10%</div>`;
-          P.paintToCanvas(ch.querySelector('canvas'), P.getWeaponSprite(wid));
-          stripEl.appendChild(ch);
-        });
-        panel.appendChild(collBox);
+        panel.appendChild(collLine);
 
         const enchBox = document.createElement('div');
         enchBox.className = 'section-box';
+        enchBox.style.cssText = 'padding:6px 7px;';
         enchBox.innerHTML = `
-          <div class="section-title pixel-font"><span>✨ 집행검 마법 각인</span><span style="font-size:10.5px;color:#38bdf8;">잠금 ${lockedCount}/2</span></div>
-          <div style="font-size:9.8px;color:#cbd5e1;margin-bottom:6px;background:#0d121d;border:1px solid #2c3852;border-radius:6px;padding:6px 8px;line-height:1.45;">
-            <div>⚔️ <strong>실시간 공격력 범위:</strong> <span style="color:#fde047;">${fmtNum(st.atkMin)} ~ ${fmtNum(st.atkMax)}</span></div>
-            <div>🎯 <strong>치명타 확률 / 배율:</strong> <span style="color:#38bdf8;">${st.critChance}%</span> · <span style="color:#f472b6;">×${(st.critDmg / 100).toFixed(2)}배</span></div>
-            <div>💥 <strong>치명타 데미지 범위:</strong> <span style="color:#fbbf24;">${fmtNum(st.critMin)} ~ ${fmtNum(st.critMax)}</span></div>
+          <div class="section-title pixel-font" style="margin-bottom:4px;">
+            <span>✨ 집행검 마법 각인</span>
+            <span style="font-size:9.6px;color:#38bdf8;">잠금 ${lockedCount}/2</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:8.8px;color:#cbd5e1;margin-bottom:4px;background:#0b101b;border:1px solid #2b3750;border-radius:5px;padding:3.5px 6px;white-space:nowrap;overflow:hidden;">
+            <span>⚔️ <strong style="color:#fde047;">${fmtNum(st.atkMin)}~${fmtNum(st.atkMax)}</strong></span>
+            <span>🎯 <strong style="color:#38bdf8;">${st.critChance}%</strong>(×${(st.critDmg / 100).toFixed(1)})</span>
+            <span>💥 <strong style="color:#fbbf24;">${fmtNum(st.critMin)}~${fmtNum(st.critMax)}</strong></span>
           </div>
           <div id="enchant-list"></div>
-          <button id="btn-reroll-ench" class="btn-enhance" style="width:100%;margin-top:4px;" ${(S.stones < rerollCost || lockedCount >= 3) ? 'disabled' : ''}>
+          <button id="btn-reroll-ench" class="btn-enhance" style="width:100%;margin-top:4px;padding:5px 8px;" ${(S.stones < rerollCost || lockedCount >= 3) ? 'disabled' : ''}>
             <span class="pixel-font">🎲 미잠금 옵션 재감정</span><span>💎 ${rerollCost}개</span>
           </button>
         `;
@@ -3973,8 +4058,9 @@
           const meta = D.ENCHANT_POOL.find(p => p.type === en.type) || D.ENCHANT_POOL[0];
           const row = document.createElement('div');
           row.className = 'enchant-slot';
+          row.style.cssText = 'padding:3.5px 7px;margin-bottom:3px;';
           row.innerHTML = `
-            <div><span class="grade-badge grade-${en.grade}">${en.grade}</span><span style="font-size:11px;">${meta.label} <strong style="color:#fde047;">+${en.val}${meta.unit}</strong></span></div>
+            <div><span class="grade-badge grade-${en.grade}">${en.grade}</span><span style="font-size:10.4px;">${meta.label} <strong style="color:#fde047;">+${en.val}${meta.unit}</strong></span></div>
             <button class="lock-btn ${en.locked ? 'locked' : ''}">${en.locked ? '🔒 잠금중' : '🔓 잠금'}</button>
           `;
           row.querySelector('.lock-btn').addEventListener('click', () => {
@@ -4001,49 +4087,11 @@
       const zInfo = D.getZoneInfo(S.stage);
       const astroBox = document.createElement('div');
       astroBox.className = 'astro-fact-banner';
-      astroBox.innerHTML = `
-        <div class="pixel-font" style="color:#fde047;margin-bottom:2px;">${zInfo.region} · ${zInfo.name} (제 ${S.stage}지구)</div>
-        <div>📖 ${zInfo.fact}</div>
-      `;
+      astroBox.style.cssText = 'padding:3.5px 7px;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+      astroBox.innerHTML = `<span class="pixel-font" style="color:#fde047;">${zInfo.name} (제${S.stage}지구)</span>`;
       topTarget.appendChild(astroBox);
 
-      const topBar = document.createElement('div');
-      topBar.className = 'section-box';
-      topBar.innerHTML = `
-        <div class="section-title pixel-font" style="margin-bottom:4px;">
-          <span>🎯 대량 보상 퀘스트 &amp; 현상수배 센터</span>
-          <button id="btn-claim-all-quests" class="btn-enhance" style="padding:3px 9px;font-size:10px;">🎁 완료 보상 일괄 수령</button>
-        </div>
-        <div style="font-size:9.5px;color:#94a3b8;">전투 수익과 별개로 퀘스트 달성 시 🪙대량 골드 · 💎강화석 · 📦상자 · 🏅청약점수를 즉시 지급합니다!</div>
-      `;
-      topBar.querySelector('#btn-claim-all-quests').addEventListener('click', () => {
-        let claimed = 0;
-        const mq = getCurrentQuest();
-        if (mq.cur >= mq.max) { mq.claim(); S.questStep = (S.questStep || 0) + 1; claimed++; }
-        (D.REPEAT_QUESTS || []).forEach(rq => {
-          const curLv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
-          const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, curLv)));
-          if ((S[rq.statKey] || 0) >= goal) {
-            S.cash += Math.max(250, Math.floor(st.cashPerSec * rq.cashSec * (1 + curLv * 0.25)));
-            S.stones += Math.max(15, Math.floor(st.stonePerSec * rq.stoneSec * (1 + curLv * 0.25)));
-            S.boxes += rq.boxes;
-            S.relicPts = (S.relicPts || 0) + rq.relicPts;
-            if (!S.repeatQuestLv) S.repeatQuestLv = {};
-            S.repeatQuestLv[rq.id] = curLv + 1;
-            claimed++;
-          }
-        });
-        if (claimed > 0) {
-          sound.playSfx('anvil_god3');
-          showToast(`🎁 퀘스트 ${claimed}건 대량 보상 수령 완료!`);
-          updateHUD(); renderActiveTab();
-        } else {
-          showToast('아직 완료된 퀘스트가 없습니다!');
-        }
-      });
-      topTarget.appendChild(topBar);
-
-      // Main Milestone Card
+      // Main Milestone Card (Bulk auto-claim is cleanly managed inside 🤖 자동 편의 컨트롤!)
       const mq = getCurrentQuest();
       const mqReady = mq.cur >= mq.max;
       const mCard = document.createElement('div');
@@ -4110,20 +4158,15 @@
 
       const rebBox = document.createElement('div');
       rebBox.className = 'section-box';
+      rebBox.style.padding = '5px 8px';
       rebBox.innerHTML = `
-        <div class="section-title pixel-font">
-          <span>👑 신도시 청약 당첨 (누적 ${st.totalSubCount}차 · 초기화 없음!)</span>
-          <span style="font-size:10.5px;color:#34d399;">무제한 곱연산 ×${fmtNum(st.subAtkMult)}배</span>
+        <div class="section-title pixel-font" style="margin-bottom:4px;font-size:10px;">
+          <span>👑 청약 누적 ${st.totalSubCount}차 · 무초기화</span>
+          <span style="color:#34d399;">공격 ×${fmtNum(st.subAtkMult)}배 · 🏅${fmtNum(S.relicPts)}점</span>
         </div>
-        <div style="font-size:10px;color:#cbd5e1;line-height:1.5;margin-bottom:7px;">
-          <div style="color:#34d399;">✅ <strong>무초기화(ZERO RESET):</strong> 지구·부동산·현금·용병·장비 <strong>100% 그대로 유지!</strong></div>
-          <div>• 10지구 돌파마다 신도시 단지 분양 당첨 (다음 목표: <strong style="color:#fde047;">제 ${nextLotStage}지구</strong>)</div>
-          <div>• 제 10지구 이상 보스 처치 시마다 <strong style="color:#f472b6;">🏅가점석</strong> 자동 드랍 · 랜드마크 무한 곱연산 투자!</div>
-          <div style="color:#7dd3fc;">• 분양 수령 시 영구 공격력 <strong style="color:#f472b6;">×${fmtNum(nextSubAtk)}배</strong> (40회 상한 해제!)</div>
-        </div>
-        <button id="btn-do-rebirth" class="btn-enhance evolve-ready" style="width:100%;" ${availLots <= 0 ? 'disabled' : ''}>
-          <span class="pixel-font">${availLots > 0 ? `👑 신도시 ${availLots}개 단지 청약 당첨 수령 (+🏅${fmtNum(totalClaimPts)}점)` : `🔒 제 ${nextLotStage}지구 돌파 시 다음 단지 청약 오픈`}</span>
-          <span>${availLots > 0 ? `🎫+${Math.min(12, availLots * 2)}장` : `${S.maxStage}/${nextLotStage}`}</span>
+        <button id="btn-do-rebirth" class="btn-enhance evolve-ready" style="width:100%;padding:5px 8px;font-size:10px;" ${availLots <= 0 ? 'disabled' : ''}>
+          <span class="pixel-font">${availLots > 0 ? `👑 ${availLots}개 단지 청약 수령 (+🏅${fmtNum(totalClaimPts)} · 공×${fmtNum(nextSubAtk)}배)` : `🔒 제 ${nextLotStage}지구 청약 오픈 (${S.maxStage}/${nextLotStage})`}</span>
+          <span>${availLots > 0 ? `🎫+${Math.min(12, availLots * 2)}` : '10지구마다'}</span>
         </button>
       `;
       topTarget.appendChild(rebBox);
@@ -4642,7 +4685,7 @@
   // Hardware Back / Escape key modal & drawer dismissal (Android WebView friendly)
   const drawerBackdrop = document.getElementById('deck-drawer-backdrop');
   const DRAWER_TITLES = {
-    myroom: '🏠 민준의 보금자리 & 개척 연대기',
+    myroom: '🏠 민준의 보금자리',
     forge: '⚔️ 집행검 대장간 · 갑주 · 각인 · 스킨',
     cooking: '🍜 세계관 미식 밥상 (3슬롯 만찬)',
     realestate: '🏢 부동산 수금 지도 · 청약 · 퀘스트',

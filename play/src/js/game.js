@@ -12,10 +12,10 @@
   const SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LIVE';
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
-  const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoBoss'];
-  const APP_VERSION = '7.3.1';
+  const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoBoss'];
+  const APP_VERSION = '7.3.2';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=731';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=732';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   // Auto-refresh stale GitHub Pages mobile browser cache when a newer version is deployed (100% offline-safe)
@@ -113,6 +113,7 @@
     autoBox: false,
     autoPromote: false,
     autoQuest: false,
+    autoRebirth: false,
     buyMult: 1,
     activeTab: 'armor',
     equippedArmor: createInitialArmor(),
@@ -729,11 +730,11 @@
   syncBattleCanvasViewport();
 
   let slowMoFactor = gfx.slowMo || 1.0;
-  let scrollX = 0, heroAnimTimer = 0;
+  let scrollX = 0, heroAnimTimer = 0, calmFloatTime = 0;
   let attackAnimDur = 0.42, attackAnimElapsed = 999, waveReleasedInSwing = true;
   let attackCooldown = 0, swordOrbitTimer = 0, hitStopTimer = 0, shakeAmount = 0, glassFlash = 0, dustTimer = 0;
   let quipText = D.QUIPS[0], quipTimer = 4.0, autoAnvilProg = 0;
-  let autoBoxTimer = 0, autoArmorTimer = 0, autoDungeonTimer = 0, autoPromoteTimer = 0, autoQuestTimer = 0;
+  let autoBoxTimer = 0, autoArmorTimer = 0, autoDungeonTimer = 0, autoPromoteTimer = 0, autoQuestTimer = 0, autoRebirthTimer = 0;
   let gameStarted = false;
   let inBossFight = false, bossTimer = 25.0;
   let goldenGoblin = null, goblinSpawnTimer = 55;
@@ -766,20 +767,33 @@
   }
 
   function addFloatText(x, y, text, color, big = false) {
-    if (floatTexts.length >= 8) floatTexts.shift();
-    // Stagger Y slightly if another recent text is nearby so numbers stay readable
+    if (floatTexts.length >= 5) floatTexts.shift();
+    // Stagger Y slightly if another recent text is nearby so numbers stay readable above monster heads
     let fy = y;
     for (let i = floatTexts.length - 1; i >= Math.max(0, floatTexts.length - 3); i--) {
-      if (Math.abs(floatTexts[i].x - x) < 42 && Math.abs(floatTexts[i].y - fy) < 16) {
+      if (Math.abs(floatTexts[i].x - x) < 46 && Math.abs(floatTexts[i].y - fy) < 16) {
         fy -= 16;
       }
     }
-    floatTexts.push({ x, y: fy, text, color, big, life: 0.72, maxLife: 0.72 });
+    floatTexts.push({ x, y: fy, text, color, big, life: 0.68, maxLife: 0.68 });
   }
-  function spawnSparks(x, y, color, cnt = 7) {
-    for (let i = 0; i < cnt; i++) {
-      const ang = Math.random() * Math.PI * 2, spd = 40 + Math.random() * 115;
-      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 30, color, size: 2 + Math.random() * 2.5, life: 0.36 });
+  function spawnSparks(x, y, color, cnt = 3) {
+    const addCnt = Math.min(cnt, 6);
+    for (let i = 0; i < addCnt; i++) {
+      if (particles.length >= 24) particles.shift();
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 14 + Math.random() * 18;
+      const spd = 45 + Math.random() * 85;
+      particles.push({
+        x: x + Math.cos(ang) * rad,
+        y: y + Math.sin(ang) * rad,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 24,
+        color,
+        size: 1.6 + Math.random() * 1.4,
+        life: 0.28,
+        maxLife: 0.28
+      });
     }
   }
 
@@ -812,16 +826,17 @@
     dmg = Math.max(1, Math.floor(dmg));
 
     enemy.hp -= dmg;
-    enemy.flash = 0.11;
-    const kbPower = enemy.isBoss ? (isCrit ? 28 : 14) : (isCrit ? 68 : 38);
-    enemy.knockVx = Math.min(110, enemy.knockVx + kbPower);
-    enemy.hitSkew = isCrit ? 0.34 : 0.22;
-    enemy.squashY = isCrit ? 0.78 : 0.86;
+    // Keep monster artwork 100% crisp & undistorted on hit (zero bright white bleach, zero squash/skew!)
+    enemy.flash = 0;
+    const kbPower = enemy.isBoss ? (isCrit ? 18 : 10) : (isCrit ? 42 : 24);
+    enemy.knockVx = Math.min(72, enemy.knockVx + kbPower);
+    enemy.hitSkew = 0;
+    enemy.squashY = 1.0;
 
     sound.playSfx(isCrit ? 'hit_crit' : 'hit_normal');
     // Zero screen shake & zero micro-hitstop stutter on hits so eyes stay 100% comfortable at silky 60fps!
-    addFloatText(enemy.x + (Math.random() * 20 - 10), enemy.y - (enemy.isBoss ? 148 : 96), (isCrit ? 'CRIT! ' : '') + fmtNum(dmg), colorOverride || (isCrit ? '#fde047' : '#ffffff'), isCrit);
-    spawnSparks(enemy.x, enemy.y - (enemy.isBoss ? 72 : 48), stats.wData.waveColor, isCrit ? 10 : 5);
+    addFloatText(enemy.x + (Math.random() * 18 - 9), enemy.y - (enemy.isBoss ? 156 : 106), (isCrit ? 'CRIT! ' : '') + fmtNum(dmg), colorOverride || (isCrit ? '#fde047' : '#ffffff'), isCrit);
+    spawnSparks(enemy.x, enemy.y - (enemy.isBoss ? 72 : 48), stats.wData.waveColor, isCrit ? 3 : 2);
 
     if (enemy.hp <= 0) {
       deadCorpses.push({ x: enemy.x, y: enemy.y - (enemy.isBoss ? 68 : 40), vx: (enemy.isBoss ? 140 : 195) + Math.random() * 75, vy: -(enemy.isBoss ? 170 : 210) - Math.random() * 45, rot: 0, vRot: 7.5 + Math.random() * 5.5, type: enemy.type, isBoss: enemy.isBoss, sz: enemy.isBoss ? 150 : 86, life: 0.62, maxLife: 0.62 });
@@ -1024,10 +1039,11 @@
     const inAttack = attackAnimElapsed < attackAnimDur;
     const pose = inAttack
       ? V6.MotionEngine.evaluate12PhasePose('attack', attackAnimElapsed / attackAnimDur)
-      : V6.MotionEngine.evaluate12PhasePose('run', (heroAnimTimer * 1.45) % 1);
+      : V6.MotionEngine.evaluate12PhasePose('run', (calmFloatTime * 1.15) % 1);
 
-    const footX = baseFootX + pose.offX * 1.35;
-    const footY = baseFootY + pose.offY * 1.25;
+    // Calm, steady hero posture so high attack speeds never cause visual flicker or jitter
+    const footX = baseFootX + pose.offX * 0.42;
+    const footY = baseFootY + pose.offY * 0.42;
     const drawX = footX - heroW * 0.5;
     const drawY = footY - heroH;
 
@@ -1159,21 +1175,21 @@
       const evoIdx = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
       const spr = P.getCompanionSprite(idx, null, evoIdx);
       const cm = compMotion[c.id] || { recoil: 0 };
-      const attackLunge = cm.recoil > 0 ? Math.sin((cm.recoil / 0.22) * Math.PI) * 6 : 0;
-      const strideBob = Math.abs(Math.sin(heroAnimTimer * 6.5 + slotIdx * 1.15)) * -3.5;
-      const footX = slot.x + attackLunge;
+      // Relaxed, leisurely pet-like floating bob (completely decoupled from attack speed!)
+      const gentleFloat = Math.sin(calmFloatTime * 2.0 + slotIdx * 0.85) * 3.0;
+      const footX = slot.x;
       const footY = slot.y;
       const cSz = slot.sz;
 
       bCtx.fillStyle = 'rgba(0,0,0,0.42)';
       bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, 16, 4, 0, 0, Math.PI * 2); bCtx.fill();
 
-      // Stage 2 (Lv.50+) Shimmer Aura & Stage 3 (Lv.150+) Radiant Goddess Halo!
+      // Stage 2 (Lv.15+) Shimmer Aura & Stage 3 (Lv.35+) Radiant Goddess Halo!
       if (evoIdx >= 1) {
         bCtx.save();
-        bCtx.globalAlpha = evoIdx === 2 ? 0.80 : 0.50;
+        bCtx.globalAlpha = evoIdx === 2 ? 0.65 : 0.40;
         bCtx.strokeStyle = evoIdx === 2 ? '#fde047' : (c.color || '#f472b6');
-        bCtx.lineWidth = evoIdx === 2 ? 2.2 : 1.4;
+        bCtx.lineWidth = evoIdx === 2 ? 2.0 : 1.3;
         bCtx.beginPath();
         bCtx.ellipse(footX, footY + 1, 18, 4.5, 0, 0, Math.PI * 2);
         bCtx.stroke();
@@ -1182,40 +1198,40 @@
 
       bCtx.save();
       bCtx.globalAlpha = 1.0;
-      bCtx.translate(footX, footY + strideBob);
+      bCtx.translate(footX, footY + gentleFloat);
       if (evoIdx >= 2) {
         bCtx.shadowColor = '#fde047';
-        bCtx.shadowBlur = 9;
+        bCtx.shadowBlur = 7;
       }
       bCtx.drawImage(spr, -cSz * 0.5, -cSz, cSz, cSz);
       bCtx.restore();
 
       if (cm.recoil > 0.10) {
         bCtx.save();
-        bCtx.globalAlpha = (cm.recoil / 0.22) * 0.85;
+        bCtx.globalAlpha = (cm.recoil / 0.22) * 0.30;
         bCtx.fillStyle = c.projColor || '#fde047';
-        bCtx.beginPath(); bCtx.arc(footX + 18, footY - cSz * 0.52, 5.5, 0, Math.PI * 2); bCtx.fill();
+        bCtx.beginPath(); bCtx.arc(footX + 16, footY - cSz * 0.52 + gentleFloat, 3.6, 0, Math.PI * 2); bCtx.fill();
         bCtx.restore();
       }
     });
 
-    // Rear Layer Projectiles (Companion skills & flying rear swords pass BEHIND Hero so Hero is never covered!)
+    // Rear Layer Projectiles (Translucent companion skills & flying rear swords so monsters & hero stay clearly visible!)
     projectiles.forEach(pr => {
       if (pr.kind === 'wave') return;
       bCtx.save();
-      bCtx.globalAlpha = 0.92;
+      bCtx.globalAlpha = pr.kind === 'sword' ? 0.34 : 0.30;
       bCtx.translate(pr.x, pr.y);
       if (pr.kind === 'sword') {
         bCtx.rotate(0.75);
-        bCtx.drawImage(P.getWeaponSprite(pr.wid), -18, -18, 36, 36);
+        bCtx.drawImage(P.getWeaponSprite(pr.wid), -15, -15, 30, 30);
       } else {
         bCtx.fillStyle = pr.color;
-        bCtx.beginPath(); bCtx.arc(0, 0, 5.5, 0, Math.PI * 2); bCtx.fill();
+        bCtx.beginPath(); bCtx.arc(0, 0, 3.6, 0, Math.PI * 2); bCtx.fill();
       }
       bCtx.restore();
     });
 
-    // Hero 12-Phase Combat Rendering (100% SOLID + 3-Layer Fist-Wrapped Weapon!)
+    // Hero 12-Phase Combat Rendering (100% SOLID + Clean Right-Fist Weapon, ZERO dizzying afterimages!)
     const hk = computeHeroKinematics12Phase();
 
     if (stats.minArmorTier >= 3) {
@@ -1224,26 +1240,16 @@
       bCtx.beginPath(); bCtx.ellipse(hk.footX, hk.footY + 1, 40, 8.5, 0, 0, Math.PI * 2); bCtx.stroke();
     }
 
-    // Subtle Orbiting Graduated Swords behind Hero's upper back (like title_keyart.jpg!)
+    // Subtle Orbiting Graduated Swords behind Hero's upper back (calm float!)
     const gradSwords = S.unlockedSwords.filter(id => id !== S.weaponTier).slice(-4);
     gradSwords.forEach((wid, i) => {
       const fanAng = -0.75 + i * 0.36;
-      const floatY = Math.sin(heroAnimTimer * 3.2 + i * 1.3) * 4;
+      const floatY = Math.sin(calmFloatTime * 2.0 + i * 1.3) * 3.5;
       bCtx.save();
-      bCtx.globalAlpha = 0.80;
+      bCtx.globalAlpha = 0.50;
       bCtx.translate(hk.footX - 36 + i * 7, hk.drawY + 24 + floatY);
       bCtx.rotate(fanAng);
-      bCtx.drawImage(P.getWeaponSprite(wid), -15, -15, 30, 30);
-      bCtx.restore();
-    });
-
-    // Cyan Dash Afterimages ONLY behind hero during explosive attack lunge
-    heroAfterimages.forEach(gh => {
-      bCtx.save();
-      bCtx.globalAlpha = (gh.life / gh.maxLife) * 0.34;
-      bCtx.filter = 'hue-rotate(175deg) brightness(1.5)';
-      const ghSpr = P.getCombatHeroSprite ? P.getCombatHeroSprite(gh.skin, gh.frame) : P.getHeroSprite(gh.skin, gh.frame);
-      bCtx.drawImage(ghSpr, gh.x, gh.y, hk.heroW, hk.heroH);
+      bCtx.drawImage(P.getWeaponSprite(wid), -14, -14, 28, 28);
       bCtx.restore();
     });
 
@@ -1251,7 +1257,7 @@
     bCtx.fillStyle = 'rgba(0,0,0,0.52)';
     bCtx.beginPath(); bCtx.ellipse(hk.footX, hk.footY + 2, 36, 7.5, 0, 0, Math.PI * 2); bCtx.fill();
 
-    // SD 2.5-HEAD HERO COMBAT RENDERING (16 Selectable Costumes + Transmog Weapon in Right Fist Socket!)
+    // SD 2.5-HEAD HERO COMBAT RENDERING (32 Selectable Costumes + Transmog Weapon in Right Fist Socket!)
     const heroSpr = P.getSdHeroSprite ? P.getSdHeroSprite(stats.activeHeroSkin) : P.getHeroSprite(stats.activeHeroSkin, hk.pose.keyFrame);
     const eqSpr = P.getWeaponSprite(stats.activeWeaponSkin);
     const sdAtkP = attackAnimElapsed < attackAnimDur ? (attackAnimElapsed / attackAnimDur) : -1;
@@ -1261,15 +1267,17 @@
       else if (sdAtkP < 0.72) wAng = -1.24 + ((sdAtkP - 0.35) / 0.37) * 2.15;
       else wAng = 0.91 - ((sdAtkP - 0.72) / 0.28) * 0.77;
     } else {
-      wAng = 0.10 + Math.sin(heroAnimTimer * 5.2) * 0.12;
+      wAng = 0.10 + Math.sin(calmFloatTime * 2.6) * 0.08;
     }
     const wSize = Math.round(hk.heroW * 0.94);
 
     bCtx.save();
     bCtx.globalAlpha = 1.0;
     bCtx.translate(hk.footX, hk.footY);
-    bCtx.rotate(hk.pose.tilt * 0.75);
-    bCtx.scale(hk.pose.scaleX, hk.pose.scaleY);
+    bCtx.rotate(hk.pose.tilt * 0.45);
+    const cleanSX = 1 + (hk.pose.scaleX - 1) * 0.30;
+    const cleanSY = 1 + (hk.pose.scaleY - 1) * 0.30;
+    bCtx.scale(cleanSX, cleanSY);
     bCtx.drawImage(heroSpr, -hk.heroW * 0.5, -hk.heroH, hk.heroW, hk.heroH);
     // Weapon anchored tightly to SD Hero's right fist (rx=0.80, ry=0.58)!
     bCtx.save();
@@ -1280,37 +1288,36 @@
     if (bQual.gleam >= 2) {
       bCtx.save();
       bCtx.shadowColor = bQual.glow;
-      bCtx.shadowBlur = bQual.gleam >= 3 ? 16 : 9;
+      bCtx.shadowBlur = bQual.gleam >= 3 ? 14 : 8;
       bCtx.drawImage(eqSpr, wOffX, wOffY, wSize, wSize);
       bCtx.restore();
     } else {
       bCtx.drawImage(eqSpr, wOffX, wOffY, wSize, wSize);
     }
-    drawBladeSparkles(bCtx, wOffX, wOffY, wSize, S.weaponQuality, heroAnimTimer);
+    drawBladeSparkles(bCtx, wOffX, wOffY, wSize, S.weaponQuality, calmFloatTime);
     bCtx.restore();
     bCtx.restore();
 
-    // ALL 10 ADOPTED SD COMPANION PETS SIMULTANEOUSLY VISIBLE ON BATTLEFIELD!
+    // ALL 10 ADOPTED SD COMPANION PETS SIMULTANEOUSLY VISIBLE ON BATTLEFIELD (Relaxed calm floating!)
     const adoptedPets = (D.PETS || []).filter(p => (S.pets && S.pets[p.id] || 0) > 0);
-    // Dedicated 10 non-overlapping slots: 4 ground foreground buddies + 6 hovering sky/orbit buddies!
     const petSlotsById = [
-      { x: 162, y: GROUND_Y + 14, amp: 3.5, freq: 5.8, air: false }, // 0: Cheese Cat
-      { x: 192, y: GROUND_Y + 16, amp: 4.0, freq: 6.2, air: false }, // 1: Shiba Inu
-      { x: 222, y: GROUND_Y + 15, amp: 5.5, freq: 5.0, air: false }, // 2: Gold Slime
-      { x: 130, y: GROUND_Y - 92, amp: 6.0, freq: 3.8, air: true  }, // 3: Wise Owl
-      { x: 164, y: GROUND_Y - 102,amp: 6.5, freq: 4.2, air: true  }, // 4: Baby Dragon
-      { x: 198, y: GROUND_Y - 108,amp: 6.5, freq: 4.5, air: true  }, // 5: Mini Pegasus
-      { x: 250, y: GROUND_Y + 13, amp: 3.5, freq: 5.5, air: false }, // 6: Space Corgi
-      { x: 232, y: GROUND_Y - 100,amp: 7.0, freq: 4.0, air: true  }, // 7: Nebula Phoenix
-      { x: 96,  y: GROUND_Y - 94, amp: 6.0, freq: 4.8, air: true  }, // 8: Saturn Star Fairy
-      { x: 62,  y: GROUND_Y - 90, amp: 5.5, freq: 3.6, air: true  }  // 9: Cosmic Unicorn
+      { x: 162, y: GROUND_Y + 14, amp: 2.6, freq: 2.6, air: false }, // 0: Cheese Cat
+      { x: 192, y: GROUND_Y + 16, amp: 2.8, freq: 2.8, air: false }, // 1: Shiba Inu
+      { x: 222, y: GROUND_Y + 15, amp: 3.4, freq: 2.4, air: false }, // 2: Gold Slime
+      { x: 130, y: GROUND_Y - 92, amp: 4.5, freq: 2.1, air: true  }, // 3: Wise Owl
+      { x: 164, y: GROUND_Y - 102,amp: 5.0, freq: 2.3, air: true  }, // 4: Baby Dragon
+      { x: 198, y: GROUND_Y - 108,amp: 5.0, freq: 2.2, air: true  }, // 5: Mini Pegasus
+      { x: 250, y: GROUND_Y + 13, amp: 2.6, freq: 2.5, air: false }, // 6: Space Corgi
+      { x: 232, y: GROUND_Y - 100,amp: 5.2, freq: 2.0, air: true  }, // 7: Nebula Phoenix
+      { x: 96,  y: GROUND_Y - 94, amp: 4.6, freq: 2.4, air: true  }, // 8: Saturn Star Fairy
+      { x: 62,  y: GROUND_Y - 90, amp: 4.4, freq: 1.9, air: true  }  // 9: Cosmic Unicorn
     ];
     adoptedPets.forEach((pet, pi) => {
       const ps = petSlotsById[pet.spriteId % petSlotsById.length];
       const pSpr = P.getPetSprite ? P.getPetSprite(pet.spriteId) : null;
       if (!pSpr) return;
-      const px = ps.x + (ps.air ? Math.cos(heroAnimTimer * 1.6 + pi * 1.1) * 5 : 0);
-      const py = ps.y + Math.sin(heroAnimTimer * ps.freq + pi * 1.7) * ps.amp;
+      const px = ps.x + (ps.air ? Math.cos(calmFloatTime * 1.1 + pi * 1.1) * 4.2 : 0);
+      const py = ps.y + Math.sin(calmFloatTime * ps.freq + pi * 1.7) * ps.amp;
       const pSz = ps.air ? 38 : 36;
       bCtx.save();
       if (!ps.air) {
@@ -1323,7 +1330,7 @@
       bCtx.restore();
     });
 
-    // 140° Dramatic Multi-Layered Crescent Slash Arc (Scaled to Hero!)
+    // Sleek Translucent Crescent Slash Arc (Lets monsters & hero artwork shine cleanly!)
     if (hk.pose.slashArcAlpha > 0.02) {
       bCtx.save();
       bCtx.translate(hk.footX + 22, hk.footY - 62);
@@ -1332,27 +1339,23 @@
       const endA = startA + sweepA;
       bCtx.lineCap = 'round';
       bCtx.strokeStyle = stats.wData.aura || stats.wData.waveColor;
-      bCtx.globalAlpha = hk.pose.slashArcAlpha * 0.45;
-      bCtx.lineWidth = 24;
+      bCtx.globalAlpha = hk.pose.slashArcAlpha * 0.14;
+      bCtx.lineWidth = 14;
       bCtx.beginPath(); bCtx.arc(0, 0, 74, startA, endA); bCtx.stroke();
       bCtx.strokeStyle = stats.wData.waveColor;
-      bCtx.globalAlpha = hk.pose.slashArcAlpha * 0.95;
-      bCtx.lineWidth = 13;
+      bCtx.globalAlpha = hk.pose.slashArcAlpha * 0.30;
+      bCtx.lineWidth = 6.5;
       bCtx.beginPath(); bCtx.arc(0, 0, 72, startA + 0.08, endA); bCtx.stroke();
-      bCtx.strokeStyle = '#fef08a';
-      bCtx.globalAlpha = hk.pose.slashArcAlpha * 0.75;
-      bCtx.lineWidth = 6;
-      bCtx.beginPath(); bCtx.arc(0, 0, 62, startA + 0.22, endA - 0.05); bCtx.stroke();
       bCtx.strokeStyle = '#ffffff';
-      bCtx.globalAlpha = hk.pose.slashArcAlpha;
-      bCtx.lineWidth = 4;
-      bCtx.beginPath(); bCtx.arc(0, 0, 77, startA + 0.28, endA); bCtx.stroke();
+      bCtx.globalAlpha = hk.pose.slashArcAlpha * 0.32;
+      bCtx.lineWidth = 2.0;
+      bCtx.beginPath(); bCtx.arc(0, 0, 76, startA + 0.28, endA); bCtx.stroke();
       bCtx.restore();
     }
 
     if (goldenGoblin) {
       const gSpr = P.getGoldenGoblinSprite();
-      const gy = goldenGoblin.y + Math.abs(Math.sin(heroAnimTimer * 12)) * -12;
+      const gy = goldenGoblin.y + Math.abs(Math.sin(calmFloatTime * 5.2)) * -10;
       bCtx.save();
       bCtx.globalAlpha = 1.0;
       bCtx.drawImage(gSpr, goldenGoblin.x - 38, gy - 72, 76, 76);
@@ -1362,7 +1365,7 @@
       bCtx.restore();
     }
 
-    // 100% SOLID LEFT-FACING SD ENEMIES & BOSSES (20+ Monsters x 5 Chroma Variants = 100+ Visuals!)
+    // 100% SOLID, CRISP, UNDISTORTED SD ENEMIES & BOSSES (Zero hit squash, zero bright white flash!)
     enemies.forEach(en => {
       const extIdx = en.isBoss
         ? D.BOSS_MONSTER_SPRITE_IDS[en.type % D.BOSS_MONSTER_SPRITE_IDS.length]
@@ -1371,9 +1374,7 @@
       const scaleMul = (D.MONSTER_SCALE_BY_ID && D.MONSTER_SCALE_BY_ID[extIdx]) || 1.0;
       const sz = Math.round((en.isBoss ? 136 : 86) * scaleMul);
       const flipDir = (D.MONSTER_FLIP_X && D.MONSTER_FLIP_X[extIdx]) ? -1 : 1;
-      const breath = Math.sin(heroAnimTimer * 5.2 + en.breathPhase) * 0.04;
-      const scaleY = en.squashY * (1 - breath);
-      const scaleX = (2 - en.squashY) * (1 + breath);
+      const idleBob = Math.sin(calmFloatTime * 2.2 + en.breathPhase) * 1.6;
       const footX = en.x + en.lungeOffset, footY = en.y;
       const vObj = (D.MONSTER_VARIANTS && D.MONSTER_VARIANTS[en.variantIdx || 0]) || { hue: 0, sat: 1 };
 
@@ -1382,10 +1383,9 @@
 
       bCtx.save();
       bCtx.globalAlpha = 1.0;
-      bCtx.translate(footX, footY);
-      bCtx.transform(scaleX * flipDir, 0, en.hitSkew, scaleY, 0, 0);
-      if (en.flash > 0) bCtx.filter = 'brightness(2.4)';
-      else if (vObj.hue) bCtx.filter = `hue-rotate(${vObj.hue}deg) saturate(${vObj.sat})`;
+      bCtx.translate(footX, footY + idleBob);
+      bCtx.scale(flipDir, 1);
+      if (vObj.hue) bCtx.filter = `hue-rotate(${vObj.hue}deg) saturate(${vObj.sat})`;
       bCtx.drawImage(spr, -sz * 0.5, -sz, sz, sz);
       bCtx.restore();
 
@@ -1398,24 +1398,24 @@
     deadCorpses.forEach(dc => {
       const spr = P.getMonsterSprite(dc.type, dc.isBoss);
       bCtx.save();
-      bCtx.globalAlpha = Math.max(0, dc.life / dc.maxLife);
+      bCtx.globalAlpha = Math.max(0, (dc.life / dc.maxLife) * 0.75);
       bCtx.translate(dc.x, dc.y);
       bCtx.rotate(dc.rot);
-      bCtx.filter = 'grayscale(0.35) brightness(1.25)';
       bCtx.drawImage(spr, -dc.sz * 0.5, -dc.sz * 0.5, dc.sz, dc.sz);
       bCtx.restore();
     });
 
-    // Forward Layer Projectiles (Hero's outward sword waves flying ahead of blade tip into enemies!)
+    // Forward Layer Projectiles (Translucent Sword Waves — lets monster artwork remain clearly visible!)
     projectiles.forEach(pr => {
       if (pr.kind !== 'wave') return;
       bCtx.save();
-      bCtx.globalAlpha = 0.95;
       bCtx.translate(pr.x, pr.y);
-      bCtx.strokeStyle = pr.color; bCtx.lineWidth = 5.5;
-      bCtx.beginPath(); bCtx.arc(-10, 0, 26, -0.82, 0.82); bCtx.stroke();
-      bCtx.strokeStyle = '#ffffff'; bCtx.lineWidth = 2.2;
-      bCtx.beginPath(); bCtx.arc(-8, 0, 26, -0.60, 0.60); bCtx.stroke();
+      bCtx.globalAlpha = 0.26;
+      bCtx.strokeStyle = pr.color; bCtx.lineWidth = 3.2;
+      bCtx.beginPath(); bCtx.arc(-10, 0, 24, -0.74, 0.74); bCtx.stroke();
+      bCtx.globalAlpha = 0.20;
+      bCtx.strokeStyle = '#ffffff'; bCtx.lineWidth = 1.2;
+      bCtx.beginPath(); bCtx.arc(-8, 0, 24, -0.52, 0.52); bCtx.stroke();
       bCtx.restore();
     });
 
@@ -1465,12 +1465,18 @@
       }
       bCtx.restore();
     });
-    particles.forEach(pt => { bCtx.fillStyle = pt.color; bCtx.fillRect(pt.x, pt.y, pt.size, pt.size); });
+    particles.forEach(pt => {
+      bCtx.save();
+      bCtx.globalAlpha = Math.max(0, Math.min(0.34, (pt.life / (pt.maxLife || 0.28)) * 0.34));
+      bCtx.fillStyle = pt.color;
+      bCtx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      bCtx.restore();
+    });
     floatTexts.forEach(ft => {
       bCtx.save();
-      bCtx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-      bCtx.font = (ft.big ? '900 16px ' : '700 12.5px ') + 'DungGeunMo, Malgun Gothic, sans-serif';
-      bCtx.lineWidth = 3.2;
+      bCtx.globalAlpha = Math.max(0, Math.min(0.90, ft.life / ft.maxLife));
+      bCtx.font = (ft.big ? '900 15px ' : '700 12px ') + 'DungGeunMo, Malgun Gothic, sans-serif';
+      bCtx.lineWidth = 3.0;
       bCtx.strokeStyle = '#090b12';
       bCtx.strokeText(ft.text, ft.x, ft.y);
       bCtx.fillStyle = ft.color;
@@ -1667,6 +1673,32 @@
         }
       } catch (_) {}
     }
+
+    if (S.autoRebirth) {
+      try {
+        autoRebirthTimer += stepDt;
+        if (autoRebirthTimer >= 0.85) {
+          autoRebirthTimer = 0;
+          const earnedLots = Math.floor(S.maxStage / 10);
+          const claimedLots = S.claimedDistrictLots || 0;
+          const availLots = Math.max(0, earnedLots - claimedLots);
+          if (availLots > 0) {
+            let totalClaimPts = 0;
+            for (let i = 1; i <= availLots; i++) {
+              totalClaimPts += Math.floor(15 + Math.pow(claimedLots + i, 1.25) * 12);
+            }
+            S.claimedDistrictLots = claimedLots + availLots;
+            S.relicPts = (S.relicPts || 0) + totalClaimPts;
+            S.tickets = Math.min(12, (S.tickets || 0) + Math.min(12, availLots * 2));
+            saveStateNow();
+            sound.playSfx('fever_start');
+            showToast(`🤖 자동 신도시 청약 ${availLots}개 단지 당첨! 🏅+${fmtNum(totalClaimPts)}점`);
+            updateHUD();
+            if (S.activeTab === 'rebirth') renderActiveTab();
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   function primeAndRunAutoSystems() {
@@ -1676,6 +1708,7 @@
     autoDungeonTimer = 2.0;
     autoPromoteTimer = 2.0;
     autoQuestTimer = 2.0;
+    autoRebirthTimer = 2.0;
     runAutoSystems(0.05);
   }
 
@@ -1739,6 +1772,7 @@
     const speedMult = (S.feverTimer > 0 ? 1.55 : 1.0) * (1 + Math.min(1.5, (stats.lmSkipLv || 0) * 0.05)) * (stats.petAtkSpeedMult || 1.0);
     const walkAnimMult = Math.min(1.55, 1 + (speedMult - 1) * 0.30);
     heroAnimTimer += dt * walkAnimMult;
+    calmFloatTime += dt;
 
     if (attackAnimElapsed < attackAnimDur) {
       const prevP = attackAnimElapsed / attackAnimDur;
@@ -1747,14 +1781,12 @@
 
       if (prevP < 0.48 && curP >= 0.48) {
         sound.playSfx(stats.wData.sfx || 'swing_light');
-        heroAfterimages.push({ x: 88, y: GROUND_Y - 116, skin: stats.rankObj.skin, frame: 2, life: 0.18, maxLife: 0.18 });
       }
       if (prevP < 0.62 && curP >= 0.62 && !waveReleasedInSwing) {
         waveReleasedInSwing = true;
-        heroAfterimages.push({ x: 112, y: GROUND_Y - 116, skin: stats.rankObj.skin, frame: 3, life: 0.16, maxLife: 0.16 });
-        // Launch crisp forward waves cleanly AHEAD of Hero's blade (preserving 100% total waveCount DPS without covering Hero!)
+        // Launch crisp translucent waves cleanly AHEAD of Hero's blade (preserving 100% total waveCount DPS without clutter!)
         const totalWaves = Math.max(1, stats.wData.waveCount || 1);
-        const visWaves = Math.min(3, totalWaves);
+        const visWaves = Math.min(2, totalWaves);
         const totalMult = 1 + (totalWaves - 1) * 0.38;
         const perWaveDmg = (stats.atk * totalMult) / visWaves;
         for (let w = 0; w < visWaves; w++) {
@@ -1762,11 +1794,7 @@
         }
       }
     }
-
-    for (let i = heroAfterimages.length - 1; i >= 0; i--) {
-      heroAfterimages[i].life -= dt;
-      if (heroAfterimages[i].life <= 0) heroAfterimages.splice(i, 1);
-    }
+    heroAfterimages.length = 0;
 
     quipTimer -= rawDt;
     if (quipTimer <= -2.5) {
@@ -1830,13 +1858,14 @@
         en.knockVx *= Math.pow(0.04, dt);
       } else en.knockVx = 0;
       if (en.x < floorX) en.x = floorX;
-      en.hitSkew += (0 - en.hitSkew) * Math.min(1, dt * 14);
-      en.squashY += (1.0 - en.squashY) * Math.min(1, dt * 13);
+      en.flash = 0;
+      en.hitSkew = 0;
+      en.squashY = 1.0;
       if (en.x <= 420) {
         en.lungeTimer -= dt;
         if (en.lungeTimer <= 0) {
           en.lungeTimer = en.isBoss ? 1.85 : (1.5 + idx * 0.4);
-          en.lungeOffset = -10; en.squashY = 1.14;
+          en.lungeOffset = -8;
         }
       }
       en.lungeOffset += (0 - en.lungeOffset) * Math.min(1, dt * 10);
@@ -2083,7 +2112,7 @@
     }
     const autoHubBtn = document.getElementById('btn-auto-hub');
     if (autoHubBtn) {
-      const anyAuto = !!(S.autoAnvil || S.autoArmorAI || S.autoDungeonAI || S.autoBox || S.autoPromote || S.autoQuest);
+      const anyAuto = !!(S.autoAnvil || S.autoArmorAI || S.autoDungeonAI || S.autoBox || S.autoPromote || S.autoQuest || S.autoRebirth);
       autoHubBtn.classList.toggle('active-toggle', anyAuto);
     }
 
@@ -3121,6 +3150,7 @@
       ['auto-sw-box',     !!S.autoBox],
       ['auto-sw-promote', !!S.autoPromote],
       ['auto-sw-quest',   !!S.autoQuest],
+      ['auto-sw-rebirth', !!S.autoRebirth],
       ['auto-sw-boss',    !!S.autoBoss]
     ];
     map.forEach(([id, on]) => {
@@ -3162,21 +3192,22 @@
   bindAutoSw('auto-sw-box',     'autoBox',       '자동 택배 개봉·합성');
   bindAutoSw('auto-sw-promote', 'autoPromote',   '자동 호봉 승급');
   bindAutoSw('auto-sw-quest',   'autoQuest',     '자동 퀘스트 수령');
+  bindAutoSw('auto-sw-rebirth', 'autoRebirth',   '자동 신도시 청약 수령');
   bindAutoSw('auto-sw-boss',    'autoBoss',      '보스 자동 도전');
 
   const btnAutoAllOn = document.getElementById('btn-auto-all-on');
   if (btnAutoAllOn) {
     btnAutoAllOn.addEventListener('click', () => {
-      S.autoAnvil = true; S.autoArmorAI = true; S.autoDungeonAI = true; S.autoBox = true; S.autoPromote = true; S.autoQuest = true; S.autoBoss = true;
+      S.autoAnvil = true; S.autoArmorAI = true; S.autoDungeonAI = true; S.autoBox = true; S.autoPromote = true; S.autoQuest = true; S.autoRebirth = true; S.autoBoss = true;
       saveStateNow();
       syncAutoModalUI(); primeAndRunAutoSystems(); updateHUD();
-      showToast('✨ 추천 자동 편의 모드 전체 ON! (AI 갑주·토벌 포함 · 유리천장 앞 정지)');
+      showToast('✨ 추천 자동 편의 모드 전체 ON! (AI 갑주·토벌·신도시 청약 포함)');
     });
   }
   const btnAutoAllOff = document.getElementById('btn-auto-all-off');
   if (btnAutoAllOff) {
     btnAutoAllOff.addEventListener('click', () => {
-      S.autoAnvil = false; S.autoArmorAI = false; S.autoDungeonAI = false; S.autoBox = false; S.autoPromote = false; S.autoQuest = false;
+      S.autoAnvil = false; S.autoArmorAI = false; S.autoDungeonAI = false; S.autoBox = false; S.autoPromote = false; S.autoQuest = false; S.autoRebirth = false;
       saveStateNow();
       syncAutoModalUI(); updateHUD();
       showToast('⏸️ 모든 자동 편의 모드 OFF');

@@ -6,8 +6,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>월세기사 김민준 V7.3.2 : 집행검으로 신도시 매입</title>
-  <link rel="stylesheet" href="src/css/style.css?v=93" />
+  <title>월세기사 김민준 V7.3.3 : 집행검으로 신도시 매입</title>
+  <link rel="stylesheet" href="src/css/style.css?v=94" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="월세기사 김민준" />
@@ -22,7 +22,7 @@
       <img src="public/assets/title_keyart.jpg" alt="월세기사 김민준 V6.0" class="title-splash-bg" />
       <div class="title-splash-vignette"></div>
       <div class="title-splash-footer">
-        <div class="title-splash-badge pixel-font">V7.3.2 SD OVERHAUL · 64 WEAPONS · 32 SKINS · ASTRONOMY</div>
+        <div class="title-splash-badge pixel-font">V7.3.3 SD OVERHAUL · 64 WEAPONS · 32 SKINS · ASTRONOMY</div>
         <div class="title-splash-save pixel-font" id="title-save-status">제 1지구 · 신규 출정 준비 완료</div>
         <button id="btn-start-game" class="title-start-btn pixel-font" tabindex="-1">⚔️ 신도시 매입 출정하기</button>
         <div class="title-splash-sub">터치 시 8종 다이내믹 BGM &amp; 16종 타격 SFX 활성화</div>
@@ -271,13 +271,14 @@
         <div class="hud-top-split">
           <!-- TOP-LEFT 3 CLEAN STEEL-BEVELED MOCKUP BOXES -->
           <div class="hud-left-stack">
-            <!-- Box 1: Stage, Full Monster Name & Boss HP Bar (Zero truncation!) -->
-            <div class="mockup-hud-box stage-banner" title="클릭하여 몬스터 정보 &amp; 지역/천문학 상식 보기">
+            <!-- Box 1: Stage, Full Zone Name (Zero Ellipsis!) & Monster HP Bar -->
+            <div class="mockup-hud-box stage-banner" title="클릭하여 지구 정보 &amp; 지역/천문학 상식 보기">
               <div class="stage-head-line">
-                <span class="stage-title pixel-font" id="stage-title">제1지구: 노량진 밤골목</span>
+                <span class="stage-num-pill pixel-font" id="stage-num-pill">제1지구</span>
                 <span class="boss-tag pixel-font" id="boss-tag" style="display:none;">[BOSS]</span>
                 <span class="wave-tag pixel-font" id="wave-tag">1/5</span>
               </div>
+              <div class="stage-title pixel-font" id="stage-title">노량진 밤골목</div>
               <div class="enemy-fullname-row pixel-font" id="boss-name-mini">꼰대 직장상사 김부장</div>
               <div class="boss-hp-bar-frame" id="boss-hp-frame">
                 <div class="boss-hp-fill" id="boss-hp-fill" style="width:100%;"></div>
@@ -459,11 +460,11 @@
   </div>
 
   <!-- Classical ordered scripts: works immediately on local file:/// double-click AND Capacitor WebView -->
-  <script src="src/js/data.js?v=93"></script>
-  <script src="src/js/motionEngineV6.js?v=93"></script>
-  <script src="src/js/soundEngineV6.js?v=93"></script>
-  <script src="src/js/graphicsAndModalV6.js?v=93"></script>
-  <script src="src/js/pixelEngine.js?v=93"></script>
-  <script src="src/js/game.js?v=93"></script>
+  <script src="src/js/data.js?v=94"></script>
+  <script src="src/js/motionEngineV6.js?v=94"></script>
+  <script src="src/js/soundEngineV6.js?v=94"></script>
+  <script src="src/js/graphicsAndModalV6.js?v=94"></script>
+  <script src="src/js/pixelEngine.js?v=94"></script>
+  <script src="src/js/game.js?v=94"></script>
 </body>
 </html>

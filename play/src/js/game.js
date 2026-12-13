@@ -13,9 +13,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoBoss'];
-  const APP_VERSION = '7.3.2';
+  const APP_VERSION = '7.3.3';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=732';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=733';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   // Auto-refresh stale GitHub Pages mobile browser cache when a newer version is deployed (100% offline-safe)
@@ -451,7 +451,7 @@
       * (1 + (S.unlockedSwords.length - 1) * 0.22)
       * armorAtkMult
       * (1 + reLv('re_10') * 0.15 + reLv('re_14') * 0.25)
-      * (1 + compLv('al_10') * 0.16)
+      * (1 + compLv('al_10') * 0.16 + compLv('al_4') * 0.05)
       * (1 + relLv('rel_padding') * 0.50)
       * subAtkMult
       * lmAtkMult
@@ -732,11 +732,12 @@
   let slowMoFactor = gfx.slowMo || 1.0;
   let scrollX = 0, heroAnimTimer = 0, calmFloatTime = 0;
   let attackAnimDur = 0.42, attackAnimElapsed = 999, waveReleasedInSwing = true;
+  let visSwingDur = 0.46, visSwingElapsed = 999;
   let attackCooldown = 0, swordOrbitTimer = 0, hitStopTimer = 0, shakeAmount = 0, glassFlash = 0, dustTimer = 0;
   let quipText = D.QUIPS[0], quipTimer = 4.0, autoAnvilProg = 0;
   let autoBoxTimer = 0, autoArmorTimer = 0, autoDungeonTimer = 0, autoPromoteTimer = 0, autoQuestTimer = 0, autoRebirthTimer = 0;
   let gameStarted = false;
-  let inBossFight = false, bossTimer = 25.0;
+  let inBossFight = false, bossTimer = 35.0;
   let goldenGoblin = null, goblinSpawnTimer = 55;
 
   let enemies = [], deadCorpses = [], heroAfterimages = [], compMotion = {};
@@ -746,7 +747,7 @@
     enemies = [];
     const isBoss = (S.wave >= 5);
     inBossFight = isBoss;
-    if (isBoss) bossTimer = 25.0;
+    if (isBoss) bossTimer = 35.0;
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
 
     const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.12));
@@ -754,28 +755,31 @@
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      enemies.push({ x: 396, y: GROUND_Y + 4, hp: Math.max(10, Math.floor(hpBase * 5.0)), maxHp: Math.max(10, Math.floor(hpBase * 5.0)), isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
+      // True Boss-grade HP (~20x raw HP + Boss Defense -> consistently ~10x-14x TTK vs normal mobs at ALL stages!)
+      const bossHp = Math.max(25, Math.floor(hpBase * 1.65));
+      enemies.push({ x: 430, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
-      // 1:1 (One-by-One) clean duel! One normal mob appears at a time with light, crisp HP!
+      // 1:1 (One-by-One) snappy duel! Normal mobs march in from the right edge and stand cleanly mid-right!
       const mIdx = (S.stage * 4 + S.wave) % D.MONSTERS.length;
       const vIdx = (S.stage + S.wave) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
       const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + S.wave) % D.ELITE_PREFIXES.length] : '';
-      const mobHp = Math.max(3, Math.floor(hpBase * (pref ? 0.26 : 0.18)));
-      enemies.push({ x: 342, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
+      const mobHp = Math.max(3, Math.floor(hpBase * (pref ? 0.11 : 0.08)));
+      enemies.push({ x: 422, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
     }
   }
 
-  function addFloatText(x, y, text, color, big = false) {
+  function addFloatText(x, y, text, color, big = false, target = null) {
     if (floatTexts.length >= 5) floatTexts.shift();
     // Stagger Y slightly if another recent text is nearby so numbers stay readable above monster heads
     let fy = y;
     for (let i = floatTexts.length - 1; i >= Math.max(0, floatTexts.length - 3); i--) {
-      if (Math.abs(floatTexts[i].x - x) < 46 && Math.abs(floatTexts[i].y - fy) < 16) {
+      if (Math.abs(floatTexts[i].x - x) < 56 && Math.abs(floatTexts[i].y - fy) < 16) {
         fy -= 16;
       }
     }
-    floatTexts.push({ x, y: fy, text, color, big, life: 0.68, maxLife: 0.68 });
+    const offX = target ? (x - (target.x + (target.lungeOffset || 0))) : 0;
+    floatTexts.push({ x, y: fy, offX, target, text, color, big, life: 0.68, maxLife: 0.68 });
   }
   function spawnSparks(x, y, color, cnt = 3) {
     const addCnt = Math.min(cnt, 6);
@@ -821,7 +825,12 @@
 
   function damageEnemy(enemy, rawDmg, isCrit, stats, colorOverride) {
     let dmg = rawDmg * (0.90 + Math.random() * 0.25);
-    if (enemy.isBoss) dmg *= (1 + stats.bossDmgPct / 100);
+    if (enemy.isBoss) {
+      // Boss Heavy Armor (0.80) + smooth soft-capped Boss Bonus (max x2.20) so bosses NEVER melt faster than normal mobs!
+      const rawBossBonus = Math.max(0, (stats.bossDmgPct || 0) / 100);
+      const effBossMult = 1 + Math.min(1.2, rawBossBonus / (1 + rawBossBonus * 0.55));
+      dmg *= effBossMult * 0.80;
+    }
     if (isCrit) dmg *= (stats.critDmg / 100);
     dmg = Math.max(1, Math.floor(dmg));
 
@@ -835,7 +844,7 @@
 
     sound.playSfx(isCrit ? 'hit_crit' : 'hit_normal');
     // Zero screen shake & zero micro-hitstop stutter on hits so eyes stay 100% comfortable at silky 60fps!
-    addFloatText(enemy.x + (Math.random() * 18 - 9), enemy.y - (enemy.isBoss ? 156 : 106), (isCrit ? 'CRIT! ' : '') + fmtNum(dmg), colorOverride || (isCrit ? '#fde047' : '#ffffff'), isCrit);
+    addFloatText((enemy.x + enemy.lungeOffset) + (Math.random() * 8 - 4), enemy.y - (enemy.isBoss ? 156 : 106), (isCrit ? 'CRIT! ' : '') + fmtNum(dmg), colorOverride || (isCrit ? '#fde047' : '#ffffff'), isCrit, enemy);
     spawnSparks(enemy.x, enemy.y - (enemy.isBoss ? 72 : 48), stats.wData.waveColor, isCrit ? 3 : 2);
 
     if (enemy.hp <= 0) {
@@ -1036,14 +1045,18 @@
     const baseFootX = 198, baseFootY = GROUND_Y;
     // Charming SD 2.5-head Gundam-SD / Kim Bong-sik proportion!
     const heroW = 98, heroH = 98;
-    const inAttack = attackAnimElapsed < attackAnimDur;
-    const pose = inAttack
-      ? V6.MotionEngine.evaluate12PhasePose('attack', attackAnimElapsed / attackAnimDur)
-      : V6.MotionEngine.evaluate12PhasePose('run', (calmFloatTime * 1.15) % 1);
+    const inVisSwing = visSwingElapsed < visSwingDur;
+    const visP = inVisSwing ? (visSwingElapsed / visSwingDur) : 0;
+    const pose = inVisSwing
+      ? V6.MotionEngine.evaluate12PhasePose('attack', visP)
+      : V6.MotionEngine.evaluate12PhasePose('idle', (calmFloatTime * 0.85) % 1);
 
-    // Calm, steady hero posture so high attack speeds never cause visual flicker or jitter
-    const footX = baseFootX + pose.offX * 0.42;
-    const footY = baseFootY + pose.offY * 0.42;
+    // Commercial Idle-RPG stability: Hero BODY stays rooted & razor-sharp (zero high-speed blur/jitter!)
+    // while the right-hand sword performs smooth, eye-friendly slashes at a capped human-readable tempo!
+    const calmBreathY = Math.sin(calmFloatTime * 2.2) * 1.5;
+    const gentleLeanX = inVisSwing ? Math.sin(visP * Math.PI) * 2.4 : 0;
+    const footX = baseFootX + gentleLeanX;
+    const footY = baseFootY + calmBreathY;
     const drawX = footX - heroW * 0.5;
     const drawY = footY - heroH;
 
@@ -1257,27 +1270,25 @@
     bCtx.fillStyle = 'rgba(0,0,0,0.52)';
     bCtx.beginPath(); bCtx.ellipse(hk.footX, hk.footY + 2, 36, 7.5, 0, 0, Math.PI * 2); bCtx.fill();
 
-    // SD 2.5-HEAD HERO COMBAT RENDERING (32 Selectable Costumes + Transmog Weapon in Right Fist Socket!)
+    // SD 2.5-HEAD HERO COMBAT RENDERING (32 Selectable Costumes — Rock-Steady Body + Smooth Readable Weapon Swing!)
     const heroSpr = P.getSdHeroSprite ? P.getSdHeroSprite(stats.activeHeroSkin) : P.getHeroSprite(stats.activeHeroSkin, hk.pose.keyFrame);
     const eqSpr = P.getWeaponSprite(stats.activeWeaponSkin);
-    const sdAtkP = attackAnimElapsed < attackAnimDur ? (attackAnimElapsed / attackAnimDur) : -1;
+    const sdAtkP = visSwingElapsed < visSwingDur ? (visSwingElapsed / visSwingDur) : -1;
     let wAng = 0.14;
     if (sdAtkP >= 0) {
-      if (sdAtkP < 0.35) wAng = 0.14 - (sdAtkP / 0.35) * 1.38;
-      else if (sdAtkP < 0.72) wAng = -1.24 + ((sdAtkP - 0.35) / 0.37) * 2.15;
-      else wAng = 0.91 - ((sdAtkP - 0.72) / 0.28) * 0.77;
+      if (sdAtkP < 0.36) wAng = 0.14 - (sdAtkP / 0.36) * 1.25;
+      else if (sdAtkP < 0.72) wAng = -1.11 + ((sdAtkP - 0.36) / 0.36) * 2.00;
+      else wAng = 0.89 - ((sdAtkP - 0.72) / 0.28) * 0.75;
     } else {
-      wAng = 0.10 + Math.sin(calmFloatTime * 2.6) * 0.08;
+      wAng = 0.10 + Math.sin(calmFloatTime * 2.2) * 0.06;
     }
     const wSize = Math.round(hk.heroW * 0.94);
 
     bCtx.save();
     bCtx.globalAlpha = 1.0;
     bCtx.translate(hk.footX, hk.footY);
-    bCtx.rotate(hk.pose.tilt * 0.45);
-    const cleanSX = 1 + (hk.pose.scaleX - 1) * 0.30;
-    const cleanSY = 1 + (hk.pose.scaleY - 1) * 0.30;
-    bCtx.scale(cleanSX, cleanSY);
+    const smoothTilt = sdAtkP >= 0 ? Math.sin(sdAtkP * Math.PI) * 0.035 : 0;
+    bCtx.rotate(smoothTilt);
     bCtx.drawImage(heroSpr, -hk.heroW * 0.5, -hk.heroH, hk.heroW, hk.heroH);
     // Weapon anchored tightly to SD Hero's right fist (rx=0.80, ry=0.58)!
     bCtx.save();
@@ -1475,12 +1486,14 @@
     floatTexts.forEach(ft => {
       bCtx.save();
       bCtx.globalAlpha = Math.max(0, Math.min(0.90, ft.life / ft.maxLife));
+      bCtx.textAlign = 'center';
       bCtx.font = (ft.big ? '900 15px ' : '700 12px ') + 'DungGeunMo, Malgun Gothic, sans-serif';
       bCtx.lineWidth = 3.0;
       bCtx.strokeStyle = '#090b12';
-      bCtx.strokeText(ft.text, ft.x, ft.y);
+      const drawFx = Math.max(46, Math.min(LOGICAL_W - 46, ft.x));
+      bCtx.strokeText(ft.text, drawFx, ft.y);
       bCtx.fillStyle = ft.color;
-      bCtx.fillText(ft.text, ft.x, ft.y);
+      bCtx.fillText(ft.text, drawFx, ft.y);
       bCtx.restore();
     });
     bCtx.restore();
@@ -1774,6 +1787,10 @@
     heroAnimTimer += dt * walkAnimMult;
     calmFloatTime += dt;
 
+    if (visSwingElapsed < visSwingDur) {
+      visSwingElapsed += dt;
+    }
+
     if (attackAnimElapsed < attackAnimDur) {
       const prevP = attackAnimElapsed / attackAnimDur;
       attackAnimElapsed += dt * speedMult;
@@ -1811,9 +1828,9 @@
       }
     }
 
-    // Generous duel spacing so Hero's full two-handed sword & Enemies stay cleanly separated!
-    const MIN_NORMAL_X = 294;
-    const MIN_BOSS_X = 342;
+    // Generous duel spacing: monsters stand mid-way between Hero & right edge, right beneath centered following CRIT text!
+    const MIN_NORMAL_X = 364;
+    const MIN_BOSS_X = 376;
     let frontEnemy = null;
     for (let i = 0; i < enemies.length; i++) {
       const en = enemies[i];
@@ -1821,7 +1838,7 @@
       if (en.x < floorX) en.x = floorX;
       if (!frontEnemy || en.x < frontEnemy.x) frontEnemy = en;
     }
-    const engageStopX = frontEnemy && frontEnemy.isBoss ? 348 : 300;
+    const engageStopX = frontEnemy && frontEnemy.isBoss ? 380 : 368;
     if (!frontEnemy || frontEnemy.x > engageStopX) {
       // Decoupled from attack speedMult so enemies always march in at a calm, readable RPG pace!
       const moveSpd = 108 * dt * (S.feverTimer > 0 ? 1.15 : 1.0);
@@ -1839,6 +1856,11 @@
 
     // Swing continuously whenever any enemy is visible on the battlefield (never interrupted by knockback!)
     if (frontEnemy && frontEnemy.x <= 448) {
+      // Visual swing animation runs at a calm, comfortable capped pace (~2.1 swings/sec max),
+      // completely decoupled from rapid high-speed combat DPS ticks!
+      if (visSwingElapsed >= visSwingDur) {
+        visSwingElapsed = 0;
+      }
       attackCooldown -= dt * speedMult;
       if (attackCooldown <= 0) {
         const cd = Math.max(0.30, 0.70 - S.weaponTier * 0.015);
@@ -1853,7 +1875,7 @@
       const floorX = en.isBoss ? MIN_BOSS_X : MIN_NORMAL_X;
       if (en.flash > 0) en.flash = Math.max(0, en.flash - dt);
       if (en.knockVx > 0.5) {
-        const maxRight = en.isBoss ? 416 : Math.min(418, 368 + idx * 20);
+        const maxRight = en.isBoss ? 418 : Math.min(416, 392 + idx * 14);
         en.x = Math.min(maxRight, en.x + en.knockVx * dt);
         en.knockVx *= Math.pow(0.04, dt);
       } else en.knockVx = 0;
@@ -1927,7 +1949,11 @@
       if (pt.life <= 0) particles.splice(i, 1);
     }
     for (let i = floatTexts.length - 1; i >= 0; i--) {
-      const ft = floatTexts[i]; ft.y -= 26 * dt; ft.life -= dt;
+      const ft = floatTexts[i];
+      if (ft.target && enemies.includes(ft.target)) {
+        ft.x = (ft.target.x + (ft.target.lungeOffset || 0)) + (ft.offX || 0);
+      }
+      ft.y -= 26 * dt; ft.life -= dt;
       if (ft.life <= 0) floatTexts.splice(i, 1);
     }
     for (let i = lightningBolts.length - 1; i >= 0; i--) {
@@ -2071,7 +2097,9 @@
 
     const zoneInfo = D.getZoneInfo(S.stage);
     const biomeShort = zoneInfo.name;
-    document.getElementById('stage-title').textContent = `제${S.stage}지구: ${biomeShort}`;
+    const stageNumEl = document.getElementById('stage-num-pill');
+    if (stageNumEl) stageNumEl.textContent = `제${S.stage}지구`;
+    document.getElementById('stage-title').textContent = biomeShort;
     const regionMini = document.getElementById('zone-region-mini');
     if (regionMini) regionMini.textContent = zoneInfo.region || '🇰🇷 대한민국';
     const bossTag = document.getElementById('boss-tag');
@@ -3287,10 +3315,17 @@
   });
   document.querySelector('.stage-banner').addEventListener('click', () => {
     const zInfo = D.getZoneInfo(S.stage);
-    showToast(`📖 [${zInfo.name}] ${zInfo.fact}`);
+    const districtFull = `제${S.stage}지구 · ${zInfo.name}`;
+    showToast(`📖 [${districtFull}] ${zInfo.fact}`);
     const en = enemies[0];
     if (!en) return;
-    actionPlayer.open({ kind: 'monster', id: en.type, isBoss: en.isBoss, title: en.name, subtitle: `${zInfo.region} · ${zInfo.fact}` });
+    actionPlayer.open({
+      kind: 'monster',
+      id: en.type,
+      isBoss: en.isBoss,
+      title: districtFull,
+      subtitle: `[${zInfo.region}] ${zInfo.fact} ｜ 출현 몬스터: ${en.name}`
+    });
   });
 
   document.getElementById('btn-promote').addEventListener('click', (e) => {

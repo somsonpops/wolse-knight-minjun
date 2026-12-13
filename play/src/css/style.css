@@ -132,7 +132,16 @@ body.mode-retro-dot canvas.gfx-adaptive { image-rendering: pixelated; }
 }
 .stage-banner { cursor: pointer; }
 .stage-head-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.stage-title { font-size: 11.2px; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
+.stage-num-pill {
+  font-size: 9.6px; font-weight: 800; color: #fde68a;
+  background: rgba(245, 185, 66, 0.16); border: 1px solid rgba(245, 185, 66, 0.55);
+  border-radius: 4px; padding: 0.5px 5px; white-space: nowrap; flex-shrink: 0;
+}
+.stage-title {
+  font-size: 10.6px; color: #ffffff; line-height: 1.24; margin-top: 2px;
+  white-space: normal; word-break: keep-all;
+  text-shadow: 0 1px 3px #000;
+}
 .boss-tag { font-size: 10.5px; color: #ff5b73; flex-shrink: 0; text-shadow: 0 1px 3px #000; }
 .wave-tag { font-size: 9.5px; color: #fde047; flex-shrink: 0; }
 

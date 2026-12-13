@@ -13,9 +13,27 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoBoss'];
+  const APP_VERSION = '7.3.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=730';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
+
+  // Auto-refresh stale GitHub Pages mobile browser cache when a newer version is deployed (100% offline-safe)
+  if (location.protocol === 'https:' && navigator.onLine) {
+    try {
+      fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(info => {
+          if (info && info.version && info.version !== APP_VERSION) {
+            const u = new URL(location.href);
+            if (u.searchParams.get('v') !== info.version) {
+              u.searchParams.set('v', info.version);
+              location.replace(u.toString());
+            }
+          }
+        }).catch(() => {});
+    } catch (_) {}
+  }
 
   const gfx = new V6.GraphicsManagerV6();
   gfx.applyDOM();
@@ -730,19 +748,19 @@
     if (isBoss) bossTimer = 25.0;
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
 
-    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.14));
+    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.12));
     if (isBoss) {
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      enemies.push({ x: 396, y: GROUND_Y + 4, hp: Math.max(12, Math.floor(hpBase * 6.5)), maxHp: Math.max(12, Math.floor(hpBase * 6.5)), isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
+      enemies.push({ x: 396, y: GROUND_Y + 4, hp: Math.max(10, Math.floor(hpBase * 5.0)), maxHp: Math.max(10, Math.floor(hpBase * 5.0)), isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
       // 1:1 (One-by-One) clean duel! One normal mob appears at a time with light, crisp HP!
       const mIdx = (S.stage * 4 + S.wave) % D.MONSTERS.length;
       const vIdx = (S.stage + S.wave) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
       const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + S.wave) % D.ELITE_PREFIXES.length] : '';
-      const mobHp = Math.max(4, Math.floor(hpBase * (pref ? 0.30 : 0.22)));
+      const mobHp = Math.max(3, Math.floor(hpBase * (pref ? 0.26 : 0.18)));
       enemies.push({ x: 342, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
     }
   }
@@ -894,9 +912,9 @@
     }
   });
 
-  function tryEnhanceWeapon() {
+  function tryEnhanceWeapon(silentFail = false) {
     const stats = getStats();
-    if (S.stones < stats.enhanceStoneCost) { showToast('💎 강화석이 부족합니다!'); return; }
+    if (S.stones < stats.enhanceStoneCost) { if (!silentFail) showToast('💎 강화석이 부족합니다!'); return; }
     S.stones -= stats.enhanceStoneCost;
     S.qEnhance = (S.qEnhance || 0) + 1;
 
@@ -956,8 +974,10 @@
     } else {
       S.anvilCombo = 0;
       S.pity = Math.min(100, S.pity + 35);
-      sound.playSfx('anvil_bounce');
-      showToast(`🔨 강화 실패(무파괴) — 장인의 분노 +35% (${S.pity}%)`);
+      if (!silentFail) {
+        sound.playSfx('anvil_bounce');
+        showToast(`🔨 강화 실패(무파괴) — 장인의 분노 +35% (${S.pity}%)`);
+      }
     }
     updateHUD();
   }
@@ -1466,16 +1486,16 @@
 
     if (S.autoAnvil) {
       try {
-        autoAnvilProg += stepDt * 1.15 * stats.autoAnvilSpeed;
+        autoAnvilProg += stepDt * 1.85 * stats.autoAnvilSpeed;
         if (autoAnvilProg >= 1) {
           autoAnvilProg = 0;
-          // Turbo Auto-Anvil: when sitting on surplus stones, forge multiple times per tick so weapon tier catches up fast!
+          // Turbo Auto-Anvil: rockets through surplus Enhancement Stones cleanly (up to 15 strikes/tick!)
           const firstCost = stats.enhanceStoneCost;
-          const burstCap = S.stones >= firstCost * 500 ? 10 : (S.stones >= firstCost * 25 ? 4 : 1);
+          const burstCap = S.stones >= firstCost * 200 ? 15 : (S.stones >= firstCost * 20 ? 5 : 1);
           for (let b = 0; b < burstCap; b++) {
             const stCur = getStats();
             if (S.stones < stCur.enhanceStoneCost) break;
-            tryEnhanceWeapon();
+            tryEnhanceWeapon(burstCap > 1);
           }
         }
       } catch (_) {}

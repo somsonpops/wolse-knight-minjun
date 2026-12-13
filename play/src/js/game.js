@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.1.2';
+  const APP_VERSION = '11.2.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1112';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1120';
   const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -2269,6 +2269,198 @@
     runAutoSystems(0.05);
   }
 
+  // V11.2.0: Live Animated My Room Diorama State (Minjun living & moving naturally in his current home!)
+  const myRoomImgCache = {};
+  const myRoomAnim = {
+    x: 0.46, targetX: 0.62, facing: 1,
+    state: 'walk', timer: 3.2, walkPhase: 0,
+    hopY: 0, hopVy: 0, emote: '☕', emoteLife: 0,
+    motes: Array.from({ length: 10 }, (_, i) => ({
+      x: (i * 0.11 + 0.05) % 1, y: (i * 0.17 + 0.1) % 0.85,
+      vx: 0.008 + (i % 3) * 0.004, vy: -0.012 - (i % 4) * 0.004, r: 1.2 + (i % 3) * 0.6
+    })),
+    petStates: [
+      { x: 0.28, tx: 0.34, facing: 1, phase: 0.4, timer: 2.5 },
+      { x: 0.66, tx: 0.58, facing: -1, phase: 1.7, timer: 3.1 },
+      { x: 0.78, tx: 0.72, facing: -1, phase: 2.9, timer: 2.2 }
+    ]
+  };
+
+  function getMyRoomImage(src) {
+    if (!src) return null;
+    if (!myRoomImgCache[src]) {
+      const img = new Image();
+      img.src = src;
+      myRoomImgCache[src] = img;
+    }
+    return myRoomImgCache[src];
+  }
+
+  function renderMyRoomLiving(dt, stats) {
+    const cvs = document.getElementById('myroom-living-canvas');
+    if (!cvs || S.activeTab !== 'myroom') return;
+    const rect = cvs.getBoundingClientRect();
+    const cssW = Math.max(240, Math.round(rect.width || 380));
+    const cssH = Math.max(140, Math.round(rect.height || 200));
+    const dpr = Math.min(2, Math.max(1.25, window.devicePixelRatio || 1.5));
+    const tW = Math.round(cssW * dpr), tH = Math.round(cssH * dpr);
+    if (cvs.width !== tW || cvs.height !== tH) { cvs.width = tW; cvs.height = tH; }
+    const ctx = cvs.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = cssW, H = cssH;
+
+    const curRoom = D.getMyRoomStage(S.rankIdx, S.maxStage);
+    const bgImg = getMyRoomImage(curRoom && curRoom.img);
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      const iRatio = bgImg.naturalWidth / bgImg.naturalHeight;
+      const cRatio = W / H;
+      let sx = 0, sy = 0, sw = bgImg.naturalWidth, sh = bgImg.naturalHeight;
+      if (iRatio > cRatio) { sw = sh * cRatio; sx = (bgImg.naturalWidth - sw) * 0.5; }
+      else { sh = sw / cRatio; sy = (bgImg.naturalHeight - sh) * 0.5; }
+      ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, W, H);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#2a1d15'); g.addColorStop(1, '#120d0a');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+
+    // Subtle warm indoor vignette & floating sunlit dust motes
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, H * 0.25, W * 0.5, H * 0.5, W * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(8, 6, 12, 0.34)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.36)';
+    myRoomAnim.motes.forEach(m => {
+      m.x = (m.x + m.vx * dt + 1) % 1;
+      m.y = (m.y + m.vy * dt + 0.85) % 0.85;
+      ctx.beginPath();
+      ctx.arc(m.x * W, m.y * H, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    const floorY = H * 0.88;
+
+    // Corner Weapon Display Stand (Minjun's current Excalibur resting peacefully at home!)
+    const wpnSpr = P.getWeaponSprite ? P.getWeaponSprite(stats.activeWeaponSkin) : null;
+    if (wpnSpr) {
+      const sx = W * 0.12, sy = floorY - 2;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath(); ctx.ellipse(sx, sy + 2, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(sx, sy - 22);
+      ctx.rotate(-0.18 + Math.sin(calmFloatTime * 1.4) * 0.03);
+      ctx.shadowColor = 'rgba(250, 204, 21, 0.45)';
+      ctx.shadowBlur = 8;
+      ctx.drawImage(wpnSpr, -22, -26, 44, 44);
+      ctx.restore();
+    }
+
+    // Update Minjun's natural indoor life cycle (walk -> relax/eat/stretch -> walk!)
+    myRoomAnim.timer -= dt;
+    if (myRoomAnim.emoteLife > 0) myRoomAnim.emoteLife = Math.max(0, myRoomAnim.emoteLife - dt);
+    if (myRoomAnim.hopY > 0 || myRoomAnim.hopVy !== 0) {
+      myRoomAnim.hopY += myRoomAnim.hopVy * dt;
+      myRoomAnim.hopVy -= 260 * dt;
+      if (myRoomAnim.hopY <= 0) { myRoomAnim.hopY = 0; myRoomAnim.hopVy = 0; }
+    }
+
+    if (myRoomAnim.state === 'walk') {
+      const dx = myRoomAnim.targetX - myRoomAnim.x;
+      const spd = 0.14;
+      if (Math.abs(dx) < 0.015) {
+        myRoomAnim.x = myRoomAnim.targetX;
+        const activities = [
+          { st: 'rest', em: '☕' },
+          { st: 'eat',  em: '🍜' },
+          { st: 'stretch', em: '✨' },
+          { st: 'rest', em: '🎵' },
+          { st: 'rest', em: '💤' }
+        ];
+        const pick = activities[Math.floor(Math.random() * activities.length)];
+        myRoomAnim.state = pick.st;
+        myRoomAnim.emote = pick.em;
+        myRoomAnim.emoteLife = 2.4;
+        myRoomAnim.timer = 2.6 + Math.random() * 2.2;
+        if (pick.st === 'stretch') myRoomAnim.hopVy = 95;
+      } else {
+        myRoomAnim.facing = dx >= 0 ? 1 : -1;
+        myRoomAnim.x += Math.sign(dx) * Math.min(Math.abs(dx), spd * dt);
+        myRoomAnim.walkPhase += dt * 9.5;
+      }
+    } else {
+      myRoomAnim.walkPhase += dt * 2.4;
+      if (myRoomAnim.timer <= 0) {
+        myRoomAnim.state = 'walk';
+        myRoomAnim.targetX = 0.22 + Math.random() * 0.58;
+        myRoomAnim.timer = 5.0;
+      }
+    }
+
+    // Draw up to 3 unlocked pets living happily on the floor with Minjun!
+    const ownedPets = (D.PETS || []).filter(p => ((S.pets && S.pets[p.id]) || 0) > 0).slice(0, 3);
+    ownedPets.forEach((pet, idx) => {
+      const ps = myRoomAnim.petStates[idx];
+      if (!ps) return;
+      ps.timer -= dt;
+      ps.phase += dt * 4.5;
+      const pdx = ps.tx - ps.x;
+      if (Math.abs(pdx) > 0.012) {
+        ps.facing = pdx >= 0 ? 1 : -1;
+        ps.x += Math.sign(pdx) * Math.min(Math.abs(pdx), 0.08 * dt);
+      } else if (ps.timer <= 0) {
+        ps.tx = Math.max(0.18, Math.min(0.84, myRoomAnim.x + (Math.random() - 0.5) * 0.36));
+        ps.timer = 2.4 + Math.random() * 2.6;
+      }
+      const pSpr = P.getPetSprite ? P.getPetSprite(pet.spriteId) : null;
+      if (!pSpr) return;
+      const px = ps.x * W;
+      const py = floorY + 2 + (idx % 2) * 3;
+      const pSz = Math.min(36, Math.round(H * 0.19));
+      const pBob = Math.abs(Math.sin(ps.phase)) * (Math.abs(pdx) > 0.012 ? 4.5 : 1.5);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.36)';
+      ctx.beginPath(); ctx.ellipse(px, py + 1, pSz * 0.36, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(px, py - pBob);
+      if (ps.facing < 0) ctx.scale(-1, 1);
+      ctx.drawImage(pSpr, -pSz * 0.5, -pSz, pSz, pSz);
+      ctx.restore();
+    });
+
+    // Draw Living Kim Minjun in his real current SD costume!
+    const heroSpr = P.getSdHeroSprite ? P.getSdHeroSprite(stats.activeHeroSkin) : P.getHeroSprite(stats.activeHeroSkin, 0);
+    const hSz = Math.min(78, Math.round(H * 0.42));
+    const hx = myRoomAnim.x * W;
+    const isWalking = myRoomAnim.state === 'walk';
+    const walkBob = isWalking ? Math.abs(Math.sin(myRoomAnim.walkPhase)) * 5.5 : Math.sin(myRoomAnim.walkPhase) * 1.4;
+    const tilt = isWalking ? Math.sin(myRoomAnim.walkPhase) * 0.055 : 0;
+    const squash = (myRoomAnim.state === 'rest' || myRoomAnim.state === 'eat') ? 0.96 : 1.0;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.beginPath(); ctx.ellipse(hx, floorY + 2, hSz * 0.34, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(hx, floorY - walkBob - myRoomAnim.hopY);
+    ctx.rotate(tilt);
+    ctx.scale(myRoomAnim.facing, squash);
+    ctx.drawImage(heroSpr, -hSz * 0.5, -hSz, hSz, hSz);
+    ctx.restore();
+
+    // Subtle minimal living icon floating above Minjun when relaxing/eating/happy (no bulky text dashboard!)
+    if (myRoomAnim.emoteLife > 0 && myRoomAnim.emote) {
+      const emAlpha = Math.min(1, myRoomAnim.emoteLife * 1.2);
+      const emFloat = (2.4 - myRoomAnim.emoteLife) * 6;
+      ctx.save();
+      ctx.globalAlpha = emAlpha;
+      ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(myRoomAnim.emote, hx, floorY - hSz - 8 - emFloat);
+      ctx.restore();
+    }
+  }
+
   function renderParallelRaid(dt, stats) {
     const cvs = document.getElementById('parallel-raid-canvas');
     if (!cvs || S.activeTab !== 'dungeon') return;
@@ -2669,6 +2861,7 @@
     renderWeaponPreview(dt, stats);
     renderBattlefield(dt, stats);
     renderParallelRaid(rawDt, stats);
+    renderMyRoomLiving(rawDt, stats);
   }
 
   function calcBulkCost(baseCost, mult, curLv, discount, mode, budget) {
@@ -3053,111 +3246,58 @@
     panel.classList.toggle('no-scroll-tab', isZeroScroll);
 
     if (renderMode === 'myroom') {
-      const unlockedRooms = (D.MY_ROOMS || []).filter(r => (S.rankIdx || 0) >= r.minRank || (S.maxStage || 1) >= r.minStage);
-      const maxRoom = unlockedRooms[unlockedRooms.length - 1] || D.MY_ROOMS[0];
-      if (typeof S.viewRoomId !== 'number' || S.viewRoomId > maxRoom.id) S.viewRoomId = maxRoom.id;
-      const curRoom = D.MY_ROOMS[S.viewRoomId] || maxRoom;
-      const vaultBonusCash = Math.max(50, Math.floor(st.cashPerSec * Math.max(10, S.estateVaultSec || 0)));
-      const nextRoom = D.MY_ROOMS[maxRoom.id + 1] || null;
-      const unclaimedEp = (D.STORY_EPISODES || []).find(ep =>
-        ((S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage) && !(S.claimedStories || []).includes(ep.id)
-      );
-      if (!S.myRoomEra) S.myRoomEra = curRoom.id >= 31 ? 'cosmos' : (curRoom.id >= 16 ? 'world' : 'korea');
-      const eraRooms = (D.MY_ROOMS || []).filter(r =>
-        S.myRoomEra === 'korea' ? r.id <= 15 : (S.myRoomEra === 'world' ? (r.id >= 16 && r.id <= 30) : r.id >= 31)
-      );
+      const curRoom = D.getMyRoomStage(S.rankIdx, S.maxStage);
+      const nextRoom = D.MY_ROOMS[curRoom.id + 1] || null;
 
-      const topHeader = document.createElement('div');
-      topHeader.className = 'section-box';
-      topHeader.style.cssText = 'padding:5px 7px;';
-      topHeader.innerHTML = `
-        <div class="section-title pixel-font" style="margin-bottom:3px;">
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🏠 ${curRoom.name}</span>
-          <span style="font-size:9px;color:#fde047;flex-shrink:0;">${unlockedRooms.length}/${D.MY_ROOMS.length}단계</span>
-        </div>
-        <div class="drawer-subtabs" style="margin-bottom:4px;">
-          <button class="drawer-subtab-btn pixel-font ${S.myRoomEra === 'korea' ? 'active' : ''}" data-mr-era="korea">🇰🇷 한국 1~16</button>
-          <button class="drawer-subtab-btn pixel-font ${S.myRoomEra === 'world' ? 'active' : ''}" data-mr-era="world">🌍 세계 17~31</button>
-          <button class="drawer-subtab-btn pixel-font ${S.myRoomEra === 'cosmos' ? 'active' : ''}" data-mr-era="cosmos">🚀 우주 32~34</button>
-        </div>
-        <div style="display:flex;gap:3px;flex-wrap:wrap;">
-          ${eraRooms.map(r => {
-            const ok = unlockedRooms.some(u => u.id === r.id);
-            return `<button class="mini-btn mr-sel-btn ${curRoom.id === r.id ? 'active-toggle' : ''}" data-rid="${r.id}" style="padding:1.5px 5px;font-size:8.2px;${ok ? '' : 'opacity:0.42;'}" tabindex="-1">${ok ? '' : '🔒'}${r.id + 1}</button>`;
-          }).join('')}
-        </div>
+      // 1. Pinned 1-Line Current Home Header (No numbered 1~34 selectors!)
+      const topBar = document.createElement('div');
+      topBar.className = 'myroom-slim-bar';
+      topBar.innerHTML = `
+        <span class="pixel-font myroom-cur-name">🏠 ${curRoom.name}</span>
+        <span class="pixel-font" style="font-size:8.6px;color:#fde68a;flex-shrink:0;">${nextRoom ? ('다음: 제' + nextRoom.minStage + '지구') : '👑 최종 완성'}</span>
       `;
-      topHeader.querySelectorAll('[data-mr-era]').forEach(btn => {
-        btn.addEventListener('click', () => { S.myRoomEra = btn.dataset.mrEra; renderActiveTab(); });
-      });
-      topHeader.querySelectorAll('.mr-sel-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const rid = Number(btn.dataset.rid);
-          const rm = D.MY_ROOMS[rid];
-          if (!unlockedRooms.some(u => u.id === rid)) {
-            showToast(`🔒 계급 ${rm.minRank + 1} 또는 제 ${rm.minStage}지구 돌파 시 [${rm.name}] 해금!`);
-            return;
-          }
-          S.viewRoomId = rid;
-          renderActiveTab();
-        });
-      });
-      topTarget.appendChild(topHeader);
+      topTarget.appendChild(topBar);
 
-      const roomStage = document.createElement('div');
-      roomStage.className = 'myroom-stage-wrap';
-      roomStage.innerHTML = `
-        <img src="${curRoom.img}" alt="${curRoom.name}" class="myroom-stage-bg" />
-        <button class="myroom-hotspot ${S.boxes > 0 ? 'hs-ready' : ''}" id="hs-boxes" style="left:19%;top:79%;" tabindex="-1">📦 택배함 (${fmtNum(S.boxes)})</button>
-        <button class="myroom-hotspot ${(S.estateVaultSec || 0) >= 30 ? 'hs-ready' : ''}" id="hs-rent" style="left:28%;top:28%;" tabindex="-1">📅 월세정산 +${fmtKR(vaultBonusCash)}</button>
-        <button class="myroom-hotspot" id="hs-relic" style="left:45%;top:50%;" tabindex="-1">🏆 등기·유물</button>
-        <button class="myroom-hotspot ${(st.activeCookList || []).length < 3 && (S.ingredients || 0) >= 15 ? 'hs-ready' : ''}" id="hs-cook" style="left:65%;top:72%;" tabindex="-1">🍜 밥상 (${(st.activeCookList || []).length}/3)</button>
-        <button class="myroom-hotspot" id="hs-cat" style="left:50%;top:85%;" tabindex="-1">🐱 펫·용병단</button>
-        <button class="myroom-hotspot ${unclaimedEp ? 'hs-ready' : ''}" id="hs-story" style="left:78%;top:32%;" tabindex="-1">📖 인간극장 ${unclaimedEp ? 'NEW!' : ''}</button>
-        ${nextRoom ? `<div class="myroom-hotspot hs-locked" style="left:75%;top:54%;cursor:default;">🔒 ${nextRoom.minStage}지구 다음 집</div>` : `<div class="myroom-hotspot" style="left:77%;top:54%;border-color:#c084fc;color:#e9d5ff;cursor:default;">✨ 34단계 시타델 완성!</div>`}
-      `;
-      roomStage.querySelector('#hs-boxes').addEventListener('click', () => openDrawer('armor'));
-      roomStage.querySelector('#hs-rent').addEventListener('click', () => {
-        if ((S.estateVaultSec || 0) < 5) { openDrawer('realestate'); return; }
-        S.cash += vaultBonusCash;
-        S.estateVaultSec = 0;
-        sound.playSfx('coin_drop');
-        showToast(`📅 보금자리 월세 정산 완료! 🪙+${fmtKR(vaultBonusCash)}`);
-        updateHUD(); renderActiveTab();
+      // 2. Pinned Fixed Live Animated My Room Diorama (Minjun living & moving naturally — ZERO dashboard buttons!)
+      const liveWrap = document.createElement('div');
+      liveWrap.className = 'myroom-living-wrap pinned-diorama';
+      liveWrap.innerHTML = `<canvas id="myroom-living-canvas"></canvas>`;
+      const liveCvs = liveWrap.querySelector('#myroom-living-canvas');
+      liveCvs.addEventListener('click', (e) => {
+        const rect = liveCvs.getBoundingClientRect();
+        const nx = Math.max(0.16, Math.min(0.86, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        myRoomAnim.targetX = nx;
+        myRoomAnim.state = 'walk';
+        myRoomAnim.hopVy = 110;
+        myRoomAnim.emote = '❤️';
+        myRoomAnim.emoteLife = 1.6;
+        sound.playUiClick('tap');
       });
-      roomStage.querySelector('#hs-relic').addEventListener('click', () => openDrawer('rebirth'));
-      roomStage.querySelector('#hs-cook').addEventListener('click', () => openDrawer('cooking'));
-      roomStage.querySelector('#hs-cat').addEventListener('click', () => openDrawer('companions'));
-      roomStage.querySelector('#hs-story').addEventListener('click', () => {
-        if (unclaimedEp) openStoryModal(unclaimedEp);
-        else {
-          const firstUnlocked = (D.STORY_EPISODES || []).find(ep => (S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage) || D.STORY_EPISODES[0];
-          openStoryModal(firstUnlocked);
-        }
-      });
-      panel.appendChild(roomStage);
+      topTarget.appendChild(liveWrap);
 
-      // Compact 1-Line 4-Cut Story Album (Minimal text, instant play!)
-      const albumBox = document.createElement('div');
-      albumBox.className = 'section-box';
-      albumBox.style.cssText = 'padding:5px 6px;display:flex;flex-direction:column;gap:3px;';
-      albumBox.innerHTML = `<div class="section-title pixel-font" style="margin-bottom:1px;"><span>📖 4컷 인간극장 (5부작)</span><span style="color:#fde047;">${(S.claimedStories || []).length}/${D.STORY_EPISODES.length}</span></div>`;
+      // 3. Pinned Fixed 4-Cut Story Title Bar (Scenarios scroll cleanly below!)
+      const albumHead = document.createElement('div');
+      albumHead.className = 'myroom-story-head pixel-font';
+      albumHead.innerHTML = `<span>📖 월세기사 인간극장 (5부작)</span><span style="color:#fde047;">${(S.claimedStories || []).length}/${D.STORY_EPISODES.length}</span>`;
+      topTarget.appendChild(albumHead);
+
+      // 4. Scrollable Scenario List ONLY inside #tab-panel
       (D.STORY_EPISODES || []).forEach(ep => {
         const unlocked = (S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage;
         const claimed = (S.claimedStories || []).includes(ep.id);
         const row = document.createElement('div');
         row.className = 'quest-row-card' + (unlocked && !claimed ? ' ready' : '');
-        row.style.cssText = 'padding:4px 6px;';
+        row.style.cssText = 'padding:4px 7px;';
         row.innerHTML = `
           <div style="flex:1;min-width:0;">
             <div class="pixel-font" style="font-size:9.6px;color:${unlocked ? '#fef3c7' : '#64748b'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${unlocked ? '📖' : '🔒'} ${ep.title}</div>
           </div>
-          <button class="buy-btn" style="min-width:58px;padding:3px 6px;" ${!unlocked ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${claimed ? '보기' : (unlocked ? '수령' : (ep.unlockStage + '지구'))}</div></button>
+          <button class="buy-btn" style="min-width:56px;padding:3px 6px;" ${!unlocked ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${claimed ? '보기' : (unlocked ? '수령' : (ep.unlockStage + '지구'))}</div></button>
         `;
         row.querySelector('.buy-btn').addEventListener('click', () => { if (unlocked) openStoryModal(ep); });
-        albumBox.appendChild(row);
+        panel.appendChild(row);
       });
-      panel.appendChild(albumBox);
+      renderMyRoomLiving(0.016, st);
 
     } else if (renderMode === 'cooking') {
       const cb = S.cookingBuffs || {};

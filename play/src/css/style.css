@@ -2675,3 +2675,50 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   justify-content: center;
 }
 #sd-preview-canvas { width: 92px; height: 92px; display: block; }
+
+/* V11.2.0 Full-Bleed Live Animated My Room Diorama (Zero Clutter, Zero Scroll!) */
+.myroom-slim-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 4px;
+}
+.myroom-cur-name {
+  font-size: 10.2px;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+.myroom-living-wrap {
+  flex: 1 1 auto !important;
+  min-height: 0;
+  width: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1.5px solid #9a6e3e;
+  background: #140f0b;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+.myroom-living-wrap.pinned-diorama {
+  flex: 0 0 auto !important;
+  height: 148px;
+}
+.myroom-story-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 0;
+  font-size: 9.8px;
+  color: #fde68a;
+}
+#myroom-living-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}

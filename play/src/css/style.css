@@ -1081,3 +1081,475 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 @media (pointer: fine) and (min-height: 980px) {
   #app-shell { max-height: 940px; border-radius: 14px; border: 2px solid #2b3242; }
 }
+
+/* ============================================================================
+   V9.0.0 REBORN — WARM WOOD + PARCHMENT HUB, RIVAL TRACK, MY ROOM, COOKING,
+   PARALLEL RAID ARENA, ILLUSTRATED ESTATE MAP & 4-CUT COMIC MODAL
+   ============================================================================ */
+.battle-quick-buffs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 2px;
+  pointer-events: none;
+}
+.qb-pill {
+  font-size: 8.2px;
+  padding: 1.5px 5px;
+  border-radius: 6px;
+  background: rgba(17, 12, 8, 0.84);
+  border: 1px solid #f59e0b;
+  color: #fde68a;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  white-space: nowrap;
+}
+.qb-pill.qb-fever { border-color: #f43f5e; color: #fda4af; background: rgba(76, 5, 25, 0.88); }
+.qb-pill.qb-rent  { border-color: #fbbf24; color: #fef08a; background: rgba(69, 26, 3, 0.90); }
+.qb-pill.qb-cook  { border-color: #34d399; color: #a7f3d0; background: rgba(6, 78, 59, 0.88); }
+
+.rival-cutin {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%) scale(0.92);
+  z-index: 38;
+  width: 90%;
+  max-width: 390px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.96), rgba(245, 208, 122, 0.96));
+  border: 2.5px solid #78350f;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #fde68a;
+  color: #451a03;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.rival-cutin.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Zone 1.5: Warm Wood Rival Overtake Track + My Room / Cooking Quick Strip */
+.rival-hub-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  background: linear-gradient(180deg, #52321b 0%, #3a2111 52%, #29160a 100%);
+  border-top: 2px solid #9a693d;
+  border-bottom: 2px solid #1b0e06;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 185, 0.26);
+  flex-shrink: 0;
+  z-index: 12;
+}
+.hub-wood-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1.5px solid #c68e4f;
+  background: linear-gradient(180deg, #754724 0%, #4e2d15 100%);
+  color: #fef3c7;
+  font-size: 9.8px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,244,214,0.3);
+  flex-shrink: 0;
+}
+.hub-wood-btn:active { transform: translateY(1px); }
+.hub-wood-btn.active-hub {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+}
+.hub-dot-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: #ef4444;
+  border: 1px solid #fef08a;
+  color: #fff;
+  font-size: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hub-cook-cnt {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.65);
+  color: #6ee7b7;
+  font-size: 8.5px;
+}
+.rival-track-center {
+  flex: 1;
+  min-width: 0;
+  background: linear-gradient(180deg, #f5e6c8 0%, #e4caa0 100%);
+  border: 1.5px solid #8a5a32;
+  border-radius: 7px;
+  padding: 2px 7px 3px;
+  box-shadow: inset 0 1px 3px rgba(69, 26, 3, 0.25);
+  cursor: pointer;
+}
+.rival-track-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 8.6px;
+  color: #451a03;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.rival-name-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rival-gap-pill {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #7c2d12;
+  color: #fef3c7;
+  font-size: 8px;
+}
+.rival-bar-rail {
+  position: relative;
+  height: 9px;
+  border-radius: 99px;
+  background: #6b4423;
+  border: 1px solid #451a03;
+  overflow: visible;
+}
+.rival-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24, #34d399);
+  transition: width 0.28s ease;
+}
+.rival-runner-me {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -52%);
+  font-size: 11px;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7));
+  transition: left 0.28s ease;
+}
+.rival-runner-foe {
+  position: absolute;
+  right: -2px;
+  top: 50%;
+  transform: translateY(-52%);
+  font-size: 11px;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7));
+}
+
+/* My Room Illustrated Interactive Hub */
+.myroom-stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #b47b44;
+  background: #1d130c;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+  margin-bottom: 8px;
+}
+.myroom-stage-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.myroom-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 4px 8px;
+  border-radius: 99px;
+  border: 1.5px solid #fde68a;
+  background: rgba(58, 31, 13, 0.90);
+  color: #fef3c7;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.65);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.myroom-hotspot:active { transform: translate(-50%, -50%) scale(0.94); }
+.myroom-hotspot.hs-ready {
+  border-color: #4ade80;
+  background: rgba(6, 78, 59, 0.92);
+  color: #ecfdf5;
+  animation: hsPulse 1.6s infinite;
+}
+.myroom-hotspot.hs-locked {
+  border-color: #94a3b8;
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+}
+@keyframes hsPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+}
+
+/* Cooking Night-Snack 3-Slot & 2x2 Recipe Cards */
+.cook-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cook-slot-card {
+  border-radius: 8px;
+  padding: 6px 5px;
+  text-align: center;
+  border: 1.5px dashed #6b4e35;
+  background: rgba(34, 22, 14, 0.78);
+  color: #94a3b8;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.cook-slot-card.filled {
+  border-style: solid;
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, rgba(92, 48, 19, 0.9), rgba(50, 26, 11, 0.94));
+  color: #fef3c7;
+}
+.cook-recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+.cook-recipe-card {
+  border-radius: 9px;
+  padding: 8px;
+  background: linear-gradient(180deg, #271b13 0%, #19120d 100%);
+  border: 1.5px solid #8a5a32;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+/* Parallel Underground Raid Mini-Canvas */
+.parallel-raid-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #8b5a2b;
+  background: #0d0a14;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+  margin-bottom: 8px;
+}
+.parallel-raid-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 8px;
+  background: linear-gradient(90deg, #2e1a47, #1e132f);
+  border-bottom: 1px solid #6b4e8e;
+  font-size: 9.5px;
+  color: #e9d5ff;
+}
+.parallel-live-pill {
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #34d399;
+  color: #6ee7b7;
+  font-size: 8.5px;
+}
+#parallel-raid-canvas {
+  width: 100%;
+  height: 128px;
+  display: block;
+}
+
+/* Illustrated Real Estate Collection Map */
+.estate-map-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #b47b44;
+  background: #1b140c;
+  margin-bottom: 8px;
+  box-shadow: 0 5px 16px rgba(0,0,0,0.55);
+}
+.estate-map-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.estate-map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 6px;
+  border-radius: 8px;
+  border: 1.5px solid #fbbf24;
+  background: rgba(29, 19, 11, 0.90);
+  color: #fef3c7;
+  font-size: 8.4px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+  text-align: center;
+  line-height: 1.25;
+}
+.estate-map-pin.pin-locked {
+  border-color: #64748b;
+  background: rgba(15, 23, 42, 0.85);
+  color: #94a3b8;
+}
+.estate-map-pin.pin-fever {
+  border-color: #f97316;
+  background: rgba(124, 45, 18, 0.94);
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.8);
+}
+.rent-fever-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  margin-bottom: 7px;
+  background: linear-gradient(90deg, #9a3412, #b45309, #9a3412);
+  border: 1.5px solid #fde047;
+  color: #fef3c7;
+  font-size: 9.8px;
+}
+
+/* 4-Cut Comic Story Modal */
+.story-comic-box {
+  width: 94%;
+  max-width: 440px;
+  background: linear-gradient(180deg, #f8ecd1 0%, #e9d2a4 100%);
+  border: 3px solid #6b3e1b;
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.8), inset 0 0 0 2px #fff7df;
+  color: #3b1d08;
+}
+.story-comic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+}
+.story-comic-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #451a03;
+}
+.story-comic-canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid #5c3314;
+  background: #2b180a;
+}
+.story-comic-canvas-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.story-comic-captions {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  pointer-events: none;
+}
+.sc-cap {
+  align-self: end;
+  margin: 5px;
+  padding: 3.5px 6px;
+  border-radius: 7px;
+  background: rgba(255, 252, 240, 0.94);
+  border: 1.5px solid #451a03;
+  color: #1c1917;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.28;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+}
+.story-comic-reward {
+  margin: 8px 0 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(69, 26, 3, 0.12);
+  border: 1px solid #a16207;
+  text-align: center;
+  font-size: 10.2px;
+  color: #78350f;
+  font-weight: 700;
+}
+.story-claim-btn {
+  width: 100%;
+  padding: 9px;
+  border-radius: 9px;
+  border: 2px solid #fde047;
+  background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+  color: #fffbeb;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(120, 53, 15, 0.45);
+}
+
+/* Weapon Collection Synergy Strip */
+.collection-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  margin-bottom: 6px;
+}
+.coll-chip {
+  flex: 0 0 auto;
+  width: 68px;
+  border-radius: 7px;
+  padding: 4px;
+  background: linear-gradient(180deg, #2b1d12, #1a120b);
+  border: 1px solid #9a693d;
+  text-align: center;
+  color: #fef3c7;
+}
+.coll-chip canvas { width: 32px; height: 32px; display: block; margin: 0 auto 2px; }
+.coll-chip-t { font-size: 8.2px; color: #fde68a; font-weight: 700; }
+.coll-chip-b { font-size: 7.5px; color: #34d399; }
+
+@media (orientation: landscape) and (max-height: 539px) {
+  .rival-hub-strip { display: none; }
+}

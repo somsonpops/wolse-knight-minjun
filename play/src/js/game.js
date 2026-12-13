@@ -13,10 +13,10 @@
   const BACKUP_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_BACKUP';
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
-  const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoBoss'];
-  const APP_VERSION = '8.1.0';
+  const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
+  const APP_VERSION = '9.0.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=810';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=900';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const isNewerVer = (remoteV, localV) => {
@@ -128,6 +128,15 @@
     autoQuest: false,
     autoRebirth: false,
     autoAwaken: false,
+    autoCook: false,
+    ingredients: 30,
+    cookingBuffs: {},
+    rentFeverTimer: 0,
+    estateVaultSec: 0,
+    overtakenRivals: [],
+    claimedStories: [],
+    seenStories: [],
+    raidMode: 'mine',
     buyMult: 1,
     activeTab: 'armor',
     equippedArmor: createInitialArmor(),
@@ -218,6 +227,14 @@
     s.mineLv = Math.floor(safeNum(s.mineLv, 1, 1, 1e9));
     s.vaultLv = Math.floor(safeNum(s.vaultLv, 1, 1, 1e9));
     s.towerFloor = Math.floor(safeNum(s.towerFloor, 0, 0, 1e9));
+    s.ingredients = Math.floor(safeNum(s.ingredients, 30, 0, 1e9));
+    s.rentFeverTimer = safeNum(s.rentFeverTimer, 0, 0, 300);
+    s.estateVaultSec = safeNum(s.estateVaultSec, 0, 0, 3600);
+    s.cookingBuffs = sanitizeNumMap(s.cookingBuffs, 86400);
+    if (!Array.isArray(s.overtakenRivals)) s.overtakenRivals = [];
+    if (!Array.isArray(s.claimedStories)) s.claimedStories = [];
+    if (!Array.isArray(s.seenStories)) s.seenStories = [];
+    if (!['mine', 'vault', 'tower'].includes(s.raidMode)) s.raidMode = 'mine';
     s.questStep = Math.floor(safeNum(s.questStep, 0, 0, 1e9));
     s.marketIdx = Math.floor(safeNum(s.marketIdx, 0, 0, 20));
     s.marketTimer = safeNum(s.marketTimer, 40, 1, 300);
@@ -700,6 +717,27 @@
     const rankAwakCashMult = 1 + (rankObj.awakening || 0) * 0.80;
     const wData = D.getWeaponData(S.weaponTier);
     const qualMeta = getWeaponQualityMeta(S.weaponQuality);
+    // V9.0.0: World-spanning Culinary Buffs (Korea -> Global Michelin -> Cosmic Ambrosia, up to 3 active slots!)
+    const cb = S.cookingBuffs || {};
+    const activeCookList = (D.COOKING_RECIPES || []).filter(r => (cb[r.id] || 0) > 0);
+    const cookAtkMult = ((cb.cook_gimbap || 0) > 0 ? 1.35 : 1.0)
+      * ((cb.cook_michelin || 0) > 0 ? 1.55 : 1.0)
+      * ((cb.cook_ambrosia || 0) > 0 ? 1.80 : 1.0);
+    const cookCashMult = ((cb.cook_ramen || 0) > 0 ? 1.45 : 1.0)
+      * ((cb.cook_michelin || 0) > 0 ? 1.55 : 1.0);
+    const cookBossCritAdd = ((cb.cook_chicken || 0) > 0 ? 60 : 0)
+      + ((cb.cook_ambrosia || 0) > 0 ? 90 : 0);
+    const cookCeilingAdd = (cb.cook_omakase || 0) > 0 ? 10 : 0;
+    const cookStoneMult = ((cb.cook_omakase || 0) > 0 ? 1.40 : 1.0)
+      * ((cb.cook_ambrosia || 0) > 0 ? 1.60 : 1.0);
+    const rentFeverMult = (S.rentFeverTimer || 0) > 0 ? 2.5 : 1.0;
+
+    // V9.0.0: Lower Weapon Collection Passive Synergy (every unlocked sword grants permanent ATK + Rent + Crit!)
+    const unlockedCnt = Math.max(1, (S.unlockedSwords || [0]).length);
+    const weaponCollAtkPct = (unlockedCnt - 1) * 10;
+    const weaponCollCashPct = (unlockedCnt - 1) * 6;
+    const weaponCollCritPct = Math.min(15, Number(((unlockedCnt - 1) * 0.5).toFixed(1)));
+
     // Grounded weapon baseAtk curve (eliminates runaway 2.85^tier inflation!)
     const wBaseAtk = Math.floor(16 * Math.pow(1.19, Math.min(100, S.weaponTier)) * Math.pow(1.095, Math.max(0, S.weaponTier - 100)));
     const rankBaseAtkMult = Math.pow(1.10, Math.min(60, S.rankIdx)) * Math.pow(1.06, Math.max(0, S.rankIdx - 60)) * (1 + (S.rankStep - 1) * 0.04) * (1 + (S.rankTranscend || 0) * 0.65);
@@ -708,7 +746,7 @@
       * (1 + (S.transcendStars || 0) * 0.55)
       * Math.pow(1.07, S.weaponPlus)
       * qualMeta.atkMult
-      * (1 + (S.unlockedSwords.length - 1) * 0.10)
+      * (1 + weaponCollAtkPct / 100)
       * armorAtkMult
       * (1 + reLv('re_10') * 0.08 + reLv('re_14') * 0.12)
       * (1 + compLv('al_10') * 0.08 + compLv('al_4') * 0.03)
@@ -722,17 +760,18 @@
       * petAwakAtkMult
       * (1 + ench.atkPct / 100)
       * (1 + petAtkPct / 100)
+      * cookAtkMult
     ));
-    const critChance = Math.min(95, Number((12 + ench.critChance + compLv('al_7') * 1.5 + petCritChance).toFixed(1)));
-    const critDmg = Math.round(200 + ench.critDmg + compLv('al_8') * 18 + petCritDmg + totalPetAw * 18 + S.grudgeStacks * 12);
+    const critChance = Math.min(95, Number((12 + ench.critChance + compLv('al_7') * 1.5 + petCritChance + weaponCollCritPct).toFixed(1)));
+    const critDmg = Math.round(200 + ench.critDmg + compLv('al_8') * 18 + petCritDmg + totalPetAw * 18 + S.grudgeStacks * 12 + cookBossCritAdd);
     const atkMin = Math.max(1, Math.floor(atk * 0.90));
     const atkMax = Math.max(2, Math.floor(atk * 1.15));
     const critMin = Math.max(2, Math.floor(atkMin * (critDmg / 100)));
     const critMax = Math.max(3, Math.floor(atkMax * (critDmg / 100)));
 
     const rankTransCashMult = (1 + (S.rankTranscend || 0) * 0.60) * rankAwakCashMult;
-    const capitalMult = (1 + relLv('rel_passbook') * 0.25) * (1 + compLv('al_3') * 0.05) * (1 + ench.cashPct / 100) * (1 + petCashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * awakEconMult * mkt.cashM * 1.20;
-    const stoneMult = (1 + relLv('rel_stone') * 0.25 + reLv('re_12') * 0.08) * (1 + compLv('al_5') * 0.05) * (1 + ench.stonePct / 100) * (1 + petStonePct / 100) * subStoneMult * lmStoneMult * awakEconMult * mkt.stoneM * 1.25;
+    const capitalMult = (1 + relLv('rel_passbook') * 0.25) * (1 + compLv('al_3') * 0.05) * (1 + ench.cashPct / 100) * (1 + petCashPct / 100) * (1 + weaponCollCashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * awakEconMult * mkt.cashM * cookCashMult * rentFeverMult * 1.20;
+    const stoneMult = (1 + relLv('rel_stone') * 0.25 + reLv('re_12') * 0.08) * (1 + compLv('al_5') * 0.05) * (1 + ench.stonePct / 100) * (1 + petStonePct / 100) * subStoneMult * lmStoneMult * awakEconMult * mkt.stoneM * cookStoneMult * 1.25;
     const costDiscount = Math.max(0.25, (1 - Math.min(13, relLv('rel_rate')) * 0.05) * mkt.costM);
 
     // Grounded Korean-unit economy: stays cleanly in 원 -> 만원 -> 억원 -> 조원 -> 경원 -> 해원 -> 자원 across 1..5000+ stages!
@@ -759,7 +798,7 @@
       const cMeta = rankObj.ceiling || { name: '초월 유리천장: 반포 프라이빗 가문 심사', baseRate: 1.2, jump: 1.08 };
       ceilingName = cMeta.name;
       const creditBonus = Math.max(0, (creditScore - 350) * 0.014);
-      ceilingPassRate = Math.min(95, Number((cMeta.baseRate + creditBonus + S.grudgeStacks * 2.2 + relLv('rel_hammer') * 1.8 + (mkt.id === 'rally' ? 8.0 : 0)).toFixed(1)));
+      ceilingPassRate = Math.min(95, Number((cMeta.baseRate + creditBonus + S.grudgeStacks * 2.2 + relLv('rel_hammer') * 1.8 + cookCeilingAdd + (mkt.id === 'rally' ? 8.0 : 0)).toFixed(1)));
     }
 
     const boxDropChance = Math.min(85, (16 + compLv('al_1') * 1.5 + relLv('rel_box') * 2.5 + petBoxDrop) * mkt.boxM);
@@ -785,7 +824,9 @@
       atStep10, isCeilingGate, promoteCost, ceilingPassRate, ceilingName,
       boxDropChance, autoAnvilSpeed, successRate, enhanceStoneCost: Math.max(3, Math.floor(rawStoneCost)),
       minArmorTier, weakestSlot, setResonanceMult, avgArmorPlus, armorPolishMult, armorAtkMult, armorCapitalMult, mkt,
-      bossDmgPct: ench.bossDmg + compLv('al_4') * 12 + lmLv('lm_skyline') * 25 + petBossDmgPct, wData,
+      bossDmgPct: ench.bossDmg + compLv('al_4') * 12 + lmLv('lm_skyline') * 25 + petBossDmgPct + cookBossCritAdd, wData,
+      activeCookList, cookAtkMult, cookCashMult, cookBossCritAdd, cookCeilingAdd, cookStoneMult, rentFeverMult,
+      weaponCollAtkPct, weaponCollCashPct, weaponCollCritPct,
       totalSubCount, subAtkMult, subCashMult, lmAtkMult, lmCashMult, lmStoneMult,
       lmSkipLv: lmLv('lm_skip'), lmForgeLv: lmLv('lm_forge'),
       totalCompAw, totalPetAw, compAwakAtkMult, petAwakAtkMult,
@@ -845,6 +886,7 @@
       const nextR = D.getSocialRank(S.rankIdx);
       sound.playSfx('anvil_great2');
       showToast(`🎉 신분 계급 승격! [계급 ${S.rankIdx + 1}: ${nextR.title}] 입성!`);
+      checkStoryUnlockPopup();
       shakeAmount = 6; updateHUD(); renderActiveTab(); return;
     }
     if (Math.random() * 100 < st.ceilingPassRate) {
@@ -857,10 +899,11 @@
       S.qPromote = (S.qPromote || 0) + 1;
       const nextR = D.getSocialRank(S.rankIdx);
       if (nextR.awakening > 0 && nextR.rankInCycle === 1) {
-        showToast(`🌟 [${nextR.awakening}차 각성] 돌입!! ${nextR.shortTitle}부터 초월 승급! (공×3 · 월세×2.5 · 🏅+${breakRelicBonus})`);
+        showToast(`🌟 [${nextR.awakening}차 각성] 돌입!! ${nextR.shortTitle}부터 초월 승급! (🏅+${breakRelicBonus})`);
       } else {
         showToast(`💥 유리천장 파쇄!! [${nextR.awakening > 0 ? (nextR.awakening + '차 각성 ') : ''}${nextR.rankInCycle}급: ${nextR.shortTitle}] 등극! (🏅+${breakRelicBonus})`);
       }
+      checkStoryUnlockPopup();
       shakeAmount = 11;
     } else {
       sound.playSfx('glass_crack');
@@ -1005,6 +1048,99 @@
 
   let enemies = [], deadCorpses = [], heroAfterimages = [], compMotion = {};
   let projectiles = [], floatTexts = [], particles = [], lightningBolts = [];
+  // V9.0.0: Satirical Battlefield Speech Bubbles, Rival Cut-in & Parallel Raid Live State
+  let speechTimer = 2.2, speechSide = 'hero', speechText = '보증금 돌려줘!!', speechLife = 3.2;
+  let rivalCutinTimer = 0;
+  let autoCookTimer = 0;
+  let pRaid = { hp: 100, maxHp: 100, timer: 18, swingP: 0, hitFlash: 0, lootMsg: '', lootLife: 0 };
+
+  function triggerRentFever(reasonLabel) {
+    S.rentFeverTimer = Math.max(S.rentFeverTimer || 0, 25.0);
+    showToast(`🔥 [입주 축하 열일 피버!] ${reasonLabel} — 25초간 월세 ×2.5배 폭주!`);
+  }
+
+  function showRivalCutin(rv) {
+    const el = document.getElementById('rival-cutin');
+    if (!el) return;
+    el.innerHTML = `<div style="font-size:13px;font-weight:900;color:#9a3412;">🏆 라이벌 추월 완료!!</div><div><strong>${rv.ico} ${rv.name}</strong> (제${rv.stage}지구) 격파!</div><div style="color:#047857;font-size:10px;margin-top:2px;">보너스: 💎+${fmtNum(rv.stones)} · 🏅+${fmtNum(rv.relics)} · 🥬+${fmtNum(rv.ingr)}</div>`;
+    el.classList.add('show');
+    rivalCutinTimer = 3.6;
+  }
+
+  function checkRivalOvertake() {
+    if (!Array.isArray(S.overtakenRivals)) S.overtakenRivals = [];
+    (D.RIVALS || []).forEach(rv => {
+      if (S.maxStage >= rv.stage && !S.overtakenRivals.includes(rv.id)) {
+        S.overtakenRivals.push(rv.id);
+        S.stones += rv.stones;
+        S.relicPts = (S.relicPts || 0) + rv.relics;
+        S.ingredients = (S.ingredients || 0) + rv.ingr;
+        sound.playSfx('anvil_god3');
+        showRivalCutin(rv);
+      }
+    });
+  }
+
+  let currentStoryEp = null;
+  function openStoryModal(ep) {
+    if (!ep) return;
+    currentStoryEp = ep;
+    const m = document.getElementById('story-comic-modal');
+    if (!m) return;
+    document.getElementById('story-comic-title').textContent = '📖 ' + ep.title;
+    document.getElementById('story-comic-img').src = ep.img;
+    (ep.panels || []).forEach((txt, i) => {
+      const cap = document.getElementById('sc-cap-' + i);
+      if (cap) cap.textContent = txt;
+    });
+    const claimed = (S.claimedStories || []).includes(ep.id);
+    document.getElementById('story-comic-reward').textContent = claimed
+      ? '✅ 이미 돌파 보상을 수령한 에피소드입니다 (언제든 재감상 가능!)'
+      : ('🎁 돌파 보상: ' + ep.rewardTxt);
+    const btn = document.getElementById('btn-claim-story');
+    if (btn) btn.textContent = claimed ? '✓ 닫기' : '🎁 확인 및 보상 받기';
+    m.classList.add('open');
+  }
+
+  function checkStoryUnlockPopup() {
+    if (!Array.isArray(S.seenStories)) S.seenStories = [];
+    const nextEp = (D.STORY_EPISODES || []).find(ep =>
+      ((S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage) && !S.seenStories.includes(ep.id)
+    );
+    if (nextEp) {
+      S.seenStories.push(nextEp.id);
+      saveStateNow();
+      openStoryModal(nextEp);
+    }
+  }
+
+  function cookDish(recipeId, silent = false) {
+    const rec = (D.COOKING_RECIPES || []).find(r => r.id === recipeId);
+    if (!rec) return false;
+    if ((S.maxStage || 1) < (rec.unlockStage || 1)) {
+      if (!silent) showToast(`🔒 제 ${rec.unlockStage}지구 돌파 시 [${rec.name}] 레시피가 해금됩니다!`);
+      return false;
+    }
+    if (!S.cookingBuffs) S.cookingBuffs = {};
+    const activeKeys = Object.keys(S.cookingBuffs).filter(k => (S.cookingBuffs[k] || 0) > 0);
+    const isAlreadyActive = (S.cookingBuffs[recipeId] || 0) > 0;
+    if (!isAlreadyActive && activeKeys.length >= 3) {
+      if (!silent) showToast('🍜 야식·만찬 버프는 동시에 최대 3개 슬롯까지 적용할 수 있습니다! (기존 메뉴 시간 연장 가능)');
+      return false;
+    }
+    if ((S.ingredients || 0) < rec.cost) {
+      if (!silent) showToast(`🥬 식재료가 부족합니다! (필요 ${rec.cost} / 보유 ${S.ingredients || 0})`);
+      return false;
+    }
+    S.ingredients -= rec.cost;
+    S.cookingBuffs[recipeId] = Math.min(14400, (S.cookingBuffs[recipeId] || 0) + rec.durSec);
+    if (!silent) {
+      sound.playSfx('goblin_catch');
+      showToast(`${rec.icon} [${rec.name}] 조리 완료! ${rec.buffLabel} (+${Math.round(rec.durSec / 60)}분 누적)`);
+    }
+    saveStateNow();
+    return true;
+  }
 
   function spawnWave() {
     enemies = [];
@@ -1140,6 +1276,9 @@
         const stDrop = Math.max(1, Math.floor(stats.stonePerSec * (enemy.isBoss ? 12 : 1.6) + (enemy.isBoss ? 5 : 1)));
         S.stones += stDrop;
       }
+      // V9.0.0: Drop Cooking Ingredients for 자취 밥상 야식 버프!
+      const ingrDrop = enemy.isBoss ? (6 + Math.floor(Math.random() * 5)) : (Math.random() < 0.65 ? 2 : 1);
+      S.ingredients = (S.ingredients || 0) + ingrDrop;
       if (enemy.isBoss && S.stage >= 10) {
         const bossRelicPts = Math.max(1, Math.floor(S.stage / 15));
         S.relicPts = (S.relicPts || 0) + bossRelicPts;
@@ -1169,6 +1308,8 @@
           const prevZone = D.getZoneInfo(S.stage);
           S.stage++;
           if (S.stage > S.maxStage) S.maxStage = S.stage;
+          checkRivalOvertake();
+          checkStoryUnlockPopup();
           const nextZone = D.getZoneInfo(S.stage);
           S.wave = 1;
           if (nextZone.name !== prevZone.name) {
@@ -1732,6 +1873,46 @@
       bCtx.restore();
     });
 
+    // V9.0.0: Crisp 1-Line Satirical Comic Speech Bubbles (Hero & Monster Banter!)
+    if (speechLife > 0 && speechText) {
+      const drawBubble = (cx, cy, txt, isHero) => {
+        bCtx.save();
+        bCtx.font = 'bold 10.5px "Malgun Gothic", sans-serif';
+        const tw = Math.min(185, bCtx.measureText(txt).width + 18);
+        const th = 22;
+        const bx = Math.max(8, Math.min(W - tw - 8, cx - tw * 0.5));
+        const by = Math.max(106, cy - th);
+        const alpha = Math.min(1, speechLife * 2.2);
+        bCtx.globalAlpha = alpha;
+        bCtx.fillStyle = isHero ? '#fffbeb' : '#fef2f2';
+        bCtx.strokeStyle = isHero ? '#78350f' : '#991b1b';
+        bCtx.lineWidth = 1.6;
+        bCtx.beginPath();
+        bCtx.roundRect(bx, by, tw, th, 8);
+        bCtx.fill(); bCtx.stroke();
+        // Little pointer tail
+        const tx = Math.max(bx + 12, Math.min(bx + tw - 12, cx));
+        bCtx.beginPath();
+        bCtx.moveTo(tx - 4, by + th);
+        bCtx.lineTo(tx, by + th + 5);
+        bCtx.lineTo(tx + 4, by + th);
+        bCtx.closePath();
+        bCtx.fill(); bCtx.stroke();
+        bCtx.fillStyle = isHero ? '#451a03' : '#7f1d1d';
+        bCtx.textAlign = 'center';
+        bCtx.textBaseline = 'middle';
+        bCtx.fillText(txt, bx + tw * 0.5, by + th * 0.5 + 0.5, tw - 10);
+        bCtx.restore();
+      };
+      if (speechSide === 'hero') {
+        drawBubble(hk.footX + 6, hk.drawY - 8, speechText, true);
+      } else if (enemies.length > 0) {
+        const fe = enemies[0];
+        const fSz = getEnemyVisualSize(fe);
+        drawBubble(fe.x + fe.lungeOffset, Math.max(128, fe.y - fSz - 24), speechText, false);
+      }
+    }
+
     if (stats.isCeilingGate || glassFlash > 0) {
       const alpha = stats.isCeilingGate ? (0.22 + Math.min(0.35, S.grudgeStacks * 0.015) + glassFlash * 0.4) : glassFlash * 0.5;
       bCtx.strokeStyle = `rgba(125, 211, 252, ${alpha})`;
@@ -2029,6 +2210,29 @@
         }
       } catch (_) {}
     }
+
+    if (S.autoCook) {
+      try {
+        autoCookTimer += stepDt;
+        if (autoCookTimer >= 2.2) {
+          autoCookTimer = 0;
+          if (!S.cookingBuffs) S.cookingBuffs = {};
+          const prefOrder = S.maxStage >= 1510
+            ? ['cook_ambrosia', 'cook_michelin', 'cook_omakase']
+            : (S.maxStage >= 601 ? ['cook_michelin', 'cook_chicken', 'cook_ramen'] : ['cook_gimbap', 'cook_ramen', 'cook_chicken']);
+          let cookedAny = false;
+          prefOrder.forEach(rid => {
+            if ((S.cookingBuffs[rid] || 0) < 300) {
+              if (cookDish(rid, true)) cookedAny = true;
+            }
+          });
+          if (cookedAny) {
+            updateHUD();
+            if (S.activeTab === 'cooking') renderActiveTab();
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   function primeAndRunAutoSystems() {
@@ -2040,7 +2244,117 @@
     autoQuestTimer = 2.0;
     autoRebirthTimer = 2.0;
     autoAwakenTimer = 2.0;
+    autoCookTimer = 3.0;
     runAutoSystems(0.05);
+  }
+
+  function renderParallelRaid(dt, stats) {
+    const cvs = document.getElementById('parallel-raid-canvas');
+    if (!cvs || S.activeTab !== 'dungeon') return;
+    const dBack = document.getElementById('deck-drawer-backdrop');
+    if (!dBack || !dBack.classList.contains('open')) return;
+    const ctx = cvs.getContext('2d');
+    const W = cvs.width, H = cvs.height;
+    pRaid.swingP = (pRaid.swingP + dt * 2.4) % 1;
+    pRaid.timer -= dt;
+    if (pRaid.lootLife > 0) pRaid.lootLife = Math.max(0, pRaid.lootLife - dt);
+    if (pRaid.hitFlash > 0) pRaid.hitFlash = Math.max(0, pRaid.hitFlash - dt);
+    const dmgStep = dt * (pRaid.maxHp / 5.5);
+    pRaid.hp -= dmgStep;
+    if (pRaid.hp <= 0 || pRaid.timer <= 0) {
+      pRaid.hp = pRaid.maxHp;
+      pRaid.timer = 18;
+      pRaid.hitFlash = 0.35;
+      // Grant real live mini-raid drip rewards while watching the parallel dungeon!
+      if (S.raidMode === 'mine') {
+        const gSt = Math.max(4, Math.floor(stats.stonePerSec * 12 + S.mineLv * 3));
+        S.stones += gSt;
+        pRaid.lootMsg = `⛏️ 병렬 채굴 +💎${fmtNum(gSt)}`;
+      } else if (S.raidMode === 'vault') {
+        const gCash = Math.max(120, Math.floor(stats.cashPerSec * 15 + 200));
+        S.cash += gCash;
+        S.ingredients = (S.ingredients || 0) + 4;
+        pRaid.lootMsg = `💼 금고 압류 +${fmtKR(gCash)} · 🥬+4`;
+      } else {
+        S.relicPts = (S.relicPts || 0) + 1;
+        pRaid.lootMsg = `🗼 탑 수련 +🏅1 가점석!`;
+      }
+      pRaid.lootLife = 1.8;
+    }
+
+    // Draw underground crystal cavern backdrop
+    const bgImg = P.getBiomeImage ? P.getBiomeImage('underground') : null;
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      ctx.drawImage(bgImg, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(10, 6, 20, 0.32)';
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#1e1035'); g.addColorStop(1, '#0b0816');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+
+    // Floor line
+    ctx.fillStyle = 'rgba(20, 14, 34, 0.72)';
+    ctx.fillRect(0, H - 24, W, 24);
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, H - 24); ctx.lineTo(W, H - 24); ctx.stroke();
+
+    // Hero on left slashing right
+    const heroSpr = P.getSdHeroSprite ? P.getSdHeroSprite(stats.activeHeroSkin) : P.getHeroSprite(stats.activeHeroSkin, 0);
+    const wpnSpr = P.getWeaponSprite(stats.activeWeaponSkin);
+    const hx = 96 + Math.sin(pRaid.swingP * Math.PI) * 14;
+    const hy = H - 14;
+    ctx.drawImage(heroSpr, hx - 32, hy - 64, 64, 64);
+    ctx.save();
+    ctx.translate(hx + 18, hy - 28);
+    ctx.rotate(-0.9 + Math.sin(pRaid.swingP * Math.PI) * 1.9);
+    ctx.drawImage(wpnSpr, -12, -40, 48, 48);
+    ctx.restore();
+
+    // Slash arc
+    if (pRaid.swingP > 0.35 && pRaid.swingP < 0.78) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = S.raidMode === 'mine' ? '#c084fc' : (S.raidMode === 'vault' ? '#fbbf24' : '#38bdf8');
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(hx + 68, hy - 34, 34, -0.8, 0.8);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Raid Boss on right
+    const bType = S.raidMode === 'mine' ? 2 : (S.raidMode === 'vault' ? 4 : 0);
+    const bossSpr = P.getMonsterSprite(bType, true);
+    const bx = W - 102 + (pRaid.swingP > 0.45 && pRaid.swingP < 0.65 ? 6 : 0);
+    ctx.save();
+    ctx.translate(bx, hy);
+    ctx.scale(-1, 1);
+    ctx.drawImage(bossSpr, -46, -92, 92, 92);
+    ctx.restore();
+
+    // Boss HP Bar & Timer
+    const pct = Math.max(0, Math.min(1, pRaid.hp / pRaid.maxHp));
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(14, 8, W - 28, 12);
+    ctx.fillStyle = S.raidMode === 'mine' ? '#a855f7' : (S.raidMode === 'vault' ? '#f59e0b' : '#38bdf8');
+    ctx.fillRect(16, 10, (W - 32) * pct, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 9.5px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    const rTitle = S.raidMode === 'mine' ? `폭주 광산 골렘 Lv.${S.mineLv}` : (S.raidMode === 'vault' ? `전세사기 비밀금고 Lv.${S.vaultLv}` : `청약 무한의 탑 ${S.towerFloor}F 수호자`);
+    ctx.fillText(`${rTitle} · HP ${Math.round(pct * 100)}% (${Math.ceil(pRaid.timer)}s)`, W * 0.5, 17);
+
+    if (pRaid.lootLife > 0 && pRaid.lootMsg) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, pRaid.lootLife);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 11.5px "Malgun Gothic", sans-serif';
+      ctx.fillText(pRaid.lootMsg, W * 0.5, H - 44 - (1.8 - pRaid.lootLife) * 14);
+      ctx.restore();
+    }
   }
 
   function updateSimulation(rawDt) {
@@ -2052,6 +2366,37 @@
     }
     if (stats.cashPerSec > 0) S.cash += stats.cashPerSec * rawDt;
     if (stats.stonePerSec > 0) S.stones += stats.stonePerSec * rawDt;
+    S.estateVaultSec = Math.min(600, (S.estateVaultSec || 0) + rawDt);
+    if ((S.rentFeverTimer || 0) > 0) S.rentFeverTimer = Math.max(0, S.rentFeverTimer - rawDt);
+    if (S.cookingBuffs) {
+      Object.keys(S.cookingBuffs).forEach(k => {
+        if (S.cookingBuffs[k] > 0) S.cookingBuffs[k] = Math.max(0, S.cookingBuffs[k] - rawDt);
+      });
+    }
+    if (rivalCutinTimer > 0) {
+      rivalCutinTimer -= rawDt;
+      if (rivalCutinTimer <= 0) {
+        const rc = document.getElementById('rival-cutin');
+        if (rc) rc.classList.remove('show');
+      }
+    }
+    // Era-Aware Satirical Speech Bubble rotation (Korea -> Global World Tour -> Cosmic Space!)
+    speechTimer -= rawDt;
+    if (speechLife > 0) speechLife = Math.max(0, speechLife - rawDt);
+    if (speechTimer <= 0) {
+      speechTimer = 4.6 + Math.random() * 1.4;
+      speechSide = (speechSide === 'hero' && enemies.length > 0) ? 'monster' : 'hero';
+      let pool;
+      if (S.stage >= 1510) {
+        pool = speechSide === 'hero' ? (D.COSMOS_HERO_SPEECH_LINES || D.HERO_SPEECH_LINES) : (D.COSMOS_MONSTER_SPEECH_LINES || D.MONSTER_SPEECH_LINES);
+      } else if (S.stage >= 601) {
+        pool = speechSide === 'hero' ? (D.WORLD_HERO_SPEECH_LINES || D.HERO_SPEECH_LINES) : (D.WORLD_MONSTER_SPEECH_LINES || D.MONSTER_SPEECH_LINES);
+      } else {
+        pool = speechSide === 'hero' ? (D.HERO_SPEECH_LINES || []) : (D.MONSTER_SPEECH_LINES || []);
+      }
+      speechText = pool[Math.floor(Math.random() * pool.length)] || '';
+      speechLife = 3.1;
+    }
     if (glassFlash > 0) glassFlash = Math.max(0, glassFlash - rawDt);
     if (S.feverTimer > 0) {
       S.feverTimer = Math.max(0, S.feverTimer - rawDt);
@@ -2283,6 +2628,7 @@
 
     renderWeaponPreview(dt, stats);
     renderBattlefield(dt, stats);
+    renderParallelRaid(rawDt, stats);
   }
 
   function calcBulkCost(baseCost, mult, curLv, discount, mode, budget) {
@@ -2460,8 +2806,49 @@
     }
     const autoHubBtn = document.getElementById('btn-auto-hub');
     if (autoHubBtn) {
-      const anyAuto = !!(S.autoAnvil || S.autoArmorAI || S.autoDungeonAI || S.autoBox || S.autoPromote || S.autoQuest || S.autoRebirth || S.autoAwaken);
+      const anyAuto = !!(S.autoAnvil || S.autoArmorAI || S.autoDungeonAI || S.autoBox || S.autoPromote || S.autoQuest || S.autoRebirth || S.autoAwaken || S.autoCook);
       autoHubBtn.classList.toggle('active-toggle', anyAuto);
+    }
+
+    // V9.0.0: Rival Overtake Track, My Room Badge, Cooking Counter & Battlefield Quick Buffs
+    const nextRv = D.getNextRival(S.maxStage);
+    const rvNameEl = document.getElementById('rival-name-txt');
+    const rvGapEl = document.getElementById('rival-gap-pill');
+    const rvFillEl = document.getElementById('rival-bar-fill');
+    const rvMeEl = document.getElementById('rival-runner-me');
+    const rvFoeEl = document.getElementById('rival-runner-foe');
+    if (nextRv && rvNameEl) {
+      const span = Math.max(1, nextRv.stage - (nextRv.prevStage || 1));
+      const pct = Math.max(6, Math.min(96, ((S.maxStage - (nextRv.prevStage || 1)) / span) * 100));
+      const gap = Math.max(1, nextRv.stage - S.maxStage);
+      rvNameEl.textContent = `🏆 ${nextRv.name}`;
+      if (rvGapEl) rvGapEl.textContent = `추월 ${gap}지구 전!`;
+      if (rvFillEl) rvFillEl.style.width = `${pct.toFixed(1)}%`;
+      if (rvMeEl) rvMeEl.style.left = `${pct.toFixed(1)}%`;
+      if (rvFoeEl) rvFoeEl.textContent = nextRv.ico || '🏁';
+    }
+    const cookCntEl = document.getElementById('badge-cook-cnt');
+    if (cookCntEl) cookCntEl.textContent = `${(st.activeCookList || []).length}/3`;
+    const myRoomBtn = document.getElementById('btn-open-myroom');
+    const cookBtn = document.getElementById('btn-open-cooking');
+    const drawerOpen = !!(drawerBackdrop && drawerBackdrop.classList.contains('open'));
+    if (myRoomBtn) myRoomBtn.classList.toggle('active-hub', drawerOpen && S.activeTab === 'myroom');
+    if (cookBtn) cookBtn.classList.toggle('active-hub', drawerOpen && S.activeTab === 'cooking');
+    const myRoomDot = document.getElementById('badge-myroom');
+    if (myRoomDot) {
+      const hasUnclaimedStory = (D.STORY_EPISODES || []).some(ep =>
+        ((S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage) && !(S.claimedStories || []).includes(ep.id)
+      );
+      myRoomDot.style.display = (hasUnclaimedStory || (S.estateVaultSec || 0) >= 60) ? 'inline-flex' : 'none';
+      myRoomDot.textContent = hasUnclaimedStory ? '!' : '💰';
+    }
+    const qbWrap = document.getElementById('battle-quick-buffs');
+    if (qbWrap) {
+      const pills = [];
+      if (S.feverTimer > 0) pills.push(`<span class="qb-pill qb-fever">⚒️모루피버 ${Math.ceil(S.feverTimer)}s</span>`);
+      if ((S.rentFeverTimer || 0) > 0) pills.push(`<span class="qb-pill qb-rent">🔥열일×2.5 ${Math.ceil(S.rentFeverTimer)}s</span>`);
+      if ((st.activeCookList || []).length > 0) pills.push(`<span class="qb-pill qb-cook">🍜만찬 ${(st.activeCookList || []).length}/3</span>`);
+      qbWrap.innerHTML = pills.join('');
     }
 
     const anvilDock = document.getElementById('anvil-dock');
@@ -2570,7 +2957,163 @@
     if (stickyTop) stickyTop.innerHTML = '';
     const topTarget = stickyTop || panel;
 
-    if (S.activeTab === 'armor') {
+    if (S.activeTab === 'myroom') {
+      const unlockedRooms = (D.MY_ROOMS || []).filter(r => (S.rankIdx || 0) >= r.minRank || (S.maxStage || 1) >= r.minStage);
+      const maxRoom = unlockedRooms[unlockedRooms.length - 1] || D.MY_ROOMS[0];
+      if (typeof S.viewRoomId !== 'number' || S.viewRoomId > maxRoom.id) S.viewRoomId = maxRoom.id;
+      const curRoom = D.MY_ROOMS[S.viewRoomId] || maxRoom;
+      const vaultBonusCash = Math.max(50, Math.floor(st.cashPerSec * Math.max(10, S.estateVaultSec || 0)));
+      const nextRoom = D.MY_ROOMS[maxRoom.id + 1] || null;
+      const unclaimedEp = (D.STORY_EPISODES || []).find(ep =>
+        ((S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage) && !(S.claimedStories || []).includes(ep.id)
+      );
+
+      const topHeader = document.createElement('div');
+      topHeader.className = 'section-box';
+      topHeader.innerHTML = `
+        <div class="section-title pixel-font">
+          <span>🏠 ${curRoom.name}</span>
+          <span style="font-size:9.5px;color:#fde047;">해금 ${unlockedRooms.length}/${D.MY_ROOMS.length}단계</span>
+        </div>
+        <div style="font-size:9.4px;color:#cbd5e1;margin-bottom:5px;">${curRoom.desc}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${D.MY_ROOMS.map(r => {
+            const ok = unlockedRooms.some(u => u.id === r.id);
+            return `<button class="mini-btn mr-sel-btn ${curRoom.id === r.id ? 'active-toggle' : ''}" data-rid="${r.id}" style="padding:2px 6px;font-size:8.6px;${ok ? '' : 'opacity:0.45;'}" tabindex="-1">${ok ? '' : '🔒'}${r.id + 1}단계</button>`;
+          }).join('')}
+        </div>
+      `;
+      topHeader.querySelectorAll('.mr-sel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rid = Number(btn.dataset.rid);
+          const rm = D.MY_ROOMS[rid];
+          if (!unlockedRooms.some(u => u.id === rid)) {
+            showToast(`🔒 계급 ${rm.minRank + 1} 또는 제 ${rm.minStage}지구 돌파 시 [${rm.name}] 해금!`);
+            return;
+          }
+          S.viewRoomId = rid;
+          renderActiveTab();
+        });
+      });
+      topTarget.appendChild(topHeader);
+
+      const roomStage = document.createElement('div');
+      roomStage.className = 'myroom-stage-wrap';
+      roomStage.innerHTML = `
+        <img src="${curRoom.img}" alt="${curRoom.name}" class="myroom-stage-bg" />
+        <button class="myroom-hotspot ${S.boxes > 0 ? 'hs-ready' : ''}" id="hs-boxes" style="left:19%;top:79%;" tabindex="-1">📦 택배함 (${fmtNum(S.boxes)})</button>
+        <button class="myroom-hotspot ${(S.estateVaultSec || 0) >= 30 ? 'hs-ready' : ''}" id="hs-rent" style="left:28%;top:28%;" tabindex="-1">📅 월세정산 +${fmtKR(vaultBonusCash)}</button>
+        <button class="myroom-hotspot" id="hs-relic" style="left:45%;top:50%;" tabindex="-1">🏆 등기·유물</button>
+        <button class="myroom-hotspot ${(st.activeCookList || []).length < 3 && (S.ingredients || 0) >= 15 ? 'hs-ready' : ''}" id="hs-cook" style="left:65%;top:72%;" tabindex="-1">🍜 밥상 (${(st.activeCookList || []).length}/3)</button>
+        <button class="myroom-hotspot" id="hs-cat" style="left:50%;top:85%;" tabindex="-1">🐱 펫·용병단</button>
+        <button class="myroom-hotspot ${unclaimedEp ? 'hs-ready' : ''}" id="hs-story" style="left:78%;top:32%;" tabindex="-1">📖 인간극장 ${unclaimedEp ? 'NEW!' : ''}</button>
+        ${nextRoom ? `<div class="myroom-hotspot hs-locked" style="left:77%;top:54%;cursor:default;">🔒 ${nextRoom.minStage}지구 다음 보금자리</div>` : `<div class="myroom-hotspot" style="left:78%;top:54%;border-color:#c084fc;color:#e9d5ff;cursor:default;">✨ 우주 시타델 완성!</div>`}
+      `;
+      roomStage.querySelector('#hs-boxes').addEventListener('click', () => openDrawer('armor'));
+      roomStage.querySelector('#hs-rent').addEventListener('click', () => {
+        if ((S.estateVaultSec || 0) < 5) { openDrawer('realestate'); return; }
+        S.cash += vaultBonusCash;
+        S.estateVaultSec = 0;
+        sound.playSfx('coin_drop');
+        showToast(`📅 보금자리 월세 정산 완료! 🪙+${fmtKR(vaultBonusCash)}`);
+        updateHUD(); renderActiveTab();
+      });
+      roomStage.querySelector('#hs-relic').addEventListener('click', () => openDrawer('rebirth'));
+      roomStage.querySelector('#hs-cook').addEventListener('click', () => openDrawer('cooking'));
+      roomStage.querySelector('#hs-cat').addEventListener('click', () => openDrawer('companions'));
+      roomStage.querySelector('#hs-story').addEventListener('click', () => {
+        if (unclaimedEp) openStoryModal(unclaimedEp);
+        else {
+          const firstUnlocked = (D.STORY_EPISODES || []).find(ep => (S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage) || D.STORY_EPISODES[0];
+          openStoryModal(firstUnlocked);
+        }
+      });
+      panel.appendChild(roomStage);
+
+      // Full-Saga 4-Cut Story Timeline Album (Korea -> Banpo -> World -> Cosmos!)
+      const albumBox = document.createElement('div');
+      albumBox.className = 'section-box';
+      albumBox.innerHTML = `<div class="section-title pixel-font"><span>📖 월세기사 인간극장 4컷 앨범 (전체 서사 5부작)</span><span style="color:#fde047;">${(S.claimedStories || []).length}/${D.STORY_EPISODES.length}</span></div>`;
+      (D.STORY_EPISODES || []).forEach(ep => {
+        const unlocked = (S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage;
+        const claimed = (S.claimedStories || []).includes(ep.id);
+        const row = document.createElement('div');
+        row.className = 'quest-row-card' + (unlocked && !claimed ? ' ready' : '');
+        row.innerHTML = `
+          <div style="flex:1;min-width:0;">
+            <div class="pixel-font" style="font-size:10.5px;color:${unlocked ? '#fef3c7' : '#64748b'};">${unlocked ? '📖' : '🔒'} ${ep.title}</div>
+            <div style="font-size:8.8px;color:${claimed ? '#34d399' : '#fde047'};margin-top:2px;">${claimed ? '✅ 보상 수령 완료 · 클릭하여 4컷 만화 재감상' : (unlocked ? ep.rewardTxt : `해금 조건: 계급 ${ep.unlockRank + 1} 또는 제 ${ep.unlockStage}지구`)}</div>
+          </div>
+          <button class="buy-btn" ${!unlocked ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${claimed ? '다시보기' : (unlocked ? '감상·수령' : '잠김')}</div></button>
+        `;
+        row.querySelector('.buy-btn').addEventListener('click', () => { if (unlocked) openStoryModal(ep); });
+        albumBox.appendChild(row);
+      });
+      panel.appendChild(albumBox);
+
+    } else if (S.activeTab === 'cooking') {
+      const cb = S.cookingBuffs || {};
+      const activeList = st.activeCookList || [];
+      const fmtMinSec = sec => {
+        const s = Math.max(0, Math.ceil(sec));
+        return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`;
+      };
+      const topC = document.createElement('div');
+      topC.className = 'section-box';
+      topC.innerHTML = `
+        <div class="section-title pixel-font">
+          <span>🍜 세계관 미식 밥상 (자취 → 글로벌 → 우주 만찬)</span>
+          <span style="color:#4ade80;">🥬 식재료 ${fmtNum(S.ingredients || 0)}</span>
+        </div>
+        <div style="font-size:9.3px;color:#cbd5e1;margin-bottom:6px;">몬스터 처치로 🥬식재료를 모아 조리! 최대 <strong>3슬롯 동시 적용</strong> · 재조리 시 버프 시간 누적!</div>
+        <div class="cook-slot-grid">
+          ${[0, 1, 2].map(i => {
+            const item = activeList[i];
+            if (!item) return `<div class="cook-slot-card"><div style="font-size:15px;">➕</div><div style="font-size:9px;">빈 야식 슬롯</div></div>`;
+            return `<div class="cook-slot-card filled">
+              <div style="font-size:18px;">${item.icon}</div>
+              <div class="pixel-font" style="font-size:9.2px;color:#fef3c7;">${item.name}</div>
+              <div style="font-size:8.4px;color:#6ee7b7;">${item.buffLabel}</div>
+              <div style="font-size:8.4px;color:#fde047;">⏱ ${fmtMinSec(cb[item.id] || 0)}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+      topTarget.appendChild(topC);
+
+      const grid = document.createElement('div');
+      grid.className = 'cook-recipe-grid';
+      (D.COOKING_RECIPES || []).forEach(rec => {
+        const unlocked = (S.maxStage || 1) >= (rec.unlockStage || 1);
+        const rem = cb[rec.id] || 0;
+        const canAfford = (S.ingredients || 0) >= rec.cost;
+        const canSlot = rem > 0 || activeList.length < 3;
+        const card = document.createElement('div');
+        card.className = 'cook-recipe-card';
+        card.style.opacity = unlocked ? '1' : '0.58';
+        card.innerHTML = `
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <span style="font-size:18px;">${rec.icon}</span>
+              <span class="item-lv" style="font-size:8.2px;">${rec.era}</span>
+            </div>
+            <div class="pixel-font" style="font-size:10.5px;color:#fef3c7;margin-top:3px;">${rec.name}</div>
+            <div style="font-size:9px;color:#34d399;font-weight:700;margin-top:2px;">${rec.buffLabel}</div>
+            <div style="font-size:8.4px;color:#94a3b8;margin-top:2px;line-height:1.35;">${unlocked ? rec.desc : `🔒 제 ${rec.unlockStage}지구 돌파 해금`}</div>
+          </div>
+          <button class="btn-enhance" style="width:100%;padding:5px 7px;font-size:9.8px;" ${(!unlocked || !canAfford || !canSlot) ? 'disabled' : ''}>
+            <span class="pixel-font">${rem > 0 ? '⏱ 시간연장' : '🍳 조리·장착'}</span>
+            <span>🥬${rec.cost}</span>
+          </button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          if (cookDish(rec.id, false)) { updateHUD(); renderActiveTab(); }
+        });
+        grid.appendChild(card);
+      });
+      panel.appendChild(grid);
+
+    } else if (S.activeTab === 'armor') {
       const nextSetTier = st.minArmorTier < 3 ? 4 : (st.minArmorTier < 7 ? 8 : (st.minArmorTier < 11 ? 12 : 16));
       const weakLabel = (D.ARMOR_SLOTS.find(x => x.slot === st.weakestSlot) || D.ARMOR_SLOTS[0]).label;
       const goldenProg = (S.boxesOpened || 0) % 50;
@@ -2693,7 +3236,98 @@
       panel.appendChild(grid);
 
     } else if (S.activeTab === 'realestate') {
-      topTarget.appendChild(makeInlineMultBar('🏢 부동산 포트폴리오 (월세·강화석 자동 생산)'));
+      if (!S.estateMapEra) S.estateMapEra = S.maxStage >= 1510 ? 'cosmos' : (S.maxStage >= 601 ? 'world' : 'korea');
+      const vaultCash = Math.max(30, Math.floor(st.cashPerSec * Math.max(8, S.estateVaultSec || 0)));
+
+      if ((S.rentFeverTimer || 0) > 0) {
+        const fb = document.createElement('div');
+        fb.className = 'rent-fever-banner pixel-font';
+        fb.innerHTML = `<span>🔥 입주 축하 열일 피버! 월세 ×2.5배 폭주 중</span><strong>${Math.ceil(S.rentFeverTimer)}초</strong>`;
+        topTarget.appendChild(fb);
+      }
+
+      const eraBar = document.createElement('div');
+      eraBar.className = 'drawer-subtabs';
+      eraBar.innerHTML = `
+        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'korea' ? 'active' : ''}" data-era="korea">🇰🇷 대한민국 지도</button>
+        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'world' ? 'active' : ''}" data-era="world">🌍 세계 GDP 지도</button>
+        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'cosmos' ? 'active' : ''}" data-era="cosmos">🚀 우주 성도</button>
+      `;
+      eraBar.querySelectorAll('[data-era]').forEach(b => b.addEventListener('click', () => {
+        S.estateMapEra = b.dataset.era;
+        renderActiveTab();
+      }));
+      topTarget.appendChild(eraBar);
+      topTarget.appendChild(makeInlineMultBar('🏢 부동산 수금 지도 & 포트폴리오 (매입 시 25초 열일피버!)'));
+
+      // 3-Era Illustrated Interactive Collection Map (Korea -> Global GDP -> Cosmos!)
+      const mapCfg = {
+        korea: {
+          img: 'public/assets/ui/realestate_map_bg.jpg',
+          pins: [
+            { reId: 're_1',  lbl: '미아·지방',  x: 18, y: 42 },
+            { reId: 're_3',  lbl: '동탄 GTX',   x: 42, y: 78 },
+            { reId: 're_5',  lbl: '광교 호수',  x: 52, y: 58 },
+            { reId: 're_6',  lbl: '판교 IT',    x: 64, y: 50 },
+            { reId: 're_8',  lbl: '강남 빌딩',  x: 78, y: 36 },
+            { reId: 're_10', lbl: '반포 펜트',  x: 84, y: 24 }
+          ]
+        },
+        world: {
+          img: 'public/assets/bg_biome_10_manhattan.jpg',
+          pins: [
+            { reId: 're_11', lbl: '🇯🇵 도쿄·🇫🇷 파리', x: 26, y: 34 },
+            { reId: 're_12', lbl: '🇺🇸 뉴욕·🇦🇪 두바이', x: 74, y: 38 },
+            { reId: 're_10', lbl: '🇰🇷 서울 본부', x: 50, y: 72 }
+          ]
+        },
+        cosmos: {
+          img: 'public/assets/bg_biome_14_galaxy.jpg',
+          pins: [
+            { reId: 're_13', lbl: '🌕 달·화성·토성 돔', x: 32, y: 44 },
+            { reId: 're_14', lbl: '🕳️ M87* 블랙홀 시타델', x: 72, y: 36 }
+          ]
+        }
+      }[S.estateMapEra] || {};
+
+      const mapWrap = document.createElement('div');
+      mapWrap.className = 'estate-map-box';
+      const pinsHtml = (mapCfg.pins || []).map(pin => {
+        const reObj = D.REAL_ESTATES.find(r => r.id === pin.reId);
+        if (!reObj) return '';
+        const lv = S.realEstates[reObj.id] || 0;
+        const ok = S.maxStage >= reObj.unlockStage;
+        const cls = !ok ? 'pin-locked' : ((S.rentFeverTimer || 0) > 0 && lv > 0 ? 'pin-fever' : '');
+        return `<button class="estate-map-pin ${cls}" data-pin-re="${reObj.id}" style="left:${pin.x}%;top:${pin.y}%;" tabindex="-1">
+          <div>${ok ? (lv > 0 ? '🪙 ' : '🏗️ ') : '🔒 '}${pin.lbl}</div>
+          <div style="font-size:7.6px;color:${ok ? '#fde047' : '#94a3b8'};">${ok ? ('Lv.' + lv) : (reObj.unlockStage + '지구')}</div>
+        </button>`;
+      }).join('');
+      mapWrap.innerHTML = `
+        <img src="${mapCfg.img}" alt="신도시 수금 지도" class="estate-map-img" />
+        ${pinsHtml}
+        <button class="btn-enhance evolve-ready" id="btn-map-collect-all" style="position:absolute;right:7px;bottom:7px;padding:5px 10px;font-size:10px;width:auto;" tabindex="-1">
+          <span class="pixel-font">💰 일괄 수금 +${fmtKR(vaultCash)}</span>
+        </button>
+      `;
+      const collectVault = () => {
+        S.cash += vaultCash;
+        S.estateVaultSec = 0;
+        sound.playSfx('coin_drop');
+        showToast(`💰 신도시·우주 월세 일괄 수금! 🪙+${fmtKR(vaultCash)}`);
+        updateHUD(); renderActiveTab();
+      };
+      mapWrap.querySelector('#btn-map-collect-all').addEventListener('click', collectVault);
+      mapWrap.querySelectorAll('.estate-map-pin').forEach(pBtn => {
+        pBtn.addEventListener('click', () => {
+          const reObj = D.REAL_ESTATES.find(r => r.id === pBtn.dataset.pinRe);
+          if (!reObj) return;
+          if (S.maxStage < reObj.unlockStage) { showToast(`🔒 제 ${reObj.unlockStage}지구 돌파 시 [${reObj.name}] 해금!`); return; }
+          collectVault();
+        });
+      });
+      panel.appendChild(mapWrap);
+
       D.REAL_ESTATES.forEach(re => {
         const lv = S.realEstates[re.id] || 0;
         const unlocked = S.maxStage >= re.unlockStage;
@@ -2718,7 +3352,9 @@
           if (!b.canBuy) return;
           S.cash -= b.cost;
           S.realEstates[re.id] = (S.realEstates[re.id] || 0) + b.count;
-          sound.playSfx('deed_stamp'); updateHUD(); renderActiveTab();
+          sound.playSfx('deed_stamp');
+          triggerRentFever(re.name);
+          updateHUD(); renderActiveTab();
         });
         panel.appendChild(card);
       });
@@ -2904,6 +3540,7 @@
             const prevLv = S.companions[comp.id] || 0;
             S.companions[comp.id] = prevLv + b.count;
             sound.playSfx('coin_drop');
+            if (prevLv === 0) triggerRentFever(comp.name + ' 신규 영입!');
             if (prevLv < 15 && S.companions[comp.id] >= 15) {
               if (S.companionSkins) delete S.companionSkins[comp.id];
               showToast(`🎀 ${comp.name} 2단계 일러스트 [${comp.tiers[1]}] 진화!!`);
@@ -2938,15 +3575,33 @@
       header.className = 'section-box';
       header.innerHTML = `
         <div class="section-title pixel-font">
-          <span>🗝️ 지하감옥 3대 특수 토벌</span>
+          <span>🗝️ 지하감옥: 상·하단 분할 병렬 토벌</span>
           <div style="display:flex;gap:5px;align-items:center;">
             <button id="btn-dungeon-ai-quick" class="mini-btn ${S.autoDungeonAI ? 'active-toggle' : ''}" style="padding:2px 6px;font-size:8.6px;" tabindex="-1">🤖AI토벌 ${S.autoDungeonAI ? 'ON' : 'OFF'}</button>
             <span style="color:#fb923c;">🎫 ${Math.floor(S.tickets)}/12장</span>
           </div>
         </div>
-        <div style="font-size:9.6px;color:#94a3b8;">AI토벌 ON 시 무한의 탑 자동 등반 &amp; 출입증 충전마다 광산·금고 자동 토벌!</div>
+        <div class="drawer-subtabs" style="margin-bottom:5px;">
+          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'mine' ? 'active' : ''}" data-rmode="mine">⛏️ 광산 골렘</button>
+          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'vault' ? 'active' : ''}" data-rmode="vault">💼 비밀금고</button>
+          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'tower' ? 'active' : ''}" data-rmode="tower">🗼 무한의 탑</button>
+        </div>
+        <div class="parallel-raid-wrap">
+          <div class="parallel-raid-bar pixel-font">
+            <span class="parallel-live-pill">🟢 상단 제${S.stage}지구 사냥 동시 진행 중!</span>
+            <span>실시간 병렬 토벌 보상 자동 누적</span>
+          </div>
+          <canvas id="parallel-raid-canvas" width="420" height="128"></canvas>
+        </div>
       `;
       topTarget.appendChild(header);
+      header.querySelectorAll('[data-rmode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          S.raidMode = btn.dataset.rmode;
+          pRaid.hp = pRaid.maxHp; pRaid.timer = 18;
+          renderActiveTab();
+        });
+      });
       header.querySelector('#btn-dungeon-ai-quick').addEventListener('click', () => {
         S.autoDungeonAI = !S.autoDungeonAI;
         saveStateNow();
@@ -3208,6 +3863,28 @@
       } else {
         const lockedCount = S.enchants.filter(e => e.locked).length;
         const rerollCost = 5 + lockedCount * 10;
+
+        // V9.0.0: Lower Weapon Collection Passive Synergy Strip (Every unlocked sword permanently boosts ATK, Rent & Crit!)
+        const collBox = document.createElement('div');
+        collBox.className = 'section-box';
+        const colUnlocked = [...new Set(S.unlockedSwords || [0])].sort((a, b) => b - a);
+        collBox.innerHTML = `
+          <div class="section-title pixel-font">
+            <span>⚔️ 만검 보유 효과 (해금 ${colUnlocked.length}자루 영구 적용)</span>
+            <span style="font-size:9.5px;color:#fde047;">공+${st.weaponCollAtkPct}% · 월세+${st.weaponCollCashPct}% · 치명+${st.weaponCollCritPct}%</span>
+          </div>
+          <div class="collection-strip" id="weapon-coll-strip"></div>
+        `;
+        const stripEl = collBox.querySelector('#weapon-coll-strip');
+        colUnlocked.slice(0, 14).forEach(wid => {
+          const ch = document.createElement('div');
+          ch.className = 'coll-chip';
+          ch.innerHTML = `<canvas width="32" height="32"></canvas><div class="coll-chip-t pixel-font">T${wid + 1}</div><div class="coll-chip-b">공+10%</div>`;
+          P.paintToCanvas(ch.querySelector('canvas'), P.getWeaponSprite(wid));
+          stripEl.appendChild(ch);
+        });
+        panel.appendChild(collBox);
+
         const enchBox = document.createElement('div');
         enchBox.className = 'section-box';
         enchBox.innerHTML = `
@@ -3569,6 +4246,7 @@
       ['auto-sw-quest',   !!S.autoQuest],
       ['auto-sw-rebirth', !!S.autoRebirth],
       ['auto-sw-awaken',  !!S.autoAwaken],
+      ['auto-sw-cook',    !!S.autoCook],
       ['auto-sw-boss',    !!S.autoBoss]
     ];
     map.forEach(([id, on]) => {
@@ -3612,21 +4290,22 @@
   bindAutoSw('auto-sw-quest',   'autoQuest',     '자동 퀘스트 수령');
   bindAutoSw('auto-sw-rebirth', 'autoRebirth',   '자동 신도시 청약 수령');
   bindAutoSw('auto-sw-awaken',  'autoAwaken',    '자동 용병·펫 각성');
+  bindAutoSw('auto-sw-cook',    'autoCook',      '자동 자취 밥상');
   bindAutoSw('auto-sw-boss',    'autoBoss',      '보스 자동 도전');
 
   const btnAutoAllOn = document.getElementById('btn-auto-all-on');
   if (btnAutoAllOn) {
     btnAutoAllOn.addEventListener('click', () => {
-      S.autoAnvil = true; S.autoArmorAI = true; S.autoDungeonAI = true; S.autoBox = true; S.autoPromote = true; S.autoQuest = true; S.autoRebirth = true; S.autoAwaken = true; S.autoBoss = true;
+      S.autoAnvil = true; S.autoArmorAI = true; S.autoDungeonAI = true; S.autoBox = true; S.autoPromote = true; S.autoQuest = true; S.autoRebirth = true; S.autoAwaken = true; S.autoCook = true; S.autoBoss = true;
       saveStateNow();
       syncAutoModalUI(); primeAndRunAutoSystems(); updateHUD();
-      showToast('✨ 추천 자동 편의 모드 전체 ON! (갑주·토벌·청약·용병/펫 각성 포함)');
+      showToast('✨ 추천 자동 편의 모드 전체 ON! (갑주·토벌·청약·각성·밥상 포함)');
     });
   }
   const btnAutoAllOff = document.getElementById('btn-auto-all-off');
   if (btnAutoAllOff) {
     btnAutoAllOff.addEventListener('click', () => {
-      S.autoAnvil = false; S.autoArmorAI = false; S.autoDungeonAI = false; S.autoBox = false; S.autoPromote = false; S.autoQuest = false; S.autoRebirth = false; S.autoAwaken = false;
+      S.autoAnvil = false; S.autoArmorAI = false; S.autoDungeonAI = false; S.autoBox = false; S.autoPromote = false; S.autoQuest = false; S.autoRebirth = false; S.autoAwaken = false; S.autoCook = false;
       saveStateNow();
       syncAutoModalUI(); updateHUD();
       showToast('⏸️ 모든 자동 편의 모드 OFF');
@@ -3895,14 +4574,53 @@
   // Hardware Back / Escape key modal & drawer dismissal (Android WebView friendly)
   const drawerBackdrop = document.getElementById('deck-drawer-backdrop');
   const DRAWER_TITLES = {
+    myroom: '🏠 민준의 보금자리 & 📖 인간극장',
+    cooking: '🍜 세계관 미식 밥상 (야식·글로벌·우주 만찬)',
     armor: '📦 갑주·세트 파밍 & 96종 도감',
-    realestate: '🏢 부동산 포트폴리오 (월세·강화석)',
+    realestate: '🗺️ 신도시·글로벌·우주 수금 지도 & 부동산',
     companions: '💃 여성 용병단 & 🐾 펫 시스템',
-    dungeon: '🗝️ 지하감옥 3대 특수 토벌',
-    enchant: '✨ 집행검 마법 각인 & 👗 스킨',
+    dungeon: '🗝️ 지하감옥: 상·하단 분할 병렬 토벌',
+    enchant: '⚔️ 만검 보유효과 · 마법 각인 · 스킨',
     rebirth: '👑 신도시 청약 당첨 & 랜드마크',
     quests: '🎯 퀘스트·현상수배 & 🌍 세계·우주 도감'
   };
+  // V9.0.0 Quick Hub & Story Modal Bindings
+  const btnMyRoom = document.getElementById('btn-open-myroom');
+  if (btnMyRoom) btnMyRoom.addEventListener('click', () => openDrawer('myroom'));
+  const btnCooking = document.getElementById('btn-open-cooking');
+  if (btnCooking) btnCooking.addEventListener('click', () => openDrawer('cooking'));
+  const rivalCenter = document.getElementById('rival-track-center');
+  if (rivalCenter) {
+    rivalCenter.addEventListener('click', () => {
+      const rv = D.getNextRival(S.maxStage);
+      if (rv) showToast(`🏆 다음 추월 라이벌 [${rv.ico} ${rv.name}] (제${rv.stage}지구) — "${rv.taunt}" | 추월 보상: 💎+${fmtNum(rv.stones)} · 🏅+${fmtNum(rv.relics)}`);
+    });
+  }
+  const storyModalEl = document.getElementById('story-comic-modal');
+  const closeStory = () => { if (storyModalEl) storyModalEl.classList.remove('open'); };
+  const btnCloseStory = document.getElementById('btn-close-story');
+  if (btnCloseStory) btnCloseStory.addEventListener('click', closeStory);
+  if (storyModalEl) storyModalEl.addEventListener('click', (e) => { if (e.target === storyModalEl) closeStory(); });
+  const btnClaimStory = document.getElementById('btn-claim-story');
+  if (btnClaimStory) {
+    btnClaimStory.addEventListener('click', () => {
+      if (currentStoryEp) {
+        if (!Array.isArray(S.claimedStories)) S.claimedStories = [];
+        if (!S.claimedStories.includes(currentStoryEp.id)) {
+          S.claimedStories.push(currentStoryEp.id);
+          S.stones += currentStoryEp.stones || 0;
+          S.relicPts = (S.relicPts || 0) + (currentStoryEp.relics || 0);
+          S.ingredients = (S.ingredients || 0) + (currentStoryEp.ingr || 0);
+          sound.playSfx('anvil_god3');
+          showToast(`📖 [${currentStoryEp.title}] 보상 수령! ${currentStoryEp.rewardTxt}`);
+          saveStateNow();
+          updateHUD();
+          if (S.activeTab === 'myroom') renderActiveTab();
+        }
+      }
+      closeStory();
+    });
+  }
   function openDrawer(tabId) {
     S.activeTab = tabId;
     document.querySelectorAll('.deck-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));

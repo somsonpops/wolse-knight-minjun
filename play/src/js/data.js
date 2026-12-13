@@ -492,12 +492,210 @@
       { id: 'rq_world',    icon: '🌍', title: '세계·우주 신도시 개척',  statKey: 'maxStage',  baseGoal: 15,  goalMult: 1.42, cashSec: 180, stoneSec: 110,boxes: 8, relicPts: 8 }
     ],
     QUIPS: [
-      '대파대검부터 블랙홀 집행검까지! 64종 무기 다 모은다!!',
+      '대파대검부터 블랙홀 집행검까지! 96종 무기 다 모은다!!',
       '김부장 잔소리보다 내 집행검 크리티컬이 더 빠르다!!',
       '여성 용병단 10인 전원 출격! 코스튬 진화 화려하다!!',
       '치즈냥이랑 우주코기 펫 패시브 켜니까 재화가 폭주한다!!',
       '파리·런던·뉴욕·두바이 다 사고 이제 화성·토성·블랙홀로 간다!!',
       '모루 피버 터졌다! 지금 강화석 쏟아부으면 잭팟!!'
+    ],
+    // V9.0.0: 1-Line Satirical Battlefield Speech Bubbles (Hero & Monster Banter!)
+    HERO_SPEECH_LINES: [
+      '보증금 돌려줘!!',
+      '전세사기 절대 용서 못 해!',
+      'DSR 벽 집행검으로 뚫는다!',
+      '오늘도 월세 탈출 가즈아!',
+      '호가 장난질 그만해!!',
+      '야근 수당으로 +12강 간다!',
+      '청약 1순위 당첨시켜줘!',
+      '반포 한강뷰 딱 기다려!'
+    ],
+    WORLD_HERO_SPEECH_LINES: [
+      '월스트리트도 올현금 매입한다!',
+      '파리 에펠탑 뷰 전세 놔주세요!',
+      '두바이 부르즈 칼리파 층별 계약!',
+      '도쿄 긴자 금싸라기 다 내꺼!',
+      '전세계 GDP 1위까지 돌파한다!',
+      '오늘 저녁은 미슐랭 3스타다!'
+    ],
+    COSMOS_HERO_SPEECH_LINES: [
+      '화성 신도시도 등기부등본 뗀다!',
+      '토성 고리 영구조망권 확보!!',
+      '블랙홀 M87*까지 내 부동산!',
+      '우주 등기까지 직진이다!!',
+      '다이아몬드 행성 통째로 매입!',
+      '은하수 스타더스트로 풀강 간다!'
+    ],
+    MONSTER_SPEECH_LINES: [
+      '호가 1억 올렸습니다^^',
+      '관리비 30만원 추가요~',
+      '주인님이 실거주한대요!',
+      '대출 심사 반려되었습니다!',
+      '복비 0.9% 현금으로 주세요~',
+      '층간소음은 윗집 탓입니다!',
+      'DSR 40% 초과! 불가합니다!',
+      '오늘도 야근 확정입니다 김대리'
+    ],
+    WORLD_MONSTER_SPEECH_LINES: [
+      '환율 2,000원 돌파했습니다^^',
+      '유럽 문화유산 보유세 50%!',
+      '월스트리트 공매도 폭격이다!',
+      '두바이 오일머니로 입찰가 2배!',
+      '외국인 토지취득세 추가요~',
+      '글로벌 금리 또 인상합니다!'
+    ],
+    COSMOS_MONSTER_SPEECH_LINES: [
+      '우주선 주차비 시간당 1조원~',
+      '광년당 복비 0.9%입니다^^',
+      '블랙홀 사건지평선 통행료 내놔!',
+      '태양계 행성 등기권 심사 반려!',
+      '외계행성 산소관리비 별도요~',
+      '은하단 종부세 고지서 도착!!'
+    ],
+    // V9.0.0: Offline NPC Real-Estate Rival Overtake Track!
+    RIVALS: [
+      { id: 'rv_1',  stage: 12,   ico: '🧢', name: '옆방 고시생 철수',       taunt: '나 먼저 원룸 간다ㅋㅋ',      stones: 40,   relics: 5,  ingr: 20 },
+      { id: 'rv_2',  stage: 28,   ico: '👔', name: '신림동 반지하 박대리',   taunt: '보증금 500 모았어!',         stones: 90,   relics: 8,  ingr: 30 },
+      { id: 'rv_3',  stage: 55,   ico: '💼', name: '원주 혁신도시 김과장',   taunt: 'KTX 역세권 잡았다~',         stones: 180,  relics: 12, ingr: 40 },
+      { id: 'rv_4',  stage: 95,   ico: '🔬', name: '대덕특구 연구원 수진',   taunt: '청약 가점 50점 돌파!',       stones: 350,  relics: 18, ingr: 50 },
+      { id: 'rv_5',  stage: 135,  ico: '📚', name: '수성구 범어동 최팀장',   taunt: '학군지 대장주 입성!',        stones: 650,  relics: 24, ingr: 60 },
+      { id: 'rv_6',  stage: 175,  ico: '🕶️', name: '해운대 오션뷰 박사장',   taunt: '광안대교가 내 마당^^',       stones: 1200, relics: 32, ingr: 75 },
+      { id: 'rv_7',  stage: 215,  ico: '🏙️', name: '송도 센트럴 이부장',     taunt: '수상공원 영구조망권!',       stones: 2400, relics: 40, ingr: 90 },
+      { id: 'rv_8',  stage: 255,  ico: '🚄', name: '동탄 영끌 대리',         taunt: 'GTX 20분 출근 컷!',          stones: 4800, relics: 52, ingr: 110 },
+      { id: 'rv_9',  stage: 295,  ico: '💻', name: '판교 네카라쿠배 팀장',   taunt: '스톡옵션 대박났다!!',        stones: 9500, relics: 65, ingr: 130 },
+      { id: 'rv_10', stage: 340,  ico: '🏗️', name: '분당 선도지구 조합장',   taunt: '용적률 500% 가즈아!',        stones: 20000,relics: 80, ingr: 150 },
+      { id: 'rv_11', stage: 385,  ico: '🏮', name: '마용성 한강벨트 VIP',    taunt: '드디어 서울 입성!',          stones: 45000,relics: 100,ingr: 180 },
+      { id: 'rv_12', stage: 430,  ico: '🗼', name: '잠실 엘리트 건물주',     taunt: '롯데타워가 옆집이야~',       stones: 95000,relics: 125,ingr: 200 },
+      { id: 'rv_13', stage: 475,  ico: '🏦', name: '강남 테헤란로 매니저',   taunt: '월세로 슈퍼카 뽑음!',        stones: 220000,relics:150,ingr: 230 },
+      { id: 'rv_14', stage: 520,  ico: '💎', name: '압구정 금수저 도련님',   taunt: '올현금 박치기 실화?',        stones: 500000,relics:185,ingr: 260 },
+      { id: 'rv_15', stage: 570,  ico: '👑', name: '반포 아크로 펜트 회장',  taunt: '한강뷰는 내꺼라구!',         stones: 1.2e6,relics: 230,ingr: 300 },
+      { id: 'rv_16', stage: 660,  ico: '🏔️', name: '스위스 취리히 은행총재', taunt: '알프스 별장 매입 완료',      stones: 3.0e6,relics: 280,ingr: 350 },
+      { id: 'rv_17', stage: 720,  ico: '🐪', name: '두바이 오일왕자 만수르', taunt: '부르즈 칼리파 층별 매입!',   stones: 7.5e6,relics: 340,ingr: 400 },
+      { id: 'rv_18', stage: 1080, ico: '🍷', name: '파리 센강 와인 백작',    taunt: '에펠탑 조망권 독점!',        stones: 2.0e7,relics: 420,ingr: 450 },
+      { id: 'rv_19', stage: 1260, ico: '🗼', name: '도쿄 긴자 황금 지주',    taunt: '신주쿠 빌딩 10채 보유!',     stones: 6.0e7,relics: 520,ingr: 500 },
+      { id: 'rv_20', stage: 1460, ico: '🗽', name: '월스트리트 헤지펀드 왕', taunt: '지구 땅값 내가 정한다!',     stones: 2.0e8,relics: 650,ingr: 600 },
+      { id: 'rv_21', stage: 1660, ico: '🚀', name: '화성 테라포밍 총독',     taunt: '화성 1호 신도시 분양!',      stones: 7.0e8,relics: 800,ingr: 700 },
+      { id: 'rv_22', stage: 2200, ico: '🪐', name: '토성 얼음링 대공작',     taunt: '고리 뷰 프리미엄 10배!',     stones: 2.5e9,relics: 1000,ingr:850 },
+      { id: 'rv_23', stage: 3300, ico: '💠', name: '다이아 행성 우주재벌',   taunt: '행성 자체가 다이아몬드!',    stones: 1.0e10,relics:1300,ingr:1000 },
+      { id: 'rv_24', stage: 4700, ico: '🌌', name: '안드로메다 은하 대지주', taunt: '은하 1조 개 등기 완료!',     stones: 5.0e10,relics:1800,ingr:1200 }
+    ],
+    getNextRival(maxStage) {
+      const stg = Math.max(1, Math.floor(maxStage || 1));
+      let prevStage = 1;
+      for (let i = 0; i < this.RIVALS.length; i++) {
+        if (stg < this.RIVALS[i].stage) {
+          return Object.assign({}, this.RIVALS[i], { prevStage, idx: i });
+        }
+        prevStage = this.RIVALS[i].stage;
+      }
+      const extraStep = Math.floor((stg - 4700) / 200) + 1;
+      const targetStage = 4700 + extraStep * 200;
+      return {
+        id: 'rv_inf_' + extraStep,
+        idx: this.RIVALS.length + extraStep - 1,
+        stage: targetStage,
+        prevStage: targetStage - 200,
+        ico: '✨',
+        name: `제${extraStep + 1}차원 멀티버스 대황제`,
+        taunt: `차원 ${extraStep + 1} 우주 부동산 독점 중!`,
+        stones: Math.floor(5.0e10 * Math.pow(1.45, extraStep)),
+        relics: 1800 + extraStep * 350,
+        ingr: 1200 + extraStep * 150
+      };
+    },
+    // V9.0.0: 세계관 진화 만찬 (자취 야식 -> 글로벌 파인다이닝 -> 우주 암브로시아 · 3슬롯 동시 장착!)
+    COOKING_RECIPES: [
+      { id: 'cook_gimbap',    icon: '🍙', name: '편의점 삼각김밥',   era: '자취편',     unlockStage: 1,    buffLabel: '공격력 +35%',             buffType: 'atk',     val: 35, durSec: 1200, cost: 15,  desc: '바쁜 자취생의 한 끼! 최종 공격력 +35% (20분 누적)' },
+      { id: 'cook_ramen',     icon: '🍜', name: '계란탁 컵라면',     era: '자취편',     unlockStage: 1,    buffLabel: '월세·현금 +45%',          buffType: 'cash',    val: 45, durSec: 1800, cost: 25,  desc: '방치 파밍 필수 야식! 월세·현금 수익 +45% (30분 누적)' },
+      { id: 'cook_chicken',   icon: '🍗', name: '반반 치킨',         era: '신도시편',   unlockStage: 1,    buffLabel: '보스 치명타 +60%',        buffType: 'bossCrit',val: 60, durSec: 1500, cost: 40,  desc: '수문장 돌파 특식! 보스·치명타 화력 +60% (25분 누적)' },
+      { id: 'cook_omakase',   icon: '🥩', name: '한우 오마카세',     era: '반포편',     unlockStage: 1,    buffLabel: '심사+10% · 강화석+40%',   buffType: 'ceiling', val: 40, durSec: 1200, cost: 65,  desc: '유리천장 돌파 만찬! 심사 합격 +10%p & 강화석 +40% (20분)' },
+      { id: 'cook_michelin',  icon: '🥂', name: '파리 미슐랭 3스타', era: '세계투어편', unlockStage: 601,  buffLabel: '공격+55% · 월세+55%',     buffType: 'global',  val: 55, durSec: 1800, cost: 120, desc: '세계 GDP 투어 만찬! 최종 공격 +55% & 월세 +55% (30분)' },
+      { id: 'cook_ambrosia',  icon: '🌌', name: '은하 스타 암브로시아',era: '우주개척편',unlockStage: 1510, buffLabel: '공격+80% · 보스+90% · 💎+60%', buffType: 'cosmos', val: 80, durSec: 2100, cost: 220, desc: '우주 대황제 전용 만찬! 공격·보스·강화석 초월 증폭 (35분)' }
+    ],
+    // V9.0.0: 민준의 보금자리 (한국 지방 -> 반포 -> 글로벌 스위트 -> 우주 시타델 7단계 풀 진화!)
+    MY_ROOMS: [
+      { id: 0, minRank: 0,  minStage: 1,    name: '1단계: 땅끝리·노량진 1.5평 고시원',    img: 'public/assets/myroom/myroom_1_gosiwon.jpg',   desc: '보증금 100만원 단칸방. 라면 포트 하나와 집행검으로 전설이 시작된다!' },
+      { id: 1, minRank: 4,  minStage: 45,   name: '2단계: 화곡동 반지하 원룸',           img: 'public/assets/myroom/myroom_2_banjiha.jpg',   desc: '드디어 고시원 탈출! 치즈냥이와 함께하는 포근한 나만의 보금자리.' },
+      { id: 2, minRank: 8,  minStage: 170,  name: '3단계: 광교·송도 신도시 오피스텔',    img: 'public/assets/myroom/myroom_3_officetel.jpg', desc: '채광 좋은 우드톤 신도시 오피스텔! 등기 서랍에 권리증이 쌓인다.' },
+      { id: 3, minRank: 12, minStage: 330,  name: '4단계: 판교 테크노밸리 하이엔드 아파트',img: 'public/assets/myroom/myroom_4_pangyo.jpg',    desc: '대한민국 IT 심장부 대단지! 트로피 장식장이 황금빛으로 반짝인다.' },
+      { id: 4, minRank: 15, minStage: 555,  name: '5단계: 반포 한강뷰 펜트하우스',       img: 'public/assets/myroom/myroom_5_banpo.jpg',     desc: '통유리 한강 무지개분수 야경! 대한민국 부동산 절대 대장주의 성채!' },
+      { id: 5, minRank: 20, minStage: 601,  name: '6단계: 맨해튼·두바이 글로벌 스카이 스위트', img: 'public/assets/bg_biome_10_manhattan.jpg', desc: '세계 GDP 16개국 정복 본부! 글로벌 금융 패권과 초고층 야경을 한눈에!' },
+      { id: 6, minRank: 27, minStage: 1510, name: '7단계: 달·블랙홀 우주 관측 시타델',   img: 'public/assets/bg_biome_16_blackhole.jpg',     desc: '태양계·외계행성·은하단을 관장하는 멀티버스 절대 대지주의 우주 사령부!' }
+    ],
+    getMyRoomStage(rankIdx, maxStage) {
+      let pick = this.MY_ROOMS[0];
+      for (let i = 0; i < this.MY_ROOMS.length; i++) {
+        if ((rankIdx || 0) >= this.MY_ROOMS[i].minRank || (maxStage || 1) >= this.MY_ROOMS[i].minStage) pick = this.MY_ROOMS[i];
+      }
+      return pick;
+    },
+    // V9.0.0: 4컷 만화 '월세기사 인간극장' (유리천장 돌파 보상 에피소드!)
+    STORY_EPISODES: [
+      {
+        id: 'ep1', num: 1, title: '제1화 · 제1금융 전세대출 유리천장 돌파!',
+        unlockRank: 4, unlockStage: 25,
+        img: 'public/assets/story/story_ep1_gosiwon.jpg',
+        rewardTxt: '💎강화석 +200 · 🏅가점석 +25 · 🥬식재료 +40',
+        stones: 200, relics: 25, ingr: 40,
+        panels: [
+          '은행원: "소득 증빙 부족! 전세대출 반려!"',
+          '민준: "라면 먹고 밤새 모루질한다...!"',
+          '와장창!! 집행검 일격에 전세 유리벽 파쇄!',
+          '민준: "드디어 내 첫 전세 등기 획득!!"'
+        ]
+      },
+      {
+        id: 'ep2', num: 2, title: '제2화 · 스트레스 DSR 40% 규제 벽 파쇄!',
+        unlockRank: 7, unlockStage: 90,
+        img: 'public/assets/story/story_ep2_dsr.jpg',
+        rewardTxt: '💎강화석 +1,500 · 🏅가점석 +60 · 🥬식재료 +70',
+        stones: 1500, relics: 60, ingr: 70,
+        panels: [
+          '거대한 스트레스 DSR 40% 규제 장벽 출현!',
+          '매운 컵라면 + 설움 스택 100% 풀충전!!',
+          '콰직!! 초승달 검기로 DSR 유리장벽 양단!',
+          '민준: "동탄 GTX 역세권 신도시 등기 완료!"'
+        ]
+      },
+      {
+        id: 'ep3', num: 3, title: '제3화 · 청약 가점 84점 만점 벽 돌파!',
+        unlockRank: 10, unlockStage: 250,
+        img: 'public/assets/story/story_ep3_pangyo.jpg',
+        rewardTxt: '💎강화석 +12,000 · 🏅가점석 +140 · 🥬식재료 +110',
+        stones: 12000, relics: 140, ingr: 110,
+        panels: [
+          '모델하우스 앞 경쟁률 850 대 1 인파!',
+          '새벽 임장 & 가점석 풀파밍으로 84점 완성!',
+          '띠링♪ [축하합니다! 1순위 로열층 당첨!!]',
+          '민준: "판교 테크노밸리 대장주 입성이다!"'
+        ]
+      },
+      {
+        id: 'ep4', num: 4, title: '제4화 · 반포 종부세 & 한강뷰 펜트하우스!',
+        unlockRank: 15, unlockStage: 555,
+        img: 'public/assets/story/story_ep4_banpo.jpg',
+        rewardTxt: '💎강화석 +150,000 · 🏅가점석 +320 · 🥬식재료 +160',
+        stones: 150000, relics: 320, ingr: 160,
+        panels: [
+          '강남 금고 수호룡: "토지거래허가 심사 통과해봐!"',
+          '만검 집행검 각성! 황금 오라 전장 폭발!',
+          '한강 하늘을 가르는 절대 집행검 참격!!',
+          '민준: "대한민국 최고 반포 펜트하우스 성주!"'
+        ]
+      },
+      {
+        id: 'ep5', num: 5, title: '제5화 · 지구 정복 & 전 우주 등기 개척!',
+        unlockRank: 26, unlockStage: 1510,
+        img: 'public/assets/story/story_ep5_cosmos.jpg',
+        rewardTxt: '💎강화석 +5,000,000 · 🏅가점석 +800 · 🥬식재료 +250',
+        stones: 5000000, relics: 800, ingr: 250,
+        panels: [
+          '지구 전 대륙 정복 완료! 눈앞엔 무한한 우주!',
+          '집행검 로켓 점화! 대기권 돌파 출항!!',
+          '토성 고리와 은하수 차원문을 일도양단!',
+          '민준: "달·화성·블랙홀까지 전부 내 부동산!!"'
+        ]
+      }
     ],
     getZoneInfo(stage) {
       const stg = Math.max(1, Math.floor(stage || 1));

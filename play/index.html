@@ -18,7 +18,7 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://somsonpops.github.io/wolse-knight-minjun/og-card-v3.jpg" />
-  <link rel="stylesheet" href="src/css/style.css?v=100" />
+  <link rel="stylesheet" href="src/css/style.css?v=101" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="월세기사 김민준" />
@@ -39,7 +39,7 @@
       <img src="public/assets/title_keyart.jpg" alt="월세기사 김민준 V6.0" class="title-splash-bg" />
       <div class="title-splash-vignette"></div>
       <div class="title-splash-footer">
-        <div class="title-splash-badge pixel-font">V8.1.0 GRAND REBALANCE · 96 WEAPONS · 48 SKINS · 82 WORLDS</div>
+        <div class="title-splash-badge pixel-font">V9.0.0 REBORN · 보금자리 · 자취밥상 · 라이벌 · 병렬토벌 · 4컷만화</div>
         <div class="title-splash-save pixel-font" id="title-save-status">제 1지구 · 신규 출정 준비 완료</div>
         <button id="btn-start-game" class="title-start-btn pixel-font" tabindex="-1">⚔️ 신도시 매입 출정하기</button>
         <button id="btn-splash-import" class="mini-btn pixel-font" style="padding:5px 12px;font-size:10px;border-color:#38bdf8;color:#bae6fd;" tabindex="-1">📥 세이브 코드 · 이동 링크로 이어하기</button>
@@ -155,6 +155,14 @@
 
         <div class="auto-toggle-row">
           <div>
+            <div class="pixel-font auto-row-title">🍜 자동 자취 밥상 (야식 버프)</div>
+            <div class="auto-row-sub">보유 🥬식재료로 공격·월세·보스치명 야식 버프 3슬롯 자동 조리·유지</div>
+          </div>
+          <button class="auto-switch-btn pixel-font" id="auto-sw-cook" tabindex="-1">OFF</button>
+        </div>
+
+        <div class="auto-toggle-row">
+          <div>
             <div class="pixel-font auto-row-title">🔥 수문장 보스 자동 도전</div>
             <div class="auto-row-sub">웨이브 4/5 클리어 후 자동으로 보스전 진입</div>
           </div>
@@ -244,6 +252,27 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- V9.0.0 4-CUT COMIC STORY MODAL (월세기사 인간극장) -->
+    <div class="modal-backdrop" id="story-comic-modal">
+      <div class="story-comic-box">
+        <div class="story-comic-header">
+          <div class="story-comic-title pixel-font" id="story-comic-title">📖 월세기사 인간극장</div>
+          <button class="mini-btn" id="btn-close-story" tabindex="-1">✕</button>
+        </div>
+        <div class="story-comic-canvas-wrap">
+          <img id="story-comic-img" src="public/assets/story/story_ep1_gosiwon.jpg" alt="4컷 만화" />
+          <div class="story-comic-captions">
+            <div class="sc-cap" id="sc-cap-0">1컷</div>
+            <div class="sc-cap" id="sc-cap-1">2컷</div>
+            <div class="sc-cap" id="sc-cap-2">3컷</div>
+            <div class="sc-cap" id="sc-cap-3">4컷</div>
+          </div>
+        </div>
+        <div class="story-comic-reward pixel-font" id="story-comic-reward">🎁 돌파 보상</div>
+        <button class="story-claim-btn pixel-font" id="btn-claim-story" tabindex="-1">🎁 확인 및 보상 받기</button>
       </div>
     </div>
 
@@ -374,9 +403,37 @@
               <span class="sky-curr-mini val-relic">🏅<span id="relic-val">0</span></span>
               <span class="sky-curr-mini val-ticket">🎫<span id="ticket-val">3/12</span></span>
             </div>
+            <div class="battle-quick-buffs pixel-font" id="battle-quick-buffs"></div>
           </div>
         </div>
+        <!-- V9.0.0 RIVAL OVERTAKE CELEBRATION CUT-IN -->
+        <div class="rival-cutin pixel-font" id="rival-cutin"></div>
       </div>
+    </section>
+
+    <!-- ======================================================================
+         ZONE 1.5 (V9.0.0): WARM WOOD RIVAL OVERTAKE TRACK + MY ROOM / COOKING HUB
+         ====================================================================== -->
+    <section class="rival-hub-strip" id="rival-hub-strip">
+      <button class="hub-wood-btn pixel-font" id="btn-open-myroom" title="민준의 보금자리 (마이룸)" tabindex="-1">
+        <span>🏠 보금자리</span>
+        <span class="hub-dot-badge" id="badge-myroom" style="display:none;">N</span>
+      </button>
+      <div class="rival-track-center" id="rival-track-center" title="부동산 라이벌 추월 트랙">
+        <div class="rival-track-top pixel-font">
+          <span class="rival-name-txt" id="rival-name-txt">🏆 라이벌: 옆방 고시생 철수</span>
+          <span class="rival-gap-pill" id="rival-gap-pill">추월 11지구 전!</span>
+        </div>
+        <div class="rival-bar-rail">
+          <div class="rival-bar-fill" id="rival-bar-fill" style="width:12%;"></div>
+          <span class="rival-runner-me" id="rival-runner-me" style="left:12%;">⚔️</span>
+          <span class="rival-runner-foe" id="rival-runner-foe">🧢</span>
+        </div>
+      </div>
+      <button class="hub-wood-btn hub-cook-btn pixel-font" id="btn-open-cooking" title="자취 밥상 (야식 버프)" tabindex="-1">
+        <span>🍜 밥상</span>
+        <span class="hub-cook-cnt" id="badge-cook-cnt">0/3</span>
+      </button>
     </section>
 
     <!-- ======================================================================
@@ -500,11 +557,11 @@
   </div>
 
   <!-- Classical ordered scripts: works immediately on local file:/// double-click AND Capacitor WebView -->
-  <script src="src/js/data.js?v=100"></script>
-  <script src="src/js/motionEngineV6.js?v=100"></script>
-  <script src="src/js/soundEngineV6.js?v=100"></script>
-  <script src="src/js/graphicsAndModalV6.js?v=100"></script>
-  <script src="src/js/pixelEngine.js?v=100"></script>
-  <script src="src/js/game.js?v=100"></script>
+  <script src="src/js/data.js?v=101"></script>
+  <script src="src/js/motionEngineV6.js?v=101"></script>
+  <script src="src/js/soundEngineV6.js?v=101"></script>
+  <script src="src/js/graphicsAndModalV6.js?v=101"></script>
+  <script src="src/js/pixelEngine.js?v=101"></script>
+  <script src="src/js/game.js?v=101"></script>
 </body>
 </html>

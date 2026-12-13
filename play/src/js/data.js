@@ -430,20 +430,20 @@
       { id: 'rocket',   label: '📦 새벽배송 물류대폭발(택배2배)',cls: 'boom',  cashM: 1.3, stoneM: 1.3, costM: 1.00, anvilAdd: 0,  boxM: 2.2, dur: 36 }
     ],
     REAL_ESTATES: [
-      { id: 're_1',  name: '미아동 원룸 보증금 증액',       unlockStage: 1,   baseCost: 120,    costMult: 1.17, cashPerSec: 36,     stonePerSec: 0.22, desc: '월세를 아껴 종잣돈과 기초 강화석을 빠르게 모읍니다.', icon: 'house1' },
-      { id: 're_2',  name: '구로 역세권 꼬마오피스텔',      unlockStage: 9,   baseCost: 2800,   costMult: 1.18, cashPerSec: 460,    stonePerSec: 0.65, desc: '직장인 월세 수요 탄탄! 안정적 초기 현금원.', icon: 'office' },
-      { id: 're_3',  name: '동탄 GTX 역세권 갭투자',        unlockStage: 20,  baseCost: 75000,  costMult: 1.19, cashPerSec: 7200,   stonePerSec: 1.85, desc: '급행열차 호재! 중급 강화석 라인 가동.', icon: 'apt' },
-      { id: 're_4',  name: '성수동 연무장길 팝업상가',      unlockStage: 35,  baseCost: 2.5e6,  costMult: 1.20, cashPerSec: 1.4e5,  stonePerSec: 5.40, desc: '주말마다 줄 서는 핫플 임대수익 폭발.', icon: 'shop' },
-      { id: 're_5',  name: '광교 호수공원 주상복합',        unlockStage: 54,  baseCost: 1.2e8,  costMult: 1.21, cashPerSec: 3.5e6,  stonePerSec: 16.0, desc: '신도시 대장주 등극! 복리 자산이 가속됩니다.', icon: 'apt' },
-      { id: 're_6',  name: '판교 테크노밸리 IT타워',        unlockStage: 78,  baseCost: 7.5e9,  costMult: 1.22, cashPerSec: 1.1e8,  stonePerSec: 48.0, desc: '레벨당 자동 모루 망치질 속도 +6% 영구 가속!', icon: 'tower' },
-      { id: 're_7',  name: '분당 선도지구 재건축 지분',     unlockStage: 106, baseCost: 6.0e11, costMult: 1.23, cashPerSec: 4.5e9,  stonePerSec: 150,  desc: '용적률 상향! 자본소득이 근로소득을 압도합니다.', icon: 'apt' },
-      { id: 're_8',  name: '강남 테헤란로 코너 메디컬빌딩', unlockStage: 140, baseCost: 7.0e13, costMult: 1.24, cashPerSec: 2.4e11, stonePerSec: 460,  desc: '공실률 0%! 레벨당 외형 신용점수 +15 영구 상승.', icon: 'tower' },
-      { id: 're_9',  name: '한남동 프라이빗 단독주택단지',  unlockStage: 180, baseCost: 1.1e16, costMult: 1.25, cashPerSec: 1.8e13, stonePerSec: 1500, desc: '대한민국 상위 0.01% 부촌. 모든 여성 용병 화력 증폭!', icon: 'penthouse' },
-      { id: 're_10', name: '반포 한강뷰 스카이브릿지 펜트', unlockStage: 210, baseCost: 2.8e18, costMult: 1.27, cashPerSec: 2.0e15, stonePerSec: 4800, desc: '대한민국 최종 종착지! 레벨당 최종 공격력 +15%!', icon: 'penthouse' },
-      { id: 're_11', name: '🇯🇵 도쿄 신주쿠 & 🇫🇷 파리 센강 타워', unlockStage: 221, baseCost: 5.0e21, costMult: 1.28, cashPerSec: 3.0e17, stonePerSec: 22000, desc: '아시아·유럽 글로벌 핵심 랜드마크 월세 수익 폭증!', icon: 'tower' },
-      { id: 're_12', name: '🇺🇸 맨해튼 & 🇦🇪 두바이 골드섬',  unlockStage: 355, baseCost: 3.0e25, costMult: 1.29, cashPerSec: 9.5e19, stonePerSec: 95000, desc: '달러·오일머니 황금 랜드마크! 강화석 채굴 +12%/Lv!', icon: 'penthouse' },
-      { id: 're_13', name: '🌕 달·화성·토성 태양계 돔 도시',unlockStage: 525, baseCost: 2.0e29, costMult: 1.30, cashPerSec: 4.5e22, stonePerSec: 480000,desc: '태양계 행성 부동산 개척! 우주 월세 수익 가동!', icon: 'apt' },
-      { id: 're_14', name: '🌌 외계행성·블랙홀 M87* 시타델',unlockStage: 940, baseCost: 1.8e34, costMult: 1.31, cashPerSec: 3.2e25, stonePerSec: 2.6e6, desc: '전 우주 부동산 정복! 레벨당 최종 공격력 +25%!', icon: 'penthouse' }
+      { id: 're_1',  name: '미아동 원룸 보증금 증액',       unlockStage: 1,    baseCost: 120,    costMult: 1.17, cashPerSec: 14,     stonePerSec: 0.25, desc: '월세를 아껴 종잣돈과 기초 강화석을 빠르게 모읍니다.', icon: 'house1' },
+      { id: 're_2',  name: '구로 역세권 꼬마오피스텔',      unlockStage: 15,   baseCost: 1500,   costMult: 1.18, cashPerSec: 95,     stonePerSec: 0.65, desc: '직장인 월세 수요 탄탄! 안정적 초기 현금원.', icon: 'office' },
+      { id: 're_3',  name: '동탄 GTX 역세권 갭투자',        unlockStage: 40,   baseCost: 1.8e4,  costMult: 1.19, cashPerSec: 720,    stonePerSec: 1.70, desc: '급행열차 호재! 중급 강화석 라인 가동.', icon: 'apt' },
+      { id: 're_4',  name: '성수동 연무장길 팝업상가',      unlockStage: 80,   baseCost: 2.2e5,  costMult: 1.20, cashPerSec: 5800,   stonePerSec: 4.50, desc: '주말마다 줄 서는 핫플 임대수익 폭발.', icon: 'shop' },
+      { id: 're_5',  name: '광교 호수공원 주상복합',        unlockStage: 140,  baseCost: 2.8e6,  costMult: 1.21, cashPerSec: 5.2e4,  stonePerSec: 12.0, desc: '신도시 대장주 등극! 복리 자산이 가속됩니다.', icon: 'apt' },
+      { id: 're_6',  name: '판교 테크노밸리 IT타워',        unlockStage: 220,  baseCost: 3.8e7,  costMult: 1.22, cashPerSec: 5.0e5,  stonePerSec: 34.0, desc: '레벨당 자동 모루 망치질 속도 +6% 영구 가속!', icon: 'tower' },
+      { id: 're_7',  name: '분당 선도지구 재건축 지분',     unlockStage: 310,  baseCost: 5.2e8,  costMult: 1.23, cashPerSec: 5.5e6,  stonePerSec: 95.0, desc: '용적률 상향! 자본소득이 근로소득을 압도합니다.', icon: 'apt' },
+      { id: 're_8',  name: '강남 테헤란로 코너 메디컬빌딩', unlockStage: 410,  baseCost: 7.5e9,  costMult: 1.24, cashPerSec: 6.5e7,  stonePerSec: 280,  desc: '공실률 0%! 레벨당 외형 신용점수 +15 영구 상승.', icon: 'tower' },
+      { id: 're_9',  name: '한남동 프라이빗 단독주택단지',  unlockStage: 500,  baseCost: 1.2e11, costMult: 1.25, cashPerSec: 8.2e8,  stonePerSec: 850,  desc: '대한민국 상위 0.01% 부촌. 모든 여성 용병 화력 증폭!', icon: 'penthouse' },
+      { id: 're_10', name: '반포 한강뷰 스카이브릿지 펜트', unlockStage: 560,  baseCost: 2.0e12, costMult: 1.26, cashPerSec: 1.1e10, stonePerSec: 2600, desc: '대한민국 최종 종착지! 레벨당 최종 공격력 +15%!', icon: 'penthouse' },
+      { id: 're_11', name: '🇯🇵 도쿄 신주쿠 & 🇫🇷 파리 센강 타워', unlockStage: 700,  baseCost: 4.5e13, costMult: 1.27, cashPerSec: 1.8e11, stonePerSec: 8500, desc: '아시아·유럽 글로벌 핵심 랜드마크 월세 수익 폭증!', icon: 'tower' },
+      { id: 're_12', name: '🇺🇸 맨해튼 & 🇦🇪 두바이 골드섬',  unlockStage: 1050, baseCost: 1.1e15, costMult: 1.28, cashPerSec: 3.2e12, stonePerSec: 28000,desc: '달러·오일머니 황금 랜드마크! 강화석 채굴 +12%/Lv!', icon: 'penthouse' },
+      { id: 're_13', name: '🌕 달·화성·토성 태양계 돔 도시',unlockStage: 1510, baseCost: 3.2e16, costMult: 1.29, cashPerSec: 6.5e13, stonePerSec: 95000,desc: '태양계 행성 부동산 개척! 우주 월세 수익 가동!', icon: 'apt' },
+      { id: 're_14', name: '🌌 외계행성·블랙홀 M87* 시타델',unlockStage: 2800, baseCost: 1.2e18, costMult: 1.30, cashPerSec: 1.8e15, stonePerSec: 3.5e5,desc: '전 우주 부동산 정복! 레벨당 최종 공격력 +25%!', icon: 'penthouse' }
     ],
     // ALL-FEMALE 10 SD HEROINE COMPANIONS (3 Distinct Costume Illustration Sets: Stage 1 Summer Bikini -> Stage 2 Pro Dress -> Stage 3 Mythic Goddess!)
     COMPANIONS: [
@@ -459,10 +459,10 @@
       { id: 'al_10', name: '은하 성좌 여신 세라',    baseCost: 4.2e12, costMult: 1.29, dpsRatio: 4.10, color: '#fde68a', projColor: '#ffffff', desc: '성좌 탄막 폭격 + 김민준 최종 공격력 +16%/Lv', tiers: ['🏖️ 펄화이트 엔젤 비키니', '🎀 아크엔젤 천사 날개복', '👑 멀티버스 6익 창세 대여신'] }
     ],
     LANDMARKS: [
-      { id: 'lm_skip',    name: '🚅 GTX-A 초고속 스킵 노선',      baseCost: 15, costStep: 14, icon: 'tower',     desc: '1방 컷(3배 오버킬) 시 보스 직행 스킵! 최종 공격력 ×1.25/Lv · 공속 +5%/Lv' },
-      { id: 'lm_skyline', name: '🏙️ 반포 한강뷰 스카이 랜드마크', baseCost: 20, costStep: 18, icon: 'penthouse', desc: '무제한 곱연산! 최종 공격력 ×1.45/Lv · 수문장 보스 추가피해 +25%/Lv' },
-      { id: 'lm_finance', name: '🏦 여의도 금융허브 타워',         baseCost: 18, costStep: 16, icon: 'apt',       desc: '무제한 곱연산! 월세·현금 ×1.50/Lv · 강화석 채굴 ×1.35/Lv' },
-      { id: 'lm_forge',   name: '🔨 용산 신화 대장간 아카데미',   baseCost: 22, costStep: 16, icon: 'anvil',     desc: '강화석 비용 -8%/Lv(최대 -75%) · 드랍 강화석 ×1.40/Lv · 피버 +1.5초/Lv' }
+      { id: 'lm_skip',    name: '🚅 GTX-A 초고속 스킵 노선',      baseCost: 15, costStep: 14, icon: 'tower',     desc: '압도적 오버킬(8배) 시 보스 직행 스킵! 최종 공격력 +15%/Lv · 공속 +5%/Lv' },
+      { id: 'lm_skyline', name: '🏙️ 반포 한강뷰 스카이 랜드마크', baseCost: 20, costStep: 18, icon: 'penthouse', desc: '무제한 상승! 최종 공격력 +22%/Lv · 수문장 보스 추가피해 +25%/Lv' },
+      { id: 'lm_finance', name: '🏦 여의도 금융허브 타워',         baseCost: 18, costStep: 16, icon: 'apt',       desc: '안정적 복리! 월세·현금 +18%/Lv · 강화석 채굴 +16%/Lv' },
+      { id: 'lm_forge',   name: '🔨 용산 신화 대장간 아카데미',   baseCost: 22, costStep: 16, icon: 'anvil',     desc: '강화석 비용 -8%/Lv(최대 -75%) · 드랍 강화석 +18%/Lv · 피버 +1.5초/Lv' }
     ],
     RELICS: [
       { id: 'rel_passbook', name: '만점 청약통장',           baseCost: 2, desc: '모든 월세·현금 수익 +45%/Lv', icon: 'book' },

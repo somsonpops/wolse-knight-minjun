@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoBoss'];
-  const APP_VERSION = '8.0.1';
+  const APP_VERSION = '8.1.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=801';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=810';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const isNewerVer = (remoteV, localV) => {
@@ -525,15 +525,21 @@
   }
   function getStageBaseHp(stg) {
     const s = Math.max(1, Math.floor(stg || 1));
-    // Smooth piecewise scaling across 1..1400+ stages (Korea -> 7 World Cities -> Solar System -> Black Hole M87*)
-    // Eliminates the old 1.44^stage runaway wall so auto-play stays crisp, fast, and rewarding!
-    if (s <= 50) return 40.0 * Math.pow(1.22, s - 1);
-    const hp50 = 40.0 * Math.pow(1.22, 49);
-    if (s <= 220) return hp50 * Math.pow(1.19, s - 50);
-    const hp220 = hp50 * Math.pow(1.19, 170);
-    if (s <= 520) return hp220 * Math.pow(1.16, s - 220);
-    const hp520 = hp220 * Math.pow(1.16, 300);
-    return Math.min(1e290, hp520 * Math.pow(1.14, s - 520));
+    // V8.1.0 Rebalanced 6-segment HP curve matched to grounded Korean-unit economy & ATK!
+    // Normal mobs take ~1.5s-3.0s of crisp combat (never instant-deleted on spawn) & Bosses ~10x-14x longer!
+    if (s <= 25) return 240.0 * Math.pow(1.245, s - 1);
+    const h25 = 240.0 * Math.pow(1.245, 24);
+    if (s <= 60) return h25 * Math.pow(1.095, s - 25);
+    const h60 = h25 * Math.pow(1.095, 35);
+    if (s <= 200) return h60 * Math.pow(1.062, s - 60);
+    const h200 = h60 * Math.pow(1.062, 140);
+    if (s <= 600) return h200 * Math.pow(1.029, s - 200);
+    const h600 = h200 * Math.pow(1.029, 400);
+    if (s <= 1500) return h600 * Math.pow(1.0142, s - 600);
+    const h1500 = h600 * Math.pow(1.0142, 900);
+    if (s <= 3300) return h1500 * Math.pow(1.0065, s - 1500);
+    const h3300 = h1500 * Math.pow(1.0065, 1800);
+    return Math.min(1e180, h3300 * Math.pow(1.0050, s - 3300));
   }
 
   function getCurrentQuest() {
@@ -647,20 +653,20 @@
       else if (p.buffType === 'allCashStone') { petCashPct += val; petStonePct += val; }
       else if (p.buffType === 'allAtkMult') { petAtkPct += val; petCritDmg += val * 0.6; }
     });
-    const compAwakAtkMult = Math.min(1e120, Math.pow(1.35, Math.min(800, totalCompAw)));
-    const petAwakAtkMult = Math.min(1e120, Math.pow(1.25, Math.min(800, totalPetAw)));
-    const awakEconMult = 1 + (totalCompAw + totalPetAw) * 0.25;
+    const compAwakAtkMult = 1 + totalCompAw * 0.22;
+    const petAwakAtkMult = 1 + totalPetAw * 0.18;
+    const awakEconMult = 1 + (totalCompAw + totalPetAw) * 0.08;
 
     const totalSubCount = (S.rebirthCount || 0) + (S.claimedDistrictLots || 0);
-    const subAtkMult = Math.min(1e240, Math.pow(1.38, Math.min(40, totalSubCount)) * Math.pow(1.12, Math.min(4000, Math.max(0, totalSubCount - 40))));
-    const subCashMult = Math.min(1e240, Math.pow(1.28, Math.min(40, totalSubCount)) * Math.pow(1.10, Math.min(4000, Math.max(0, totalSubCount - 40))));
-    const subStoneMult = Math.min(1e240, (1 + totalSubCount * 0.18) * Math.pow(1.06, Math.min(5000, Math.max(0, totalSubCount - 40))));
-    const lmAtkMult = Math.min(1e240, Math.pow(1.25, Math.min(2000, lmLv('lm_skip'))) * Math.pow(1.45, Math.min(1400, lmLv('lm_skyline'))));
-    const lmCashMult = Math.min(1e240, Math.pow(1.50, Math.min(1300, lmLv('lm_finance'))));
-    const lmStoneMult = Math.min(1e240, Math.pow(1.35, Math.min(1600, lmLv('lm_finance'))) * Math.pow(1.40, Math.min(1500, lmLv('lm_forge'))));
+    const subAtkMult = 1 + totalSubCount * 0.16 + Math.pow(totalSubCount, 1.12) * 0.04;
+    const subCashMult = 1 + totalSubCount * 0.12;
+    const subStoneMult = 1 + totalSubCount * 0.14;
+    const lmAtkMult = (1 + lmLv('lm_skip') * 0.15) * (1 + lmLv('lm_skyline') * 0.22);
+    const lmCashMult = 1 + lmLv('lm_finance') * 0.18;
+    const lmStoneMult = (1 + lmLv('lm_finance') * 0.16) * (1 + lmLv('lm_forge') * 0.18);
     const lmCostDisc = Math.max(0.25, Math.pow(0.92, Math.min(50, lmLv('lm_forge'))));
 
-    let minArmorTier = 15, weakestSlot = 'helm', armorAtkMult = 1, armorCapRaw = 0, totalArmorPlus = 0;
+    let minArmorTier = 15, weakestSlot = 'helm', armorAtkRaw = 0, armorCapRaw = 0, totalArmorPlus = 0;
     let creditScore = 350 + (S.discoveredArmorKeys ? S.discoveredArmorKeys.length : 6) * 8
       + relLv('rel_credit') * 40 + (S.towerFloor || 0) * 15 + reLv('re_8') * 15 + compLv('al_9') * 12;
 
@@ -670,43 +676,47 @@
       if (item.tier < minArmorTier) { minArmorTier = item.tier; weakestSlot = slotMeta.slot; }
       const rar = getRarityObj(item.rarity);
       totalArmorPlus += (item.plus || 0);
-      const piecePower = Math.pow(1.34, item.tier) * rar.mult * (item.prefMult || 1.0) * (1 + item.plus * 0.15);
-      armorAtkMult += piecePower * 0.24;
-      armorCapRaw += Math.pow(piecePower, 0.50) * 0.20;
-      creditScore += item.tier * 14 + Math.min(2000, item.plus * 3);
+      const plusTerm = 1 + Math.min(150, item.plus || 0) * 0.04 + Math.sqrt(Math.max(0, (item.plus || 0) - 150)) * 0.20;
+      const piecePower = Math.pow(1.14, item.tier) * rar.mult * (item.prefMult || 1.0) * plusTerm;
+      armorAtkRaw += piecePower;
+      armorCapRaw += Math.pow(piecePower, 0.40) * 0.15;
+      creditScore += item.tier * 14 + Math.min(2000, (item.plus || 0) * 3);
     });
 
     const avgArmorPlus = Math.floor(totalArmorPlus / D.ARMOR_SLOTS.length);
-    const armorPolishMult = Math.pow(1.10, Math.min(120, Math.floor(avgArmorPlus / 20)));
+    const armorPolishMult = 1 + Math.min(200, avgArmorPlus) * 0.008;
     const setResonanceMult = 1.0
-      + (minArmorTier >= 3 ? 0.35 : 0)
-      + (minArmorTier >= 7 ? 0.75 : 0)
-      + (minArmorTier >= 11 ? 1.50 : 0)
-      + (minArmorTier >= 15 ? 3.00 : 0);
+      + (minArmorTier >= 3 ? 0.20 : 0)
+      + (minArmorTier >= 7 ? 0.40 : 0)
+      + (minArmorTier >= 11 ? 0.60 : 0)
+      + (minArmorTier >= 15 ? 0.80 : 0);
     if (minArmorTier >= 3) creditScore += (minArmorTier + 1) * 18;
 
-    armorAtkMult *= (1 + compLv('al_6') * 0.09) * setResonanceMult * armorPolishMult;
-    const armorCapitalMult = (1 + armorCapRaw) * setResonanceMult * armorPolishMult;
+    const armorAtkMult = (1 + armorAtkRaw * 0.18) * (1 + compLv('al_6') * 0.04) * setResonanceMult * armorPolishMult;
+    const armorCapitalMult = (1 + Math.pow(armorCapRaw, 0.70)) * setResonanceMult * (1 + Math.min(200, avgArmorPlus) * 0.005);
 
     const rankObj = D.getSocialRank(S.rankIdx);
-    const rankAwakAtkMult = Math.pow(3.0, rankObj.awakening || 0);
-    const rankAwakCashMult = Math.pow(2.5, rankObj.awakening || 0);
+    const rankAwakAtkMult = 1 + (rankObj.awakening || 0) * 0.80;
+    const rankAwakCashMult = 1 + (rankObj.awakening || 0) * 0.80;
     const wData = D.getWeaponData(S.weaponTier);
     const qualMeta = getWeaponQualityMeta(S.weaponQuality);
-    const atk = Math.min(1e300, Math.floor(
-      wData.baseAtk
-      * Math.pow(2.8, S.transcendStars || 0)
-      * Math.pow(1.16, S.weaponPlus)
+    // Grounded weapon baseAtk curve (eliminates runaway 2.85^tier inflation!)
+    const wBaseAtk = Math.floor(16 * Math.pow(1.19, Math.min(100, S.weaponTier)) * Math.pow(1.095, Math.max(0, S.weaponTier - 100)));
+    const rankBaseAtkMult = Math.pow(1.10, Math.min(60, S.rankIdx)) * Math.pow(1.06, Math.max(0, S.rankIdx - 60)) * (1 + (S.rankStep - 1) * 0.04) * (1 + (S.rankTranscend || 0) * 0.65);
+    const atk = Math.min(1e180, Math.floor(
+      wBaseAtk
+      * (1 + (S.transcendStars || 0) * 0.55)
+      * Math.pow(1.07, S.weaponPlus)
       * qualMeta.atkMult
-      * (1 + (S.unlockedSwords.length - 1) * 0.22)
+      * (1 + (S.unlockedSwords.length - 1) * 0.10)
       * armorAtkMult
-      * (1 + reLv('re_10') * 0.15 + reLv('re_14') * 0.25)
-      * (1 + compLv('al_10') * 0.16 + compLv('al_4') * 0.05)
-      * (1 + relLv('rel_padding') * 0.50)
+      * (1 + reLv('re_10') * 0.08 + reLv('re_14') * 0.12)
+      * (1 + compLv('al_10') * 0.08 + compLv('al_4') * 0.03)
+      * (1 + relLv('rel_padding') * 0.25)
       * subAtkMult
       * lmAtkMult
-      * (1 + (S.towerFloor || 0) * 0.10)
-      * (Math.pow(1.32, Math.min(200, S.rankIdx)) * (1 + (S.rankStep - 1) * 0.05) * Math.pow(2.5, S.rankTranscend || 0))
+      * (1 + (S.towerFloor || 0) * 0.05)
+      * rankBaseAtkMult
       * rankAwakAtkMult
       * compAwakAtkMult
       * petAwakAtkMult
@@ -714,35 +724,35 @@
       * (1 + petAtkPct / 100)
     ));
     const critChance = Math.min(95, Number((12 + ench.critChance + compLv('al_7') * 1.5 + petCritChance).toFixed(1)));
-    const critDmg = Math.round(200 + ench.critDmg + compLv('al_8') * 24 + petCritDmg + totalPetAw * 25 + S.grudgeStacks * 15);
+    const critDmg = Math.round(200 + ench.critDmg + compLv('al_8') * 18 + petCritDmg + totalPetAw * 18 + S.grudgeStacks * 12);
     const atkMin = Math.max(1, Math.floor(atk * 0.90));
     const atkMax = Math.max(2, Math.floor(atk * 1.15));
     const critMin = Math.max(2, Math.floor(atkMin * (critDmg / 100)));
     const critMax = Math.max(3, Math.floor(atkMax * (critDmg / 100)));
 
-    const rankTransCashMult = Math.pow(2.0, S.rankTranscend || 0) * rankAwakCashMult;
-    const capitalMult = (1 + relLv('rel_passbook') * 0.45) * (1 + compLv('al_3') * 0.08) * (1 + ench.cashPct / 100) * (1 + petCashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * awakEconMult * mkt.cashM * 1.65;
-    const stoneMult = (1 + relLv('rel_stone') * 0.35 + reLv('re_12') * 0.12) * (1 + compLv('al_5') * 0.07) * (1 + ench.stonePct / 100) * (1 + petStonePct / 100) * subStoneMult * lmStoneMult * awakEconMult * mkt.stoneM * 1.55;
+    const rankTransCashMult = (1 + (S.rankTranscend || 0) * 0.60) * rankAwakCashMult;
+    const capitalMult = (1 + relLv('rel_passbook') * 0.25) * (1 + compLv('al_3') * 0.05) * (1 + ench.cashPct / 100) * (1 + petCashPct / 100) * armorCapitalMult * subCashMult * lmCashMult * rankTransCashMult * awakEconMult * mkt.cashM * 1.20;
+    const stoneMult = (1 + relLv('rel_stone') * 0.25 + reLv('re_12') * 0.08) * (1 + compLv('al_5') * 0.05) * (1 + ench.stonePct / 100) * (1 + petStonePct / 100) * subStoneMult * lmStoneMult * awakEconMult * mkt.stoneM * 1.25;
     const costDiscount = Math.max(0.25, (1 - Math.min(13, relLv('rel_rate')) * 0.05) * mkt.costM);
 
-    // Baseline Rank/District passive dividend + Real Estate portfolio rent & stone mining (snappy dopamine curve!)
-    const baseCashPerSec = (24 + S.rankIdx * 48) * Math.pow(1.14, Math.min(220, Math.max(0, S.maxStage - 1))) * 0.35;
-    const baseStonePerSec = 0.45 + S.maxStage * 0.08 + S.rankIdx * 0.20;
+    // Grounded Korean-unit economy: stays cleanly in 원 -> 만원 -> 억원 -> 조원 -> 경원 -> 해원 -> 자원 across 1..5000+ stages!
+    const baseCashPerSec = (14 + S.rankIdx * 12) * Math.pow(1.018, Math.min(600, Math.max(0, S.maxStage - 1))) * Math.pow(1.006, Math.max(0, S.maxStage - 600));
+    const baseStonePerSec = 0.55 + S.maxStage * 0.08 + S.rankIdx * 0.20;
     let cashPerSec = baseCashPerSec, stonePerSec = baseStonePerSec;
     D.REAL_ESTATES.forEach(re => {
       const lv = reLv(re.id);
       if (lv > 0) {
-        cashPerSec += re.cashPerSec * 1.65 * lv * Math.pow(1.32, Math.floor(lv / 10));
-        stonePerSec += re.stonePerSec * 1.50 * lv * Math.pow(1.30, Math.floor(lv / 10));
+        cashPerSec += re.cashPerSec * lv * (1 + Math.floor(lv / 10) * 0.20);
+        stonePerSec += re.stonePerSec * lv * (1 + Math.floor(lv / 10) * 0.18);
       }
     });
-    cashPerSec = Math.min(1e300, cashPerSec * capitalMult);
-    stonePerSec = Math.min(1e300, stonePerSec * stoneMult);
+    cashPerSec = Math.min(1e180, cashPerSec * capitalMult);
+    stonePerSec = Math.min(1e180, stonePerSec * stoneMult);
 
     const atStep10 = S.rankStep >= 10;
     const isCeilingGate = atStep10 && !!rankObj.ceiling;
-    const stepGrowth = Math.pow(1.48, S.rankStep - 1) * Math.pow(1.18, Math.min(60, Math.max(0, S.rankIdx - 3)));
-    const promoteCost = Math.min(1e300, Math.floor(rankObj.basePromoteCost * stepGrowth * S.inflationMult));
+    const promoteBase = 280 * Math.pow(2.55, Math.min(36, S.rankIdx)) * Math.pow(1.65, Math.max(0, S.rankIdx - 36));
+    const promoteCost = Math.min(1e180, Math.floor(promoteBase * Math.pow(1.20, S.rankStep - 1) * S.inflationMult));
 
     let ceilingPassRate = 100, ceilingName = '';
     if (isCeilingGate) {
@@ -756,9 +766,9 @@
     const autoAnvilSpeed = (1 + reLv('re_6') * 0.06) * (S.feverTimer > 0 ? 1.8 : 1.0);
     const successRate = Math.min(100, Math.round(Math.max(35, 96 - S.weaponPlus * 4.5) + relLv('rel_anvil') * 2.2 + mkt.anvilAdd));
 
-    let rawStoneCost = (4 + S.weaponTier * 4 + S.weaponPlus * 3) * Math.pow(1.88, Math.min(55, S.weaponTier)) * Math.pow(1.55, Math.max(0, S.weaponTier - 55)) * qualMeta.costMult * lmCostDisc;
-    if (S.weaponPlus >= 12) rawStoneCost *= 2.4;
-    else if (S.weaponPlus >= 10) rawStoneCost *= 1.38;
+    let rawStoneCost = (5 + S.weaponTier * 4 + S.weaponPlus * 3) * Math.pow(1.16, Math.min(96, S.weaponTier)) * Math.pow(1.11, Math.max(0, S.weaponTier - 96)) * qualMeta.costMult * lmCostDisc;
+    if (S.weaponPlus >= 12) rawStoneCost *= 2.2;
+    else if (S.weaponPlus >= 10) rawStoneCost *= 1.32;
     if (S.feverTimer > 0) rawStoneCost *= 0.75;
 
     const activeHeroSkin = (typeof S.selectedHeroSkin === 'number' && S.selectedHeroSkin >= 0 && S.selectedHeroSkin < 48)
@@ -1000,25 +1010,25 @@
     enemies = [];
     const isBoss = (S.wave >= 5);
     inBossFight = isBoss;
-    if (isBoss) bossTimer = 35.0;
+    if (isBoss) bossTimer = 45.0;
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
 
-    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.12));
+    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.08));
     if (isBoss) {
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      // True Boss-grade HP (~20x raw HP + Boss Defense -> consistently ~10x-14x TTK vs normal mobs at ALL stages!)
-      const bossHp = Math.max(25, Math.floor(hpBase * 1.65));
-      enemies.push({ x: 430, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
+      // True Boss-grade HP (12.5x normal + Boss Defense -> ~10x-14x TTK vs normal mobs at ALL stages!)
+      const bossHp = Math.max(300, Math.floor(hpBase * 12.5));
+      enemies.push({ x: 432, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
-      // 1:1 (One-by-One) snappy duel! Normal mobs march in from the right edge and stand cleanly mid-right!
+      // 1:1 (One-by-One) meaty duel! Normal mobs march visibly into combat (~1.5s-3.0s TTK, never instant-deleted!)
       const mIdx = (S.stage * 4 + S.wave) % D.MONSTERS.length;
       const vIdx = (S.stage + S.wave) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
       const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + S.wave) % D.ELITE_PREFIXES.length] : '';
-      const mobHp = Math.max(3, Math.floor(hpBase * (pref ? 0.11 : 0.08)));
-      enemies.push({ x: 422, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
+      const mobHp = Math.max(35, Math.floor(hpBase * (pref ? 1.12 : 0.92)));
+      enemies.push({ x: 424, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
     }
   }
 
@@ -1059,7 +1069,7 @@
     sound.playSfx('anvil_god3');
     sound.playSfx('goblin_catch');
     const bonusBoxes = 15 + Math.floor(Math.random() * 11); // 15~25 boxes!
-    const bonusCash = Math.max(2500, Math.floor(stats.cashPerSec * 600 + 600 * Math.pow(1.16, Math.min(250, S.stage)))); // 10 minutes idle cash!
+    const bonusCash = Math.max(2500, Math.floor(stats.cashPerSec * 450 + 500)); // 7.5 minutes grounded idle cash!
     const bonusStones = Math.max(150, Math.floor(stats.stonePerSec * 450 + 120)); // 7.5 minutes stone mining!
     const bonusRelics = 20 + Math.floor(Math.random() * 21); // 20~40 relic pts!
     S.boxes += bonusBoxes; S.cash += bonusCash; S.stones += bonusStones;
@@ -1091,10 +1101,10 @@
   function damageEnemy(enemy, rawDmg, isCrit, stats, colorOverride) {
     let dmg = rawDmg * (0.90 + Math.random() * 0.25);
     if (enemy.isBoss) {
-      // Boss Heavy Armor (0.80) + smooth soft-capped Boss Bonus (max x2.20) so bosses NEVER melt faster than normal mobs!
+      // Boss Heavy Armor (0.82) + smooth soft-capped Boss Bonus (max x1.75) so bosses feel genuinely meaty (~10x-14x normal TTK!)
       const rawBossBonus = Math.max(0, (stats.bossDmgPct || 0) / 100);
-      const effBossMult = 1 + Math.min(1.2, rawBossBonus / (1 + rawBossBonus * 0.55));
-      dmg *= effBossMult * 0.80;
+      const effBossMult = 1 + Math.min(0.75, rawBossBonus / (1 + rawBossBonus * 0.65));
+      dmg *= effBossMult * 0.82;
     }
     if (isCrit) dmg *= (stats.critDmg / 100);
     dmg = Math.max(1, Math.floor(dmg));
@@ -1121,12 +1131,13 @@
       S.qKills = (S.qKills || 0) + 1;
       if (enemy.isBoss) S.qBoss = (S.qBoss || 0) + 1;
 
-      const cashDrop = Math.max(2, Math.floor(85 * Math.pow(1.16, Math.min(250, S.stage - 1)) * (enemy.isBoss ? 7 : 1) * Math.max(0.25, stats.laborEff) * Math.pow(stats.capitalMult, 0.35)));
+      // Grounded economy-proportional kill drops (stays cleanly in Korean units!)
+      const cashDrop = Math.max(15, Math.floor(stats.cashPerSec * (enemy.isBoss ? 14 : 1.8) + (enemy.isBoss ? 120 : 20)));
       S.cash += cashDrop;
       addFloatText(enemy.x, enemy.y - 46, '+' + fmtKR(cashDrop), '#34d399', false);
 
-      if (enemy.isBoss || Math.random() < 0.45) {
-        const stDrop = Math.max(1, Math.floor(((enemy.isBoss ? 6 : 2) + S.stage * 0.20) * Math.pow(stats.stoneMult, 0.65)));
+      if (enemy.isBoss || Math.random() < 0.50) {
+        const stDrop = Math.max(1, Math.floor(stats.stonePerSec * (enemy.isBoss ? 12 : 1.6) + (enemy.isBoss ? 5 : 1)));
         S.stones += stDrop;
       }
       if (enemy.isBoss && S.stage >= 10) {
@@ -1140,8 +1151,8 @@
         addFloatText(enemy.x - 10, enemy.y - 68, '📦+' + bCnt, '#d8b4fe', false);
       }
 
-      // GTX-A Overkill Fast-Skip: when 1-shotting non-boss trash mobs with 3x+ overkill, jump straight to Boss!
-      const canGtxSkip = !enemy.isBoss && S.wave < 5 && S.autoBoss && (stats.lmSkipLv || 0) >= 1 && dmg >= enemy.maxHp * 3;
+      // GTX-A Overkill Fast-Skip: only skip straight to Boss when overwhelmingly overgeared (8x+ overkill!)
+      const canGtxSkip = !enemy.isBoss && S.wave < 5 && S.autoBoss && (stats.lmSkipLv || 0) >= 1 && dmg >= enemy.maxHp * 8;
       if (canGtxSkip) {
         const remCnt = Math.max(0, enemies.length - 1);
         if (remCnt > 0) S.cash += cashDrop * remCnt;
@@ -1891,7 +1902,7 @@
           let climbed = 0, towerGainPts = 0;
           let curAtk = getStats().atk;
           while (climbed < 15) {
-            const req = Math.floor(180 * Math.pow(1.75, S.towerFloor || 0));
+            const req = Math.floor(180 * Math.pow(1.38, S.towerFloor || 0));
             if (!isFinite(req) || curAtk < req) break;
             S.towerFloor = (S.towerFloor || 0) + 1;
             const pts = 2 + Math.floor(S.towerFloor / 5);
@@ -2225,9 +2236,9 @@
         const lv = S.companions[c.id] || 0;
         if (lv > 0) {
           const cAw = (S.companionAwaken && S.companionAwaken[c.id]) || 0;
-          const awMult = Math.pow(2.5, Math.min(20, cAw));
+          const awMult = 1 + cAw * 0.65;
           compMotion[c.id] = { recoil: 0.22 };
-          projectiles.push({ kind: 'comp', x: 84, y: GROUND_Y - 46, vx: 345, dmg: stats.atk * c.dpsRatio * (1 + lv * 0.12) * awMult * 0.32, color: c.projColor });
+          projectiles.push({ kind: 'comp', x: 84, y: GROUND_Y - 46, vx: 345, dmg: stats.atk * c.dpsRatio * (1 + lv * 0.08) * awMult * 0.24, color: c.projColor });
         }
       });
     }
@@ -2236,10 +2247,10 @@
       const pr = projectiles[i];
       pr.x += pr.vx * dt;
       if (pr.kind === 'wave') {
-        // Hero sword waves PIERCE ALL enemies in the wave for super-snappy AoE clears!
+        // Hero sword waves hit enemies once they visibly enter the battlefield (e.x <= 408 — never instant-deleted offscreen!)
         for (let ei = enemies.length - 1; ei >= 0; ei--) {
           const e = enemies[ei];
-          if (!e || (pr.hitSet && pr.hitSet.has(e))) continue;
+          if (!e || e.x > 408 || (pr.hitSet && pr.hitSet.has(e))) continue;
           if (Math.abs((e.x + e.lungeOffset) - pr.x) < (e.isBoss ? 58 : 38)) {
             if (pr.hitSet) pr.hitSet.add(e);
             damageEnemy(e, pr.dmg, Math.random() * 100 < stats.critChance, stats, pr.color);
@@ -2247,7 +2258,7 @@
         }
         if (pr.x > LOGICAL_W + 40) projectiles.splice(i, 1);
       } else {
-        const hit = enemies.find(e => Math.abs((e.x + e.lungeOffset) - pr.x) < (e.isBoss ? 58 : 36));
+        const hit = enemies.find(e => e.x <= 408 && Math.abs((e.x + e.lungeOffset) - pr.x) < (e.isBoss ? 58 : 36));
         if (hit) { damageEnemy(hit, pr.dmg, Math.random() * 100 < stats.critChance, stats, pr.color); projectiles.splice(i, 1); }
         else if (pr.x > LOGICAL_W + 40) projectiles.splice(i, 1);
       }
@@ -2694,7 +2705,7 @@
           <div class="item-body">
             <div class="item-head"><span class="item-title pixel-font">${re.name}</span><span class="item-lv">Lv.${lv}</span></div>
             <div class="item-desc">${unlocked ? re.desc : (`🔒 매수 자격: 신도시 제 ${re.unlockStage}지구 돌파 필요`)}</div>
-            <div class="item-yield">월세 +${fmtKR(re.cashPerSec * 1.65 * st.capitalMult)}/초 · 💎 +${fmtNum(re.stonePerSec * 1.50 * st.stoneMult)}/초</div>
+            <div class="item-yield">월세 +${fmtKR(re.cashPerSec * st.capitalMult)}/초 · 💎 +${fmtNum(re.stonePerSec * st.stoneMult)}/초</div>
           </div>
           <button class="buy-btn" ${(!unlocked || !bulk.canBuy) ? 'disabled' : ''}>
             <div class="buy-btn-top pixel-font">매입 +${bulk.count}</div>
@@ -2910,7 +2921,7 @@
             S.companionAwaken[comp.id] = curAw + 1;
             saveStateNow();
             sound.playSfx('anvil_god3');
-            showToast(`🌟 ${comp.name} [${curAw + 1}차 초월 각성] 달성! 용병 화력 ×2.5 & 주인공 최종 공격력 ×1.35!`);
+            showToast(`🌟 ${comp.name} [${curAw + 1}차 초월 각성] 달성! 용병 화력 +65% & 주인공 최종 공격력 +22%!`);
             updateHUD(); renderActiveTab();
           });
           panel.appendChild(card);
@@ -2920,7 +2931,7 @@
     } else if (S.activeTab === 'dungeon') {
       const mineReward = Math.max(25, Math.floor(st.stonePerSec * 210 + S.mineLv * 18));
       const vaultBoxes = 8 + Math.min(28, S.vaultLv * 2);
-      const nextTowerReq = Math.floor(180 * Math.pow(1.75, S.towerFloor || 0));
+      const nextTowerReq = Math.floor(180 * Math.pow(1.38, S.towerFloor || 0));
       const canBeatTower = st.atk >= nextTowerReq;
 
       const header = document.createElement('div');
@@ -2989,7 +3000,7 @@
 
       let maxClimbable = 0, simFloor = S.towerFloor || 0, simPts = 0;
       while (maxClimbable < 25) {
-        const reqF = Math.floor(180 * Math.pow(1.75, simFloor));
+        const reqF = Math.floor(180 * Math.pow(1.38, simFloor));
         if (!isFinite(reqF) || st.atk < reqF) break;
         simFloor++; simPts += 2 + Math.floor(simFloor / 5); maxClimbable++;
       }
@@ -3009,7 +3020,7 @@
       d3.querySelector('#btn-climb-tower').addEventListener('click', () => {
         let climbed = 0, gained = 0;
         while (climbed < 25) {
-          const reqF = Math.floor(180 * Math.pow(1.75, S.towerFloor || 0));
+          const reqF = Math.floor(180 * Math.pow(1.38, S.towerFloor || 0));
           if (!isFinite(reqF) || getStats().atk < reqF) break;
           S.towerFloor = (S.towerFloor || 0) + 1;
           const p = 2 + Math.floor(S.towerFloor / 5);
@@ -3350,7 +3361,7 @@
         totalClaimPts += Math.floor(15 + Math.pow(claimedLots + i, 1.25) * 12);
       }
       const nextTotalSub = st.totalSubCount + Math.max(1, availLots);
-      const nextSubAtk = Math.pow(1.38, Math.min(40, nextTotalSub)) * Math.pow(1.12, Math.max(0, nextTotalSub - 40));
+      const nextSubAtk = 1 + nextTotalSub * 0.16 + Math.pow(nextTotalSub, 1.12) * 0.04;
 
       const rebBox = document.createElement('div');
       rebBox.className = 'section-box';

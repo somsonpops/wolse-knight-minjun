@@ -1127,7 +1127,7 @@
     ];
     activeComps.forEach(({ c, idx, lv }, slotIdx) => {
       const slot = squadSlots[slotIdx % squadSlots.length];
-      const maxEvo = lv >= 150 ? 2 : (lv >= 50 ? 1 : 0);
+      const maxEvo = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
       const userPick = S.companionSkins && typeof S.companionSkins[c.id] === 'number' ? S.companionSkins[c.id] : null;
       const evoIdx = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
       const spr = P.getCompanionSprite(idx, null, evoIdx);
@@ -2365,11 +2365,11 @@
           panel.appendChild(card);
         });
       } else {
-        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.1 비키니 → Lv.50 프로 → Lv.150 여신 일러스트 진화!)'));
+        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.1 비키니 → Lv.15 프로 → Lv.35 여신 · 스킨 자유선택!)'));
         D.COMPANIONS.forEach((comp, idx) => {
           const lv = S.companions[comp.id] || 0;
           const bulk = calcBulkCost(comp.baseCost, comp.costMult, lv, 1, S.buyMult, S.cash);
-          const maxEvo = lv >= 150 ? 2 : (lv >= 50 ? 1 : 0);
+          const maxEvo = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
           const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
           const curEvo = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
           const tierName = (comp.tiers && comp.tiers[curEvo]) || '기본 코스튬';
@@ -2377,10 +2377,10 @@
           const card = document.createElement('div');
           card.className = 'item-card';
           const skinBtnsHtml = lv > 0 ? `
-            <div style="display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;">
-              <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" style="padding:1.5px 5px;font-size:8.2px;" tabindex="-1">🏖️1단계</button>
-              <button class="mini-btn comp-skin-pill ${curEvo === 1 ? 'active-toggle' : ''}" data-cstage="1" style="padding:1.5px 5px;font-size:8.2px;" ${maxEvo < 1 ? 'disabled' : ''} tabindex="-1">${maxEvo >= 1 ? '🎀2단계' : '🔒Lv.50'}</button>
-              <button class="mini-btn comp-skin-pill ${curEvo === 2 ? 'active-toggle' : ''}" data-cstage="2" style="padding:1.5px 5px;font-size:8.2px;" ${maxEvo < 2 ? 'disabled' : ''} tabindex="-1">${maxEvo >= 2 ? '👑3단계' : '🔒Lv.150'}</button>
+            <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">
+              <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" style="padding:2px 6px;font-size:8.6px;" tabindex="-1">🏖️1단계 비키니</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 1 ? 'active-toggle' : ''}" data-cstage="1" style="padding:2px 6px;font-size:8.6px;${maxEvo < 1 ? 'opacity:0.55;' : ''}" tabindex="-1">${maxEvo >= 1 ? '🎀2단계 프로' : '🔒2단계(Lv.15)'}</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 2 ? 'active-toggle' : ''}" data-cstage="2" style="padding:2px 6px;font-size:8.6px;${maxEvo < 2 ? 'opacity:0.55;' : ''}" tabindex="-1">${maxEvo >= 2 ? '👑3단계 여신' : '🔒3단계(Lv.35)'}</button>
             </div>` : '';
           card.innerHTML = `
             <div class="item-icon-box" title="클릭하여 용병 액션 플레이어 열기">
@@ -2413,9 +2413,14 @@
             btn.addEventListener('click', (e) => {
               e.stopPropagation();
               const targetStage = Number(btn.dataset.cstage) || 0;
-              if (targetStage > maxEvo) return;
+              if (targetStage > maxEvo) {
+                const reqLv = targetStage === 1 ? 15 : 35;
+                showToast(`🔒 ${comp.name} Lv.${reqLv} 달성 시 ${targetStage + 1}단계 코스튬 해금! (현재 Lv.${lv})`);
+                return;
+              }
               if (!S.companionSkins) S.companionSkins = {};
               S.companionSkins[comp.id] = targetStage;
+              saveStateNow();
               sound.playSfx('box_open');
               showToast(`👗 ${comp.name} 스킨 적용: [${comp.tiers[targetStage]}] (파밍 능력치 100% 유지!)`);
               renderActiveTab();
@@ -2429,13 +2434,14 @@
             const prevLv = S.companions[comp.id] || 0;
             S.companions[comp.id] = prevLv + b.count;
             sound.playSfx('coin_drop');
-            if (prevLv < 50 && S.companions[comp.id] >= 50) {
+            if (prevLv < 15 && S.companions[comp.id] >= 15) {
               if (S.companionSkins) delete S.companionSkins[comp.id];
               showToast(`🎀 ${comp.name} 2단계 일러스트 [${comp.tiers[1]}] 진화!!`);
-            } else if (prevLv < 150 && S.companions[comp.id] >= 150) {
+            } else if (prevLv < 35 && S.companions[comp.id] >= 35) {
               if (S.companionSkins) delete S.companionSkins[comp.id];
               showToast(`👑 ${comp.name} 3단계 신화 일러스트 [${comp.tiers[2]}] 각성!!`);
             }
+            saveStateNow();
             updateHUD(); renderActiveTab();
           });
           panel.appendChild(card);
@@ -2574,6 +2580,7 @@
         `;
         heroBox.querySelector('#btn-hero-skin-auto').addEventListener('click', () => {
           S.selectedHeroSkin = null;
+          saveStateNow();
           showToast('👕 주인공 코스튬이 현재 계급에 맞춰 자동 변경됩니다.');
           renderActiveTab();
         });
@@ -2592,6 +2599,7 @@
           card.addEventListener('click', () => {
             if (!unlocked) { showToast(`🔒 계급 ${sk.unlockRank + 1} 달성 시 [${sk.name}] 해금!`); return; }
             S.selectedHeroSkin = sk.id;
+            saveStateNow();
             sound.playSfx('box_open');
             showToast(`👕 코스튬 변경: [${sk.name}] (최고 전투력 100% 유지!)`);
             renderActiveTab();
@@ -2599,6 +2607,85 @@
           hGrid.appendChild(card);
         });
         panel.appendChild(heroBox);
+
+        // Female Companions Costume Skin Gallery (All 10 Heroines x 3 Stages right inside Skins Tab!)
+        const compSkinBox = document.createElement('div');
+        compSkinBox.className = 'section-box';
+        compSkinBox.innerHTML = `
+          <div class="section-title pixel-font" style="flex-wrap:wrap;gap:4px;">
+            <span>💃 여성 용병단 코스튬 스킨 (능력치 100% 유지)</span>
+            <div style="display:flex;gap:3px;">
+              <button class="mini-btn" data-all-cstage="0" style="padding:2px 5px;font-size:8.4px;">전체 🏖️1단계</button>
+              <button class="mini-btn" data-all-cstage="1" style="padding:2px 5px;font-size:8.4px;">전체 🎀2단계</button>
+              <button class="mini-btn" data-all-cstage="2" style="padding:2px 5px;font-size:8.4px;">전체 👑3단계</button>
+              <button class="mini-btn" data-all-cstage="auto" style="padding:2px 5px;font-size:8.4px;">자동</button>
+            </div>
+          </div>
+          <div id="comp-skin-list" style="display:flex;flex-direction:column;gap:5px;margin-top:4px;"></div>
+        `;
+        compSkinBox.querySelectorAll('[data-all-cstage]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const val = btn.dataset.allCstage;
+            if (!S.companionSkins) S.companionSkins = {};
+            if (val === 'auto') {
+              S.companionSkins = {};
+              showToast('💃 모든 여성 용병 의상이 최고 해금 단계로 자동 연동됩니다.');
+            } else {
+              const tgt = Number(val) || 0;
+              let applied = 0;
+              D.COMPANIONS.forEach(c => {
+                const lv = S.companions[c.id] || 0;
+                const maxE = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
+                if (lv > 0 && tgt <= maxE) { S.companionSkins[c.id] = tgt; applied++; }
+              });
+              showToast(applied > 0 ? `👗 해금된 용병 ${applied}명 일괄 ${tgt + 1}단계 스킨 적용!` : `🔒 해당 단계를 해금한 용병이 아직 없습니다! (Lv.15/Lv.35 해금)`);
+            }
+            saveStateNow();
+            renderActiveTab();
+          });
+        });
+        const csList = compSkinBox.querySelector('#comp-skin-list');
+        D.COMPANIONS.forEach((comp, idx) => {
+          const lv = S.companions[comp.id] || 0;
+          const maxEvo = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
+          const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
+          const curEvo = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
+          const row = document.createElement('div');
+          row.style.cssText = 'background:#0c111e;border:1px solid #32405c;border-radius:6px;padding:5px 6px;';
+          row.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <span class="pixel-font" style="font-size:10px;color:#fde68a;">${comp.name} <span style="color:#94a3b8;">(${lv > 0 ? 'Lv.' + lv : '미고용'})</span></span>
+              <span style="font-size:8.6px;color:#f9a8d4;">${lv > 0 ? comp.tiers[curEvo] : '용병 영입 필요'}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[0, 1, 2].map(stg => {
+                const unl = lv > 0 && stg <= maxEvo;
+                const sel = lv > 0 && curEvo === stg;
+                const lbl = stg === 0 ? '🏖️ 1단계 비키니' : (stg === 1 ? (unl ? '🎀 2단계 프로' : '🔒 Lv.15') : (unl ? '👑 3단계 여신' : '🔒 Lv.35'));
+                return `<div class="skin-card ${sel ? 'selected' : ''} ${!unl ? 'locked' : ''}" data-cs-stg="${stg}" style="padding:4px 2px;">
+                  <canvas width="44" height="44" style="width:40px;height:40px;"></canvas>
+                  <div class="skin-tag pixel-font">${sel ? '✅' : ''}${lbl}</div>
+                </div>`;
+              }).join('')}
+            </div>
+          `;
+          row.querySelectorAll('[data-cs-stg]').forEach(sc => {
+            const stg = Number(sc.dataset.csStg) || 0;
+            P.paintToCanvas(sc.querySelector('canvas'), P.getCompanionSprite(idx, null, stg));
+            sc.addEventListener('click', () => {
+              if (lv <= 0) { showToast(`🔒 먼저 [용병·펫] 탭에서 ${comp.name}을(를) 영입하세요!`); return; }
+              if (stg > maxEvo) { showToast(`🔒 ${comp.name} Lv.${stg === 1 ? 15 : 35} 달성 시 해금! (현재 Lv.${lv})`); return; }
+              if (!S.companionSkins) S.companionSkins = {};
+              S.companionSkins[comp.id] = stg;
+              saveStateNow();
+              sound.playSfx('box_open');
+              showToast(`👗 ${comp.name} 스킨 변경: [${comp.tiers[stg]}] (능력치 100% 유지!)`);
+              renderActiveTab();
+            });
+          });
+          csList.appendChild(row);
+        });
+        panel.appendChild(compSkinBox);
 
         const wpnBox = document.createElement('div');
         wpnBox.className = 'section-box';
@@ -2612,6 +2699,7 @@
         `;
         wpnBox.querySelector('#btn-wpn-skin-auto').addEventListener('click', () => {
           S.selectedWeaponSkin = null;
+          saveStateNow();
           showToast('⚔️ 무기 외형이 현재 장착 티어에 맞춰 자동 변경됩니다.');
           renderActiveTab();
         });
@@ -2629,6 +2717,7 @@
           P.paintToCanvas(card.querySelector('canvas'), P.getWeaponSprite(wid));
           card.addEventListener('click', () => {
             S.selectedWeaponSkin = wid;
+            saveStateNow();
             sound.playSfx('anvil_hit');
             showToast(`⚔️ 무기 외형 변경: [T${wid + 1} ${wd.baseName || wd.name}] (최고 공격력 유지!)`);
             renderActiveTab();

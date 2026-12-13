@@ -14,10 +14,10 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.2.1';
+  const APP_VERSION = '11.3.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1121';
-  const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1130';
+  const WAVES_PER_STAGE = 25; // Rich 25-wave district progression (24 normal waves + 25/25 epic Boss showdown!)
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const isNewerVer = (remoteV, localV) => {
@@ -545,23 +545,23 @@
   }
   function getStageBaseHp(stg) {
     const s = Math.max(1, Math.floor(stg || 1));
-    // V11.2.1 Exact Full-Engine Simulated 8-Segment HP Curve (Stage 1..10,500+):
-    // Verified across 10 milestones (0m -> 25h): Normal TTK 2.8s-4.1s, Boss TTK 28s-42s!
-    if (s <= 12)   return 220.0 * Math.pow(1.48, s - 1);
-    const h12      = 220.0 * Math.pow(1.48, 11);
-    if (s <= 40)   return h12 * Math.pow(1.36, s - 12);
-    const h40      = h12 * Math.pow(1.36, 28);
-    if (s <= 100)  return h40 * Math.pow(1.192, s - 40);
-    const h100     = h40 * Math.pow(1.192, 60);
-    if (s <= 350)  return h100 * Math.pow(1.0765, s - 100);
-    const h350     = h100 * Math.pow(1.0765, 250);
-    if (s <= 1000) return h350 * Math.pow(1.0282, s - 350);
-    const h1000    = h350 * Math.pow(1.0282, 650);
-    if (s <= 1600) return h1000 * Math.pow(1.0188, s - 1000);
-    const h1600    = h1000 * Math.pow(1.0188, 600);
-    if (s <= 3000) return h1600 * Math.pow(1.0098, s - 1600);
-    const h3000    = h1600 * Math.pow(1.0098, 1400);
-    return Math.min(1e180, h3000 * Math.pow(1.0085, s - 3000));
+    // V11.3.0 Reinforced 8-Segment HP Curve (Stage 1..10,500+) + 25 Waves/District:
+    // Substantially beefier mobs & bosses so every district feels meaningful and upgrades pay off!
+    if (s <= 12)   return 580.0 * Math.pow(1.52, s - 1);
+    const h12      = 580.0 * Math.pow(1.52, 11);
+    if (s <= 40)   return h12 * Math.pow(1.38, s - 12);
+    const h40      = h12 * Math.pow(1.38, 28);
+    if (s <= 100)  return h40 * Math.pow(1.20, s - 40);
+    const h100     = h40 * Math.pow(1.20, 60);
+    if (s <= 350)  return h100 * Math.pow(1.078, s - 100);
+    const h350     = h100 * Math.pow(1.078, 250);
+    if (s <= 1000) return h350 * Math.pow(1.0285, s - 350);
+    const h1000    = h350 * Math.pow(1.0285, 650);
+    if (s <= 1600) return h1000 * Math.pow(1.0190, s - 1000);
+    const h1600    = h1000 * Math.pow(1.0190, 600);
+    if (s <= 3000) return h1600 * Math.pow(1.0100, s - 1600);
+    const h3000    = h1600 * Math.pow(1.0100, 1400);
+    return Math.min(1e180, h3000 * Math.pow(1.0088, s - 3000));
   }
 
   function getCurrentQuest() {
@@ -726,19 +726,25 @@
     const rankAwakCashMult = 1 + (rankObj.awakening || 0) * 0.80;
     const wData = D.getWeaponData(S.weaponTier);
     const qualMeta = getWeaponQualityMeta(S.weaponQuality);
-    // V9.0.0: World-spanning Culinary Buffs (Korea -> Global Michelin -> Cosmic Ambrosia, up to 3 active slots!)
+    // V9.0.0 + V11.3.0: World-spanning Culinary Buffs + Menu R&D (레시피 개발 레벨!)
     const cb = S.cookingBuffs || {};
+    const rlv = S.recipeLv || {};
+    const recMult = (id) => 1 + (rlv[id] || 0) * 0.25;
+    const totalRecipeDevLv = Object.values(rlv).reduce((a, b) => a + (b || 0), 0);
+    const gourmetPassiveMult = 1 + totalRecipeDevLv * 0.05; // Permanent passive ATK + Rent per R&D Lv!
     const activeCookList = (D.COOKING_RECIPES || []).filter(r => (cb[r.id] || 0) > 0);
-    const cookAtkMult = ((cb.cook_gimbap || 0) > 0 ? 1.35 : 1.0)
-      * ((cb.cook_michelin || 0) > 0 ? 1.55 : 1.0)
-      * ((cb.cook_ambrosia || 0) > 0 ? 1.80 : 1.0);
-    const cookCashMult = ((cb.cook_ramen || 0) > 0 ? 1.45 : 1.0)
-      * ((cb.cook_michelin || 0) > 0 ? 1.55 : 1.0);
-    const cookBossCritAdd = ((cb.cook_chicken || 0) > 0 ? 60 : 0)
-      + ((cb.cook_ambrosia || 0) > 0 ? 90 : 0);
-    const cookCeilingAdd = (cb.cook_omakase || 0) > 0 ? 10 : 0;
-    const cookStoneMult = ((cb.cook_omakase || 0) > 0 ? 1.40 : 1.0)
-      * ((cb.cook_ambrosia || 0) > 0 ? 1.60 : 1.0);
+    const cookAtkMult = ((cb.cook_gimbap || 0) > 0 ? (1 + 0.35 * recMult('cook_gimbap')) : 1.0)
+      * ((cb.cook_michelin || 0) > 0 ? (1 + 0.55 * recMult('cook_michelin')) : 1.0)
+      * ((cb.cook_ambrosia || 0) > 0 ? (1 + 0.80 * recMult('cook_ambrosia')) : 1.0)
+      * gourmetPassiveMult;
+    const cookCashMult = ((cb.cook_ramen || 0) > 0 ? (1 + 0.45 * recMult('cook_ramen')) : 1.0)
+      * ((cb.cook_michelin || 0) > 0 ? (1 + 0.55 * recMult('cook_michelin')) : 1.0)
+      * gourmetPassiveMult;
+    const cookBossCritAdd = ((cb.cook_chicken || 0) > 0 ? Math.round(60 * recMult('cook_chicken')) : 0)
+      + ((cb.cook_ambrosia || 0) > 0 ? Math.round(90 * recMult('cook_ambrosia')) : 0);
+    const cookCeilingAdd = (cb.cook_omakase || 0) > 0 ? Math.min(25, Math.round(10 * recMult('cook_omakase'))) : 0;
+    const cookStoneMult = ((cb.cook_omakase || 0) > 0 ? (1 + 0.40 * recMult('cook_omakase')) : 1.0)
+      * ((cb.cook_ambrosia || 0) > 0 ? (1 + 0.60 * recMult('cook_ambrosia')) : 1.0);
     const rentFeverMult = (S.rentFeverTimer || 0) > 0 ? 2.5 : 1.0;
 
     // V9.0.0: Lower Weapon Collection Passive Synergy (every unlocked sword grants permanent ATK + Rent + Crit!)
@@ -1171,16 +1177,16 @@
     enemies = [];
     const isBoss = (S.wave >= WAVES_PER_STAGE);
     inBossFight = isBoss;
-    if (isBoss) bossTimer = 50.0;
+    if (isBoss) bossTimer = 55.0;
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
 
-    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.04));
+    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.03));
     if (isBoss) {
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      // True Boss-grade HP (11.0x normal + 0.78 Boss Armor -> ~28s-42s meaty showdown across ALL eras!)
-      const bossHp = Math.max(2200, Math.floor(hpBase * 11.0));
+      // True Boss-grade HP (18.0x normal + Boss Heavy Armor + Phase Resilience Shield!)
+      const bossHp = Math.max(8500, Math.floor(hpBase * 18.0));
       enemies.push({ x: 432, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
       // 1:1 (One-by-One) meaty duel! Normal mobs survive 3-6 crisp swings so upgrades feel impactful!
@@ -1259,15 +1265,21 @@
     return Math.round(88 * nMul);
   }
 
-  function damageEnemy(enemy, rawDmg, isCrit, stats, colorOverride) {
+  function damageEnemy(enemy, rawDmg, isCrit, stats, colorOverride, ignoreCap = false) {
     let dmg = rawDmg * (0.90 + Math.random() * 0.25);
     if (enemy.isBoss) {
-      // Boss Heavy Armor (0.82) + smooth soft-capped Boss Bonus (max x1.75) so bosses feel genuinely meaty (~10x-14x normal TTK!)
+      // Boss Heavy Armor (0.72) + smooth soft-capped Boss Bonus (max x1.65)
       const rawBossBonus = Math.max(0, (stats.bossDmgPct || 0) / 100);
-      const effBossMult = 1 + Math.min(0.75, rawBossBonus / (1 + rawBossBonus * 0.65));
-      dmg *= effBossMult * 0.82;
+      const effBossMult = 1 + Math.min(0.65, rawBossBonus / (1 + rawBossBonus * 0.70));
+      dmg *= effBossMult * 0.72;
     }
     if (isCrit) dmg *= (stats.critDmg / 100);
+    // Commercial Idle-RPG Anti-One-Shot Resilience Shield (Manual Lightning Tap bypasses via ignoreCap=true!)
+    // Prevents paper-thin 0.2s melting even when strongly upgraded: Normal >= 5 hits, Boss >= 22 hits!
+    if (!ignoreCap && enemy.maxHp > 0) {
+      const hitCap = enemy.isBoss ? Math.max(1, Math.floor(enemy.maxHp * 0.045)) : Math.max(1, Math.floor(enemy.maxHp * 0.24));
+      if (dmg > hitCap) dmg = hitCap;
+    }
     dmg = Math.max(1, Math.floor(dmg));
 
     enemy.hp -= dmg;
@@ -1369,7 +1381,7 @@
       spawnSparks(strikeX, target.y - 36, '#38bdf8', 14);
       addFloatText(strikeX - 38, target.y - (target.isBoss ? 168 : 112), '⚡ 신의 천벌! 즉사!', '#fde047', true);
       const smiteDmg = Math.max(target.maxHp * 3 + 100, stats.atk * 999);
-      damageEnemy(target, smiteDmg, true, stats, '#fde047');
+      damageEnemy(target, smiteDmg, true, stats, '#fde047', true);
     }
   });
 
@@ -3302,33 +3314,50 @@
 
     } else if (renderMode === 'cooking') {
       const cb = S.cookingBuffs || {};
+      if (!S.recipeLv) S.recipeLv = {};
       const activeList = st.activeCookList || [];
+      const totalDevLv = Object.values(S.recipeLv).reduce((a, b) => a + (b || 0), 0);
+      const getDevCost = (rec, lv) => Math.max(40, Math.floor(rec.cost * 4 * Math.pow(1.42, lv)));
+      const getLiveBuffTxt = (rec, lv) => {
+        const m = 1 + lv * 0.25;
+        if (rec.id === 'cook_gimbap')   return `공격력 +${Math.round(35 * m)}%`;
+        if (rec.id === 'cook_ramen')    return `월세·현금 +${Math.round(45 * m)}%`;
+        if (rec.id === 'cook_chicken')  return `보스 치명타 +${Math.round(60 * m)}%`;
+        if (rec.id === 'cook_omakase')  return `심사+${Math.min(25, Math.round(10 * m))}% · 💎+${Math.round(40 * m)}%`;
+        if (rec.id === 'cook_michelin') return `공+${Math.round(55 * m)}% · 월세+${Math.round(55 * m)}%`;
+        if (rec.id === 'cook_ambrosia') return `공+${Math.round(80 * m)}% · 보스+${Math.round(90 * m)}% · 💎+${Math.round(60 * m)}%`;
+        return rec.buffLabel;
+      };
       const fmtMinSec = sec => {
         const s = Math.max(0, Math.ceil(sec));
         return s >= 60 ? `${Math.floor(s / 60)}분${s % 60 > 0 ? (s % 60 + '초') : ''}` : `${s}초`;
       };
 
-      // V11.0.1 Zero-Scroll 2-Column Cooking Layout: Left 3 Vertical Slots | Right 6 Compact Menu Rows!
+      // V11.3.0 Zero-Scroll 2-Column Cooking + Menu R&D Layout
       const splitWrap = document.createElement('div');
       splitWrap.className = 'cook-split-wrap';
 
       const leftCol = document.createElement('div');
       leftCol.className = 'cook-left-slots';
       leftCol.innerHTML = `
-        <div class="cook-ingr-pill pixel-font">🥬 ${fmtNum(S.ingredients || 0)}</div>
+        <div class="cook-ingr-pill pixel-font">
+          <div>🥬 ${fmtNum(S.ingredients || 0)}</div>
+          <div style="font-size:7.6px;color:#fde68a;margin-top:1px;">👨‍🍳개발 Lv.${totalDevLv} (공·월+${totalDevLv * 5}%)</div>
+        </div>
         ${[0, 1, 2].map(i => {
           const item = activeList[i];
           if (!item) {
             return `<div class="cook-vslot"><span style="font-size:13px;opacity:0.65;">➕</span><span style="font-size:8.4px;">빈 슬롯 ${i + 1}</span></div>`;
           }
+          const dlv = S.recipeLv[item.id] || 0;
           return `<div class="cook-vslot filled" data-clear-dish="${item.id}" title="터치하여 슬롯 비우기">
             <button type="button" class="cook-clear-x" data-clear-dish="${item.id}" tabindex="-1">✕</button>
             <div style="display:flex;align-items:center;gap:2px;width:100%;justify-content:center;padding-right:10px;">
               <span style="font-size:12px;">${item.icon}</span>
-              <span class="pixel-font" style="font-size:8.4px;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</span>
+              <span class="pixel-font" style="font-size:8.2px;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</span>
             </div>
-            <div style="font-size:7.5px;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${item.buffLabel}</div>
-            <div style="font-size:7.6px;color:#fde047;font-weight:700;">⏱ ${fmtMinSec(cb[item.id] || 0)}</div>
+            <div style="font-size:7.3px;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${getLiveBuffTxt(item, dlv)}</div>
+            <div style="font-size:7.5px;color:#fde047;font-weight:700;">⏱ ${fmtMinSec(cb[item.id] || 0)}</div>
           </div>`;
         }).join('')}
       `;
@@ -3340,7 +3369,7 @@
             const rec = (D.COOKING_RECIPES || []).find(r => r.id === did);
             delete S.cookingBuffs[did];
             sound.playSfx('box_open');
-            showToast(`🍽️ [${rec ? rec.name : '메뉴'}] 슬롯 해제! 다른 메뉴를 조리할 수 있습니다.`);
+            showToast(`🍽️ [${rec ? rec.name : '메뉴'}] 슬롯 해제!`);
             saveStateNow(); updateHUD(); renderActiveTab();
           }
         });
@@ -3351,7 +3380,10 @@
       (D.COOKING_RECIPES || []).forEach(rec => {
         const unlocked = (S.maxStage || 1) >= (rec.unlockStage || 1);
         const rem = cb[rec.id] || 0;
+        const dlv = S.recipeLv[rec.id] || 0;
+        const devCost = getDevCost(rec, dlv);
         const canAfford = (S.ingredients || 0) >= rec.cost;
+        const canDev = unlocked && (S.ingredients || 0) >= devCost;
         const willSwap = rem <= 0 && activeList.length >= 3;
         const row = document.createElement('div');
         row.className = 'cook-menu-row' + (rem > 0 ? ' active-dish' : '');
@@ -3359,16 +3391,32 @@
         row.innerHTML = `
           <span class="cook-row-ico">${rec.icon}</span>
           <div class="cook-row-body">
-            <div class="cook-row-name pixel-font">${rec.name}</div>
-            <div class="cook-row-buff">${unlocked ? rec.buffLabel : ('🔒 ' + rec.unlockStage + '지구 해금')}</div>
+            <div class="cook-row-name pixel-font">${rec.name} <span class="item-lv" style="font-size:7.4px;">Lv.${dlv + 1}</span></div>
+            <div class="cook-row-buff">${unlocked ? getLiveBuffTxt(rec, dlv) : ('🔒 ' + rec.unlockStage + '지구 해금')}</div>
           </div>
-          <button class="cook-row-btn${willSwap ? ' swap-btn' : ''}" ${(!unlocked || !canAfford) ? 'disabled' : ''} tabindex="-1">
-            <span class="pixel-font">${rem > 0 ? '⏱연장' : (willSwap ? '🔄교체' : '🍳조리')}</span>
-            <span style="font-size:7.6px;color:${canAfford ? (willSwap ? '#e0f2fe' : '#fef08a') : '#94a3b8'};">🥬${rec.cost}</span>
-          </button>
+          <div class="cook-btn-pair">
+            <button class="cook-row-btn btn-cook-now${willSwap ? ' swap-btn' : ''}" ${(!unlocked || !canAfford) ? 'disabled' : ''} tabindex="-1">
+              <span class="pixel-font">${rem > 0 ? '⏱연장' : (willSwap ? '🔄교체' : '🍳조리')}</span>
+              <span style="font-size:7.4px;color:${canAfford ? (willSwap ? '#e0f2fe' : '#fef08a') : '#94a3b8'};">🥬${fmtNum(rec.cost)}</span>
+            </button>
+            <button class="cook-row-btn dev-btn btn-cook-dev" ${!canDev ? 'disabled' : ''} tabindex="-1" title="식재료로 레시피 개발 (버프 +25% & 영구 공·월세 +5%)">
+              <span class="pixel-font">🔬개발</span>
+              <span style="font-size:7.4px;color:${canDev ? '#f5d0fe' : '#94a3b8'};">🥬${fmtNum(devCost)}</span>
+            </button>
+          </div>
         `;
-        row.querySelector('button').addEventListener('click', () => {
+        row.querySelector('.btn-cook-now').addEventListener('click', () => {
           if (cookDish(rec.id, false)) { updateHUD(); renderActiveTab(); }
+        });
+        row.querySelector('.btn-cook-dev').addEventListener('click', () => {
+          const curLv = (S.recipeLv && S.recipeLv[rec.id]) || 0;
+          const cost = getDevCost(rec, curLv);
+          if (!unlocked || (S.ingredients || 0) < cost) return;
+          S.ingredients -= cost;
+          S.recipeLv[rec.id] = curLv + 1;
+          sound.playSfx('anvil_god3');
+          showToast(`🔬 [${rec.name}] Lv.${curLv + 2} 메뉴 개발 성공! (${getLiveBuffTxt(rec, curLv + 1)} · 영구 공/월세 +5%)`);
+          saveStateNow(); updateHUD(); renderActiveTab();
         });
         rightCol.appendChild(row);
       });
@@ -4074,8 +4122,9 @@
         if (S.subTabSkin === 'hero') {
           const hGrid = document.createElement('div');
           hGrid.className = 'skin-grid-6';
-          (D.HERO_SKINS || []).forEach(sk => {
-            const unlocked = (S.rankIdx >= sk.unlockRank) || (S.rankTranscend > 0);
+          const sortedSkins = [...(D.HERO_SKINS || [])].sort((a, b) => (a.unlockRank - b.unlockRank) || (a.id - b.id));
+          sortedSkins.forEach(sk => {
+            const unlocked = (S.rankIdx >= sk.unlockRank) || (S.rankTranscend > 0) || (st.activeHeroSkin === sk.id);
             const isSel = S.selectedHeroSkin === sk.id || (S.selectedHeroSkin === null && st.activeHeroSkin === sk.id);
             const spr = P.getSdHeroSprite ? P.getSdHeroSprite(sk.id) : null;
             const tile = document.createElement('div');

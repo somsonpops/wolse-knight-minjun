@@ -2609,6 +2609,26 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   border-color: #7dd3fc;
   color: #f0f9ff;
 }
+.cook-btn-pair {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.cook-btn-pair .cook-row-btn {
+  min-width: 48px;
+  padding: 2.5px 4px;
+  font-size: 8.2px;
+}
+.cook-row-btn.dev-btn {
+  background: linear-gradient(180deg, #a855f7 0%, #6b21a8 100%);
+  border-color: #e9d5ff;
+  color: #faf5ff;
+}
+.cook-row-btn.dev-btn:disabled {
+  background: #1d2433;
+  border-color: #3b475e;
+  color: #64748b;
+}
 
 /* V11.1.2 Pure-Icon 6-Column Skin Inventory Grid + Detail Dialog */
 .skin-grid-6 {

@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.1.1';
+  const APP_VERSION = '11.1.2';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1111';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1112';
   const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -545,21 +545,23 @@
   }
   function getStageBaseHp(stg) {
     const s = Math.max(1, Math.floor(stg || 1));
-    // V10.0.0 Monte Carlo 10,000-Trial Optimized 7-Segment HP Curve (1..10,500+ stages)!
-    // Keeps Normal Mob TTK ~1.5s-2.5s & Boss TTK ~15s-24s with <4% timeout rate across all eras!
-    if (s <= 60)   return 240.0 * Math.pow(1.148, s - 1);
-    const h60      = 240.0 * Math.pow(1.148, 59);
-    if (s <= 250)  return h60 * Math.pow(1.0435, s - 60);
-    const h250     = h60 * Math.pow(1.0435, 190);
-    if (s <= 650)  return h250 * Math.pow(1.0242, s - 250);
-    const h650     = h250 * Math.pow(1.0242, 400);
-    if (s <= 1550) return h650 * Math.pow(1.0124, s - 650);
-    const h1550    = h650 * Math.pow(1.0124, 900);
-    if (s <= 2600) return h1550 * Math.pow(1.0097, s - 1550);
-    const h2600    = h1550 * Math.pow(1.0097, 1050);
-    if (s <= 3550) return h2600 * Math.pow(1.0065, s - 2600);
-    const h3550    = h2600 * Math.pow(1.0065, 950);
-    return Math.min(1e180, h3550 * Math.pow(1.0040, s - 3550));
+    // V11.1.2 Rebalanced True-Challenge HP Curve (Stage 1..10,500+):
+    // Tracks real 12-system player DPS so Normal Mobs take ~2s-4.5s (never 1-hit paper!) and Bosses take ~18s-36s!
+    if (s <= 50)   return 175.0 * Math.pow(1.245, s - 1);
+    const h50      = 175.0 * Math.pow(1.245, 49);
+    if (s <= 200)  return h50 * Math.pow(1.090, s - 50);
+    const h200     = h50 * Math.pow(1.090, 150);
+    if (s <= 600)  return h200 * Math.pow(1.045, s - 200);
+    const h600     = h200 * Math.pow(1.045, 400);
+    if (s <= 1600) return h600 * Math.pow(1.0282, s - 600);
+    const h1600    = h600 * Math.pow(1.0282, 1000);
+    if (s <= 2700) return h1600 * Math.pow(1.0194, s - 1600);
+    const h2700    = h1600 * Math.pow(1.0194, 1100);
+    if (s <= 3800) return h2700 * Math.pow(1.0068, s - 2700);
+    const h3800    = h2700 * Math.pow(1.0068, 1100);
+    if (s <= 4700) return h3800 * Math.pow(1.0176, s - 3800);
+    const h4700    = h3800 * Math.pow(1.0176, 900);
+    return Math.min(1e180, h4700 * Math.pow(1.0148, s - 4700));
   }
 
   function getCurrentQuest() {
@@ -1177,16 +1179,16 @@
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      // True Boss-grade HP (11.8x normal + Boss Defense -> ~10x-12x TTK vs normal mobs at ALL stages!)
-      const bossHp = Math.max(300, Math.floor(hpBase * 11.8));
+      // True Boss-grade HP (14.0x normal + Boss Defense -> ~10x-14x TTK vs normal mobs at ALL stages!)
+      const bossHp = Math.max(1800, Math.floor(hpBase * 14.0));
       enemies.push({ x: 432, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
-      // 1:1 (One-by-One) meaty duel! Normal mobs march visibly into combat (~1.5s-3.0s TTK, never instant-deleted!)
+      // 1:1 (One-by-One) meaty duel! Normal mobs survive 3-6 crisp swings so upgrades feel impactful!
       const mIdx = (S.stage * 4 + S.wave) % D.MONSTERS.length;
       const vIdx = (S.stage + S.wave) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
       const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + S.wave) % D.ELITE_PREFIXES.length] : '';
-      const mobHp = Math.max(35, Math.floor(hpBase * (pref ? 1.12 : 0.92)));
+      const mobHp = Math.max(150, Math.floor(hpBase * (pref ? 1.18 : 1.00)));
       enemies.push({ x: 424, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
     }
   }
@@ -3898,28 +3900,68 @@
         });
         topTarget.appendChild(skinCatBar);
 
+        const openSkinDetailDialog = (cfg) => {
+          const modal = document.getElementById('skin-detail-modal');
+          if (!modal) return;
+          const catEl = document.getElementById('sd-cat-badge');
+          const titleEl = document.getElementById('sd-title');
+          const tagEl = document.getElementById('sd-tag');
+          const descEl = document.getElementById('sd-desc');
+          const eqBtn = document.getElementById('btn-sd-equip');
+          const eqTxt = document.getElementById('btn-sd-equip-txt');
+          const cvs = document.getElementById('sd-preview-canvas');
+          if (catEl) catEl.textContent = cfg.catLabel;
+          if (titleEl) titleEl.textContent = cfg.title;
+          if (tagEl) {
+            tagEl.textContent = cfg.statusText;
+            tagEl.style.color = cfg.unlocked ? '#34d399' : '#f87171';
+          }
+          if (descEl) descEl.textContent = cfg.desc;
+          if (cvs && cfg.sprite) P.paintToCanvas(cvs, cfg.sprite);
+          if (eqBtn) {
+            eqBtn.disabled = !cfg.unlocked || cfg.isEquipped;
+            if (eqTxt) eqTxt.textContent = !cfg.unlocked ? '🔒 미해금' : (cfg.isEquipped ? '✅ 현재 장착 중' : '✨ 외형 장착하기');
+            eqBtn.onclick = () => {
+              if (!cfg.unlocked) return;
+              cfg.onEquip();
+              modal.classList.remove('open');
+            };
+          }
+          modal.classList.add('open');
+        };
+
         if (S.subTabSkin === 'hero') {
           const hGrid = document.createElement('div');
-          hGrid.className = 'skin-grid skin-grid-5';
+          hGrid.className = 'skin-grid-6';
           (D.HERO_SKINS || []).forEach(sk => {
             const unlocked = (S.rankIdx >= sk.unlockRank) || (S.rankTranscend > 0);
             const isSel = S.selectedHeroSkin === sk.id || (S.selectedHeroSkin === null && st.activeHeroSkin === sk.id);
-            const card = document.createElement('div');
-            card.className = 'skin-card compact-skin' + (isSel ? ' selected' : '') + (!unlocked ? ' locked' : '');
-            card.innerHTML = `
-              <canvas width="40" height="40"></canvas>
-              <div class="skin-name pixel-font">${sk.name}</div>
-              <div class="skin-tag">${unlocked ? (S.selectedHeroSkin === sk.id ? '✅장착' : sk.tag) : ('🔒' + sk.tag)}</div>
+            const spr = P.getSdHeroSprite ? P.getSdHeroSprite(sk.id) : null;
+            const tile = document.createElement('div');
+            tile.className = 'skin-icon-tile' + (isSel ? ' selected' : '') + (!unlocked ? ' locked' : '');
+            tile.innerHTML = `
+              <canvas width="44" height="44"></canvas>
+              ${!unlocked ? '<span class="skin-tile-check">🔒</span>' : (S.selectedHeroSkin === sk.id ? '<span class="skin-tile-check">✅</span>' : '')}
             `;
-            if (P.getSdHeroSprite) P.paintToCanvas(card.querySelector('canvas'), P.getSdHeroSprite(sk.id));
-            card.addEventListener('click', () => {
-              if (!unlocked) { showToast(`🔒 계급 ${sk.unlockRank + 1} 달성 시 [${sk.name}] 해금!`); return; }
-              S.selectedHeroSkin = sk.id;
-              saveStateNow(); sound.playSfx('box_open');
-              showToast(`👕 코스튬 변경: [${sk.name}]`);
-              renderActiveTab();
+            if (spr) P.paintToCanvas(tile.querySelector('canvas'), spr);
+            tile.addEventListener('click', () => {
+              openSkinDetailDialog({
+                catLabel: '👕 주인공 SD 코스튬 (성능 100% 유지)',
+                title: sk.name,
+                statusText: unlocked ? (isSel ? '✅ 현재 착용 중 · ' + sk.tag : '🔓 해금 완료 · ' + sk.tag) : `🔒 계급 ${sk.unlockRank + 1} 달성 시 해금`,
+                desc: sk.desc || '성능은 그대로 유지하고 주인공의 외형만 자유롭게 변경합니다.',
+                sprite: spr,
+                unlocked,
+                isEquipped: S.selectedHeroSkin === sk.id,
+                onEquip: () => {
+                  S.selectedHeroSkin = sk.id;
+                  saveStateNow(); sound.playSfx('box_open');
+                  showToast(`👕 코스튬 변경: [${sk.name}]`);
+                  renderActiveTab();
+                }
+              });
             });
-            hGrid.appendChild(card);
+            hGrid.appendChild(tile);
           });
           panel.appendChild(hGrid);
         } else if (S.subTabSkin === 'comp') {
@@ -3947,7 +3989,7 @@
               saveStateNow(); renderActiveTab();
             });
           });
-          panel.appendChild(bulkRow);
+          topTarget.appendChild(bulkRow);
 
           const csGrid = document.createElement('div');
           csGrid.className = 'dual-unit-grid';
@@ -3993,25 +4035,37 @@
           panel.appendChild(csGrid);
         } else {
           const wGrid = document.createElement('div');
-          wGrid.className = 'skin-grid skin-grid-5';
+          wGrid.className = 'skin-grid-6';
           unlockedList.forEach(wid => {
             const wd = D.getWeaponData(wid);
             const isSel = S.selectedWeaponSkin === wid || (S.selectedWeaponSkin === null && S.weaponTier === wid);
-            const card = document.createElement('div');
-            card.className = 'skin-card compact-skin' + (isSel ? ' selected' : '');
-            card.innerHTML = `
-              <canvas width="38" height="38"></canvas>
-              <div class="skin-name pixel-font">T${wid + 1} ${wd.baseName || wd.name}</div>
-              <div class="skin-tag">${S.selectedWeaponSkin === wid ? '✅장착' : 'T' + (wid + 1)}</div>
+            const spr = P.getWeaponSprite(wid);
+            const tile = document.createElement('div');
+            tile.className = 'skin-icon-tile' + (isSel ? ' selected' : '');
+            tile.innerHTML = `
+              <span class="skin-tile-corner pixel-font">T${wid + 1}</span>
+              <canvas width="44" height="44"></canvas>
+              ${S.selectedWeaponSkin === wid ? '<span class="skin-tile-check">✅</span>' : ''}
             `;
-            P.paintToCanvas(card.querySelector('canvas'), P.getWeaponSprite(wid));
-            card.addEventListener('click', () => {
-              S.selectedWeaponSkin = wid;
-              saveStateNow(); sound.playSfx('anvil_hit');
-              showToast(`⚔️ 무기 외형 변경: [T${wid + 1} ${wd.baseName || wd.name}]`);
-              renderActiveTab();
+            P.paintToCanvas(tile.querySelector('canvas'), spr);
+            tile.addEventListener('click', () => {
+              openSkinDetailDialog({
+                catLabel: `⚔️ 무기 외형 스킨 · T${wid + 1} (공격력 100% 유지)`,
+                title: `T${wid + 1} ${wd.baseName || wd.name}`,
+                statusText: isSel ? '✅ 현재 외형 적용 중' : '🔓 보유 완료 · 외형 변경 가능',
+                desc: `해금한 T${wid + 1} 집행검 외형입니다. 장착해도 현재 최고 무기 공격력과 각성 효과는 100% 그대로 유지됩니다.`,
+                sprite: spr,
+                unlocked: true,
+                isEquipped: S.selectedWeaponSkin === wid,
+                onEquip: () => {
+                  S.selectedWeaponSkin = wid;
+                  saveStateNow(); sound.playSfx('anvil_hit');
+                  showToast(`⚔️ 무기 외형 변경: [T${wid + 1} ${wd.baseName || wd.name}]`);
+                  renderActiveTab();
+                }
+              });
             });
-            wGrid.appendChild(card);
+            wGrid.appendChild(tile);
           });
           panel.appendChild(wGrid);
         }
@@ -4700,6 +4754,11 @@
   const btnCloseStory = document.getElementById('btn-close-story');
   if (btnCloseStory) btnCloseStory.addEventListener('click', closeStory);
   if (storyModalEl) storyModalEl.addEventListener('click', (e) => { if (e.target === storyModalEl) closeStory(); });
+  const skinDetailModalEl = document.getElementById('skin-detail-modal');
+  const closeSkinDetail = () => { if (skinDetailModalEl) skinDetailModalEl.classList.remove('open'); };
+  const btnCloseSkinDetail = document.getElementById('btn-close-skin-detail');
+  if (btnCloseSkinDetail) btnCloseSkinDetail.addEventListener('click', closeSkinDetail);
+  if (skinDetailModalEl) skinDetailModalEl.addEventListener('click', (e) => { if (e.target === skinDetailModalEl) closeSkinDetail(); });
   const btnClaimStory = document.getElementById('btn-claim-story');
   if (btnClaimStory) {
     btnClaimStory.addEventListener('click', () => {

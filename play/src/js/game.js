@@ -482,7 +482,7 @@
     else if (S.weaponPlus >= 10) rawStoneCost *= 1.38;
     if (S.feverTimer > 0) rawStoneCost *= 0.75;
 
-    const activeHeroSkin = (typeof S.selectedHeroSkin === 'number' && S.selectedHeroSkin >= 0 && S.selectedHeroSkin < 16)
+    const activeHeroSkin = (typeof S.selectedHeroSkin === 'number' && S.selectedHeroSkin >= 0 && S.selectedHeroSkin < 32)
       ? S.selectedHeroSkin : rankObj.skin;
     const activeWeaponSkin = (typeof S.selectedWeaponSkin === 'number' && S.selectedWeaponSkin >= 0)
       ? S.selectedWeaponSkin : S.weaponTier;
@@ -722,22 +722,20 @@
     if (isBoss) bossTimer = 25.0;
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
 
-    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.16));
+    const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.14));
     if (isBoss) {
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      enemies.push({ x: 396, y: GROUND_Y + 4, hp: Math.max(10, Math.floor(hpBase * 8.5)), maxHp: Math.max(10, Math.floor(hpBase * 8.5)), isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
+      enemies.push({ x: 396, y: GROUND_Y + 4, hp: Math.max(12, Math.floor(hpBase * 6.5)), maxHp: Math.max(12, Math.floor(hpBase * 6.5)), isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
-      for (let i = 0; i < 3; i++) {
-        const mIdx = (S.stage * 3 + S.wave + i) % D.MONSTERS.length;
-        const vIdx = (S.stage + S.wave + i) % D.MONSTER_VARIANTS.length;
-        const vObj = D.MONSTER_VARIANTS[vIdx];
-        const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + i) % D.ELITE_PREFIXES.length] : '';
-        // Rebalanced: snappy normal mobs melt fast so stage grinding feels super gratifying!
-        const mobHp = Math.max(5, Math.floor(hpBase * (pref ? 0.56 : 0.40)));
-        enemies.push({ x: 328 + i * 44, y: GROUND_Y + (i % 2) * 5, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: i * 1.9, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 0.9 + i * 0.55, lungeOffset: 0 });
-      }
+      // 1:1 (One-by-One) clean duel! One normal mob appears at a time with light, crisp HP!
+      const mIdx = (S.stage * 4 + S.wave) % D.MONSTERS.length;
+      const vIdx = (S.stage + S.wave) % D.MONSTER_VARIANTS.length;
+      const vObj = D.MONSTER_VARIANTS[vIdx];
+      const pref = S.stage >= 4 ? D.ELITE_PREFIXES[(S.stage + S.wave) % D.ELITE_PREFIXES.length] : '';
+      const mobHp = Math.max(4, Math.floor(hpBase * (pref ? 0.30 : 0.22)));
+      enemies.push({ x: 342, y: GROUND_Y + 2, hp: mobHp, maxHp: mobHp, isBoss: false, type: mIdx, variantIdx: vIdx, flash: 0, name: vObj.tag + pref + D.MONSTERS[mIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.1, lungeOffset: 0 });
     }
   }
 
@@ -761,15 +759,24 @@
 
   function popGoldenGoblin(stats) {
     if (!goldenGoblin) return;
+    sound.playSfx('anvil_god3');
     sound.playSfx('goblin_catch');
-    const bonusBoxes = 4 + Math.floor(Math.random() * 5);
-    const bonusCash = Math.max(200, Math.floor(stats.cashPerSec * 75 + 80 * Math.pow(1.16, Math.min(250, S.stage))));
-    const bonusStones = Math.max(8, Math.floor(stats.stonePerSec * 55 + 6));
+    const bonusBoxes = 15 + Math.floor(Math.random() * 11); // 15~25 boxes!
+    const bonusCash = Math.max(2500, Math.floor(stats.cashPerSec * 600 + 600 * Math.pow(1.16, Math.min(250, S.stage)))); // 10 minutes idle cash!
+    const bonusStones = Math.max(150, Math.floor(stats.stonePerSec * 450 + 120)); // 7.5 minutes stone mining!
+    const bonusRelics = 20 + Math.floor(Math.random() * 21); // 20~40 relic pts!
     S.boxes += bonusBoxes; S.cash += bonusCash; S.stones += bonusStones;
-    spawnSparks(goldenGoblin.x, goldenGoblin.y, '#fde047', 18);
-    addFloatText(goldenGoblin.x - 25, goldenGoblin.y - 26, `💰황금고블린 잭팟!! 📦+${bonusBoxes}`, '#fde047', true);
-    showToast(`💰 황금 고블린 포획! 📦+${bonusBoxes} · 💰+${fmtKR(bonusCash)} · 💎+${fmtNum(bonusStones)}`);
-    goldenGoblin = null; shakeAmount = 8; updateHUD();
+    S.relicPts = (S.relicPts || 0) + bonusRelics;
+    S.tickets = Math.min(12, (S.tickets || 0) + 2);
+    // Instant Anvil Fever activation!
+    S.feverCharge = 0;
+    S.feverTimer = Math.max(S.feverTimer || 0, stats.feverDur || 15.0);
+    sound.updateContextTheme(S.stage, inBossFight, true, S.activeTab);
+    spawnSparks(goldenGoblin.x, goldenGoblin.y, '#fde047', 28);
+    spawnSparks(goldenGoblin.x, goldenGoblin.y - 20, '#38bdf8', 16);
+    addFloatText(goldenGoblin.x - 36, goldenGoblin.y - 34, `👑황금고블린 초대박!! 📦+${bonusBoxes}`, '#fde047', true);
+    showToast(`👑 황금 고블린 대박!! 💰+${fmtKR(bonusCash)} · 💎+${fmtNum(bonusStones)} · 📦+${bonusBoxes} · 🏅+${bonusRelics} · 🔥피버 즉시발동!`);
+    goldenGoblin = null; shakeAmount = 0; updateHUD();
   }
 
   function damageEnemy(enemy, rawDmg, isCrit, stats, colorOverride) {
@@ -855,19 +862,28 @@
     const rect = bCanvas.getBoundingClientRect();
     const cx = ((ev.clientX - rect.left) / Math.max(0.01, battleView.scale)) - battleView.offX;
     const stats = getStats();
-    sound.playSfx('swing_laser');
+    sound.playSfx('anvil_god3');
 
-    if (goldenGoblin && Math.abs(cx - goldenGoblin.x) < 72) {
-      lightningBolts.push({ x: goldenGoblin.x, life: 0.22 });
+    // If Golden Goblin is present and tapped near it, smite & collect mega jackpot!
+    if (goldenGoblin && Math.abs(cx - goldenGoblin.x) < 95) {
+      lightningBolts.push({ x: goldenGoblin.x, life: 0.34, maxLife: 0.34, divine: true });
       popGoldenGoblin(stats);
       return;
     }
     const target = enemies[0];
-    lightningBolts.push({ x: target ? target.x : cx, life: 0.2 });
-    const tapCash = Math.max(3, Math.floor((10 + stats.cashPerSec * 0.10 + (S.companions['al_2'] || 0) * 25) * stats.laborEff));
+    const strikeX = target ? (target.x + target.lungeOffset) : cx;
+    lightningBolts.push({ x: strikeX, life: 0.34, maxLife: 0.34, divine: true });
+    const tapCash = Math.max(15, Math.floor((35 + stats.cashPerSec * 0.25 + (S.companions['al_2'] || 0) * 45) * stats.laborEff));
     S.cash += tapCash;
-    autoAnvilProg = Math.min(1, autoAnvilProg + 0.15);
-    if (target) damageEnemy(target, stats.atk * 0.9, Math.random() * 100 < stats.critChance + 15, stats, '#38bdf8');
+    autoAnvilProg = Math.min(1, autoAnvilProg + 0.20);
+    if (target) {
+      // DIVINE LIGHTNING ONE-SHOT SMITE! Any normal mob or boss gets instantly obliterated by the player's god-like touch!
+      spawnSparks(strikeX, target.y - 54, '#fde047', 18);
+      spawnSparks(strikeX, target.y - 36, '#38bdf8', 14);
+      addFloatText(strikeX - 38, target.y - (target.isBoss ? 168 : 112), '⚡ 신의 천벌! 즉사!', '#fde047', true);
+      const smiteDmg = Math.max(target.maxHp * 3 + 100, stats.atk * 999);
+      damageEnemy(target, smiteDmg, true, stats, '#fde047');
+    }
   });
 
   function tryEnhanceWeapon() {
@@ -1392,8 +1408,39 @@
     }
 
     lightningBolts.forEach(lb => {
-      bCtx.strokeStyle = '#7dd3fc'; bCtx.lineWidth = 3.5;
-      bCtx.beginPath(); bCtx.moveTo(lb.x - 10, 0); bCtx.lineTo(lb.x + 8, 95); bCtx.lineTo(lb.x - 7, 190); bCtx.lineTo(lb.x + 4, GROUND_Y); bCtx.stroke();
+      const a = Math.max(0, lb.life / (lb.maxLife || 0.25));
+      bCtx.save();
+      bCtx.globalAlpha = a;
+      bCtx.lineCap = 'round';
+      bCtx.lineJoin = 'round';
+      const drawPath = () => {
+        bCtx.beginPath();
+        bCtx.moveTo(lb.x - 14, -battleView.offY);
+        bCtx.lineTo(lb.x + 16, 70);
+        bCtx.lineTo(lb.x - 18, 155);
+        bCtx.lineTo(lb.x + 12, 240);
+        bCtx.lineTo(lb.x, GROUND_Y);
+      };
+      // Outer golden-cyan god aura
+      bCtx.strokeStyle = lb.divine ? '#fde047' : '#38bdf8';
+      bCtx.lineWidth = lb.divine ? 18 : 8;
+      drawPath(); bCtx.stroke();
+      // Mid electric cyan
+      bCtx.strokeStyle = '#38bdf8';
+      bCtx.lineWidth = lb.divine ? 9 : 4.5;
+      drawPath(); bCtx.stroke();
+      // Inner blinding white core
+      bCtx.strokeStyle = '#ffffff';
+      bCtx.lineWidth = lb.divine ? 4 : 2;
+      drawPath(); bCtx.stroke();
+      // Impact shockwave ring on ground
+      if (lb.divine) {
+        const rad = 22 + (1 - a) * 58;
+        bCtx.strokeStyle = '#fde047';
+        bCtx.lineWidth = 3.5;
+        bCtx.beginPath(); bCtx.ellipse(lb.x, GROUND_Y, rad, rad * 0.28, 0, 0, Math.PI * 2); bCtx.stroke();
+      }
+      bCtx.restore();
     });
     particles.forEach(pt => { bCtx.fillStyle = pt.color; bCtx.fillRect(pt.x, pt.y, pt.size, pt.size); });
     floatTexts.forEach(ft => {
@@ -2110,8 +2157,11 @@
 
   function renderActiveTab() {
     const panel = document.getElementById('tab-panel');
+    const stickyTop = document.getElementById('drawer-sticky-top');
     const st = getStats();
     panel.innerHTML = '';
+    if (stickyTop) stickyTop.innerHTML = '';
+    const topTarget = stickyTop || panel;
 
     if (S.activeTab === 'armor') {
       const nextSetTier = st.minArmorTier < 3 ? 4 : (st.minArmorTier < 7 ? 8 : (st.minArmorTier < 11 ? 12 : 16));
@@ -2156,7 +2206,7 @@
           <button id="btn-synth-all" class="mini-btn" style="flex:1.1;padding:4px 6px;border-color:#34d399;color:#34d399;font-size:9.5px;" tabindex="-1">${hasT16Dupes ? '♻️잉여→🏅분해' : '✨5→1합성'}</button>
         </div>
       `;
-      panel.appendChild(topBox);
+      topTarget.appendChild(topBox);
       topBox.querySelector('#btn-armor-ai-quick').addEventListener('click', () => {
         S.autoArmorAI = !S.autoArmorAI;
         saveStateNow();
@@ -2191,8 +2241,8 @@
       topBox.querySelector('#btn-open-25').addEventListener('click', () => openArmorBoxes(Math.min(25, Math.max(1, Math.floor(S.boxes)))));
       topBox.querySelector('#btn-synth-all').addEventListener('click', synthesizeAllArmor);
       topBox.querySelector('#btn-hero-codex').addEventListener('click', () => {
-        const hm = D.HERO_STAGES_META[st.rankObj.skin];
-        actionPlayer.open({ kind: 'hero', id: st.rankObj.skin, weaponTier: S.weaponTier, title: hm.name, subtitle: hm.desc });
+        const sk = (D.HERO_SKINS && D.HERO_SKINS[st.activeHeroSkin]) || D.HERO_STAGES_META[st.activeHeroSkin % 8];
+        actionPlayer.open({ kind: 'hero', id: st.activeHeroSkin, weaponTier: st.activeWeaponSkin, title: sk.name, subtitle: sk.desc });
       });
 
       const grid = document.createElement('div');
@@ -2236,7 +2286,7 @@
       panel.appendChild(grid);
 
     } else if (S.activeTab === 'realestate') {
-      panel.appendChild(makeInlineMultBar('🏢 부동산 포트폴리오 (월세·강화석 자동 생산)'));
+      topTarget.appendChild(makeInlineMultBar('🏢 부동산 포트폴리오 (월세·강화석 자동 생산)'));
       D.REAL_ESTATES.forEach(re => {
         const lv = S.realEstates[re.id] || 0;
         const unlocked = S.maxStage >= re.unlockStage;
@@ -2278,10 +2328,10 @@
         S.subTabComp = b.dataset.csub;
         renderActiveTab();
       }));
-      panel.appendChild(subBar);
+      topTarget.appendChild(subBar);
 
       if (curSub === 'pets') {
-        panel.appendChild(makeInlineMultBar('🐾 귀여운 SD 펫 영입 & 육성 (보유만 해도 패시브 중첩 적용!)'));
+        topTarget.appendChild(makeInlineMultBar('🐾 귀여운 SD 펫 영입 & 육성 (보유만 해도 패시브 중첩 적용!)'));
         (D.PETS || []).forEach((pet, idx) => {
           const lv = (S.pets && S.pets[pet.id]) || 0;
           const bulk = calcBulkCost(pet.baseCost, pet.costMult, lv, 1, S.buyMult, S.cash);
@@ -2319,7 +2369,7 @@
           panel.appendChild(card);
         });
       } else {
-        panel.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.50 글래머 오라 · Lv.150 여신 날개 진화!)'));
+        topTarget.appendChild(makeInlineMultBar('💃 여성 SD 용병단 (Lv.50 글래머 오라 · Lv.150 여신 날개 진화!)'));
         D.COMPANIONS.forEach((comp, idx) => {
           const lv = S.companions[comp.id] || 0;
           const bulk = calcBulkCost(comp.baseCost, comp.costMult, lv, 1, S.buyMult, S.cash);
@@ -2387,7 +2437,7 @@
         </div>
         <div style="font-size:9.6px;color:#94a3b8;">AI토벌 ON 시 무한의 탑 자동 등반 &amp; 출입증 충전마다 광산·금고 자동 토벌!</div>
       `;
-      panel.appendChild(header);
+      topTarget.appendChild(header);
       header.querySelector('#btn-dungeon-ai-quick').addEventListener('click', () => {
         S.autoDungeonAI = !S.autoDungeonAI;
         saveStateNow();
@@ -2487,14 +2537,14 @@
         S.subTabEnchant = b.dataset.esub;
         renderActiveTab();
       }));
-      panel.appendChild(subBar);
+      topTarget.appendChild(subBar);
 
       if (curSub === 'skins') {
         const heroBox = document.createElement('div');
         heroBox.className = 'section-box';
         heroBox.innerHTML = `
           <div class="section-title pixel-font">
-            <span>👕 주인공 SD 코스튬 스킨 (성능 100% 유지 · 외형 자유 선택)</span>
+            <span>👕 주인공 SD 코스튬 스킨 (32종 · 성능 100% 유지)</span>
             <button class="mini-btn ${S.selectedHeroSkin === null ? 'active-toggle' : ''}" id="btn-hero-skin-auto">자동 연동</button>
           </div>
           <div class="skin-grid" id="hero-skin-grid"></div>
@@ -2618,7 +2668,7 @@
         <div class="pixel-font" style="color:#fde047;margin-bottom:2px;">${zInfo.region} · ${zInfo.name} (제 ${S.stage}지구)</div>
         <div>📖 ${zInfo.fact}</div>
       `;
-      panel.appendChild(astroBox);
+      topTarget.appendChild(astroBox);
 
       const topBar = document.createElement('div');
       topBar.className = 'section-box';
@@ -2654,7 +2704,7 @@
           showToast('아직 완료된 퀘스트가 없습니다!');
         }
       });
-      panel.appendChild(topBar);
+      topTarget.appendChild(topBar);
 
       // Main Milestone Card
       const mq = getCurrentQuest();
@@ -2739,7 +2789,7 @@
           <span>${availLots > 0 ? `🎫+${Math.min(12, availLots * 2)}장` : `${S.maxStage}/${nextLotStage}`}</span>
         </button>
       `;
-      panel.appendChild(rebBox);
+      topTarget.appendChild(rebBox);
       rebBox.querySelector('#btn-do-rebirth').addEventListener('click', () => {
         if (availLots <= 0) return;
         S.claimedDistrictLots = claimedLots + availLots;

@@ -580,10 +580,19 @@ body.mode-retro-dot canvas.gfx-adaptive { image-rendering: pixelated; }
 }
 .drawer-title { font-size: 13px; color: #ffe27a; }
 .drawer-res-mini { font-size: 10px; color: #cbd5e1; }
+.drawer-sticky-top {
+  flex-shrink: 0;
+  padding: 6px 8px 4px;
+  background: linear-gradient(180deg, #161d2b 0%, #121723 100%);
+  border-bottom: 1.5px solid #35425d;
+  display: flex; flex-direction: column; gap: 5px;
+  z-index: 4;
+}
+.drawer-sticky-top:empty { display: none; }
 
 .tab-panel {
-  flex: 1 1 auto; overflow-y: auto;
-  padding: 7px 8px calc(14px + env(safe-area-inset-bottom, 0px));
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: 6px 8px calc(14px + var(--sab, env(safe-area-inset-bottom, 0px)));
   display: flex; flex-direction: column; gap: 6px;
 }
 .tab-panel::-webkit-scrollbar { width: 4px; }

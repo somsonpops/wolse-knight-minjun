@@ -58,7 +58,7 @@
           loadImg(dotImages, `stance_${st}_f${f}`, `public/assets/sliced/dot/stance_${st}_f${f}.png`);
         }
       }
-      for (let h = 0; h < 16; h++) {
+      for (let h = 0; h < 32; h++) {
         loadImg(artImages, `sd_hero_${h}`, `public/assets/sliced/art/sd_hero_${h}.png`);
         loadImg(dotImages, `sd_hero_${h}`, `public/assets/sliced/dot/sd_hero_${h}.png`);
       }
@@ -235,7 +235,7 @@
   }
 
   function getSdHeroSprite(skinId, forceMode) {
-    const idx = Math.max(0, Math.min(15, Math.floor(skinId || 0)));
+    const idx = Math.max(0, Math.min(31, Math.floor(skinId || 0)));
     const mode = currentMode(forceMode);
     const k = `sd_hero_${idx}`;
     if (mode === 'RETRO_DOT') return dotImages[k] || getHeroSprite(idx % 8, 0, forceMode);

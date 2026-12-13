@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.0.1';
+  const APP_VERSION = '11.1.0';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1101';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1110';
   const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -1140,9 +1140,14 @@
     if (!S.cookingBuffs) S.cookingBuffs = {};
     const activeKeys = Object.keys(S.cookingBuffs).filter(k => (S.cookingBuffs[k] || 0) > 0);
     const isAlreadyActive = (S.cookingBuffs[recipeId] || 0) > 0;
+    let replacedName = '';
     if (!isAlreadyActive && activeKeys.length >= 3) {
-      if (!silent) showToast('🍜 야식·만찬 버프는 동시에 최대 3개 슬롯까지 적용할 수 있습니다! (기존 메뉴 시간 연장 가능)');
-      return false;
+      if (silent) return false;
+      activeKeys.sort((a, b) => (S.cookingBuffs[a] || 0) - (S.cookingBuffs[b] || 0));
+      const dropId = activeKeys[0];
+      const dropRec = (D.COOKING_RECIPES || []).find(r => r.id === dropId);
+      replacedName = dropRec ? dropRec.name : '';
+      delete S.cookingBuffs[dropId];
     }
     if ((S.ingredients || 0) < rec.cost) {
       if (!silent) showToast(`🥬 식재료가 부족합니다! (필요 ${rec.cost} / 보유 ${S.ingredients || 0})`);
@@ -1152,7 +1157,9 @@
     S.cookingBuffs[recipeId] = Math.min(14400, (S.cookingBuffs[recipeId] || 0) + rec.durSec);
     if (!silent) {
       sound.playSfx('goblin_catch');
-      showToast(`${rec.icon} [${rec.name}] 조리 완료! ${rec.buffLabel} (+${Math.round(rec.durSec / 60)}분 누적)`);
+      showToast(replacedName
+        ? `🔄 [${replacedName}] → ${rec.icon} [${rec.name}] 교체 완료! (${rec.buffLabel})`
+        : `${rec.icon} [${rec.name}] 조리 완료! ${rec.buffLabel} (+${Math.round(rec.durSec / 60)}분 누적)`);
     }
     saveStateNow();
     return true;
@@ -2263,8 +2270,17 @@
   function renderParallelRaid(dt, stats) {
     const cvs = document.getElementById('parallel-raid-canvas');
     if (!cvs || S.activeTab !== 'dungeon') return;
+    // Match logical canvas resolution to actual CSS box (1:1 aspect ratio, ZERO horizontal stretching!)
+    const rect = cvs.getBoundingClientRect();
+    const cssW = Math.max(240, Math.round(rect.width || 380));
+    const cssH = Math.max(72, Math.round(rect.height || 92));
+    const dpr = Math.min(2, Math.max(1.25, window.devicePixelRatio || 1.5));
+    const tW = Math.round(cssW * dpr), tH = Math.round(cssH * dpr);
+    if (cvs.width !== tW || cvs.height !== tH) { cvs.width = tW; cvs.height = tH; }
     const ctx = cvs.getContext('2d');
-    const W = cvs.width, H = cvs.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = cssW, H = cssH;
+
     pRaid.swingP = (pRaid.swingP + dt * 2.4) % 1;
     pRaid.timer -= dt;
     if (pRaid.lootLife > 0) pRaid.lootLife = Math.max(0, pRaid.lootLife - dt);
@@ -2275,7 +2291,6 @@
       pRaid.hp = pRaid.maxHp;
       pRaid.timer = 18;
       pRaid.hitFlash = 0.35;
-      // Grant real live mini-raid drip rewards while watching the parallel dungeon!
       if (S.raidMode === 'mine') {
         const gSt = Math.max(4, Math.floor(stats.stonePerSec * 12 + S.mineLv * 3));
         S.stones += gSt;
@@ -2292,11 +2307,17 @@
       pRaid.lootLife = 1.8;
     }
 
-    // Draw underground crystal cavern backdrop
-    const bgImg = P.getBiomeImage ? P.getBiomeImage('underground') : null;
+    // Thematic backdrop per raid mode (cover-cropped cleanly without distortion)
+    const bgKey = S.raidMode === 'mine' ? 'underground' : (S.raidMode === 'vault' ? 'gangnam' : 'cosmic_void');
+    const bgImg = P.getBiomeImage ? (P.getBiomeImage(bgKey) || P.getBiomeImage('underground')) : null;
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-      ctx.drawImage(bgImg, 0, 0, W, H);
-      ctx.fillStyle = 'rgba(10, 6, 20, 0.32)';
+      const iRatio = bgImg.naturalWidth / bgImg.naturalHeight;
+      const cRatio = W / H;
+      let sx = 0, sy = 0, sw = bgImg.naturalWidth, sh = bgImg.naturalHeight;
+      if (iRatio > cRatio) { sw = sh * cRatio; sx = (bgImg.naturalWidth - sw) * 0.5; }
+      else { sh = sw / cRatio; sy = (bgImg.naturalHeight - sh) * 0.5; }
+      ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(10, 6, 20, 0.38)';
       ctx.fillRect(0, 0, W, H);
     } else {
       const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -2305,64 +2326,70 @@
     }
 
     // Floor line
-    ctx.fillStyle = 'rgba(20, 14, 34, 0.72)';
-    ctx.fillRect(0, H - 24, W, 24);
-    ctx.strokeStyle = '#7c3aed';
+    const floorY = H - 12;
+    ctx.fillStyle = 'rgba(16, 11, 28, 0.72)';
+    ctx.fillRect(0, floorY, W, 12);
+    ctx.strokeStyle = S.raidMode === 'mine' ? '#a855f7' : (S.raidMode === 'vault' ? '#f59e0b' : '#38bdf8');
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(0, H - 24); ctx.lineTo(W, H - 24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(W, floorY); ctx.stroke();
 
-    // Hero on left slashing right
+    // Compact centered 1:1 duel spacing (Hero at 34% W, Boss at 67% W — right in focal center!)
     const heroSpr = P.getSdHeroSprite ? P.getSdHeroSprite(stats.activeHeroSkin) : P.getHeroSprite(stats.activeHeroSkin, 0);
     const wpnSpr = P.getWeaponSprite(stats.activeWeaponSkin);
-    const hx = 96 + Math.sin(pRaid.swingP * Math.PI) * 14;
-    const hy = H - 14;
-    ctx.drawImage(heroSpr, hx - 32, hy - 64, 64, 64);
+    const heroSz = Math.min(58, Math.round(H * 0.64));
+    const hx = W * 0.33 + Math.sin(pRaid.swingP * Math.PI) * 10;
+    const hy = floorY + 2;
+    ctx.drawImage(heroSpr, hx - heroSz * 0.5, hy - heroSz, heroSz, heroSz);
     ctx.save();
-    ctx.translate(hx + 18, hy - 28);
-    ctx.rotate(-0.9 + Math.sin(pRaid.swingP * Math.PI) * 1.9);
-    ctx.drawImage(wpnSpr, -12, -40, 48, 48);
+    ctx.translate(hx + heroSz * 0.25, hy - heroSz * 0.42);
+    ctx.rotate(-0.85 + Math.sin(pRaid.swingP * Math.PI) * 1.85);
+    const wSz = Math.round(heroSz * 0.74);
+    ctx.drawImage(wpnSpr, -wSz * 0.25, -wSz * 0.8, wSz, wSz);
     ctx.restore();
 
-    // Slash arc
+    // Crisp translucent slash arc between Hero & Boss
     if (pRaid.swingP > 0.35 && pRaid.swingP < 0.78) {
       ctx.save();
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.50;
       ctx.strokeStyle = S.raidMode === 'mine' ? '#c084fc' : (S.raidMode === 'vault' ? '#fbbf24' : '#38bdf8');
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(hx + 68, hy - 34, 34, -0.8, 0.8);
+      ctx.arc(hx + heroSz * 0.78, hy - heroSz * 0.48, 22, -0.8, 0.8);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Raid Boss on right
-    const bType = S.raidMode === 'mine' ? 2 : (S.raidMode === 'vault' ? 4 : 0);
+    // Raid Boss on right — ALWAYS faces LEFT toward Hero using exact MONSTER_FLIP_X table!
+    const bType = S.raidMode === 'mine' ? 5 : (S.raidMode === 'vault' ? 4 : 0);
+    const bossSpriteId = (D.BOSS_MONSTER_SPRITE_IDS && D.BOSS_MONSTER_SPRITE_IDS[bType]) || 0;
+    const bossFlipX = !!(D.MONSTER_FLIP_X && D.MONSTER_FLIP_X[bossSpriteId]);
     const bossSpr = P.getMonsterSprite(bType, true);
-    const bx = W - 102 + (pRaid.swingP > 0.45 && pRaid.swingP < 0.65 ? 6 : 0);
+    const bossSz = Math.min(68, Math.round(H * 0.74));
+    const bx = W * 0.68 + (pRaid.swingP > 0.45 && pRaid.swingP < 0.65 ? 4 : 0);
     ctx.save();
     ctx.translate(bx, hy);
-    ctx.scale(-1, 1);
-    ctx.drawImage(bossSpr, -46, -92, 92, 92);
+    if (bossFlipX) ctx.scale(-1, 1);
+    ctx.drawImage(bossSpr, -bossSz * 0.5, -bossSz, bossSz, bossSz);
     ctx.restore();
 
     // Boss HP Bar & Timer
     const pct = Math.max(0, Math.min(1, pRaid.hp / pRaid.maxHp));
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
-    ctx.fillRect(14, 8, W - 28, 12);
+    ctx.fillRect(10, 5, W - 20, 11);
     ctx.fillStyle = S.raidMode === 'mine' ? '#a855f7' : (S.raidMode === 'vault' ? '#f59e0b' : '#38bdf8');
-    ctx.fillRect(16, 10, (W - 32) * pct, 8);
+    ctx.fillRect(11, 6, (W - 22) * pct, 9);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 9.5px "Malgun Gothic", sans-serif';
+    ctx.font = 'bold 8.8px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
-    const rTitle = S.raidMode === 'mine' ? `폭주 광산 골렘 Lv.${S.mineLv}` : (S.raidMode === 'vault' ? `전세사기 비밀금고 Lv.${S.vaultLv}` : `청약 무한의 탑 ${S.towerFloor}F 수호자`);
-    ctx.fillText(`${rTitle} · HP ${Math.round(pct * 100)}% (${Math.ceil(pRaid.timer)}s)`, W * 0.5, 17);
+    const rTitle = S.raidMode === 'mine' ? `⛏️ 광산 골렘 Lv.${S.mineLv}` : (S.raidMode === 'vault' ? `💼 비밀금고 Lv.${S.vaultLv}` : `🗼 무한의 탑 ${S.towerFloor}F`);
+    ctx.fillText(`${rTitle} · HP ${Math.round(pct * 100)}% (${Math.ceil(pRaid.timer)}s)`, W * 0.5, 13.5);
 
     if (pRaid.lootLife > 0 && pRaid.lootMsg) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, pRaid.lootLife);
       ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 11.5px "Malgun Gothic", sans-serif';
-      ctx.fillText(pRaid.lootMsg, W * 0.5, H - 44 - (1.8 - pRaid.lootLife) * 14);
+      ctx.font = 'bold 10.5px "Malgun Gothic", sans-serif';
+      ctx.fillText(pRaid.lootMsg, W * 0.5, H - 28 - (1.8 - pRaid.lootLife) * 10);
       ctx.restore();
     }
   }
@@ -2956,11 +2983,16 @@
     return bar;
   }
 
+  let lastRenderedTabKey = '';
   function renderActiveTab() {
     const panel = document.getElementById('tab-panel');
     const stickyTop = document.getElementById('drawer-sticky-top');
     const forgeView = document.getElementById('ws-forge-view');
     const st = getStats();
+    const curTabKey = `${S.activeTab}|${S.subTabForge || ''}|${S.subTabEstate || ''}|${S.subTabComp || ''}|${S.subTabSkin || ''}|${S.subTabEnchant || ''}`;
+    const keepScroll = (curTabKey === lastRenderedTabKey);
+    const savedScrollTop = keepScroll ? (panel.scrollTop || 0) : 0;
+    lastRenderedTabKey = curTabKey;
     panel.innerHTML = '';
     if (stickyTop) stickyTop.innerHTML = '';
     const topTarget = stickyTop || panel;
@@ -3014,6 +3046,9 @@
 
     if (forgeView) forgeView.style.display = 'none';
     panel.style.display = 'flex';
+    const isZeroScroll = (renderMode === 'armor' || renderMode === 'cooking' || renderMode === 'dungeon' || renderMode === 'quests'
+      || (renderMode === 'enchant' && (S.subTabEnchant || 'enchant') !== 'skins'));
+    panel.classList.toggle('no-scroll-tab', isZeroScroll);
 
     if (renderMode === 'myroom') {
       const unlockedRooms = (D.MY_ROOMS || []).filter(r => (S.rankIdx || 0) >= r.minRank || (S.maxStage || 1) >= r.minStage);
@@ -3143,16 +3178,30 @@
           if (!item) {
             return `<div class="cook-vslot"><span style="font-size:13px;opacity:0.65;">➕</span><span style="font-size:8.4px;">빈 슬롯 ${i + 1}</span></div>`;
           }
-          return `<div class="cook-vslot filled">
-            <div style="display:flex;align-items:center;gap:3px;width:100%;justify-content:center;">
-              <span style="font-size:13px;">${item.icon}</span>
-              <span class="pixel-font" style="font-size:8.6px;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</span>
+          return `<div class="cook-vslot filled" data-clear-dish="${item.id}" title="터치하여 슬롯 비우기">
+            <button type="button" class="cook-clear-x" data-clear-dish="${item.id}" tabindex="-1">✕</button>
+            <div style="display:flex;align-items:center;gap:2px;width:100%;justify-content:center;padding-right:10px;">
+              <span style="font-size:12px;">${item.icon}</span>
+              <span class="pixel-font" style="font-size:8.4px;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</span>
             </div>
-            <div style="font-size:7.6px;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${item.buffLabel}</div>
-            <div style="font-size:7.8px;color:#fde047;font-weight:700;">⏱ ${fmtMinSec(cb[item.id] || 0)}</div>
+            <div style="font-size:7.5px;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${item.buffLabel}</div>
+            <div style="font-size:7.6px;color:#fde047;font-weight:700;">⏱ ${fmtMinSec(cb[item.id] || 0)}</div>
           </div>`;
         }).join('')}
       `;
+      leftCol.querySelectorAll('.cook-clear-x').forEach(xBtn => {
+        xBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const did = xBtn.dataset.clearDish;
+          if (S.cookingBuffs && S.cookingBuffs[did]) {
+            const rec = (D.COOKING_RECIPES || []).find(r => r.id === did);
+            delete S.cookingBuffs[did];
+            sound.playSfx('box_open');
+            showToast(`🍽️ [${rec ? rec.name : '메뉴'}] 슬롯 해제! 다른 메뉴를 조리할 수 있습니다.`);
+            saveStateNow(); updateHUD(); renderActiveTab();
+          }
+        });
+      });
 
       const rightCol = document.createElement('div');
       rightCol.className = 'cook-right-menu';
@@ -3160,7 +3209,7 @@
         const unlocked = (S.maxStage || 1) >= (rec.unlockStage || 1);
         const rem = cb[rec.id] || 0;
         const canAfford = (S.ingredients || 0) >= rec.cost;
-        const canSlot = rem > 0 || activeList.length < 3;
+        const willSwap = rem <= 0 && activeList.length >= 3;
         const row = document.createElement('div');
         row.className = 'cook-menu-row' + (rem > 0 ? ' active-dish' : '');
         row.style.opacity = unlocked ? '1' : '0.52';
@@ -3170,9 +3219,9 @@
             <div class="cook-row-name pixel-font">${rec.name}</div>
             <div class="cook-row-buff">${unlocked ? rec.buffLabel : ('🔒 ' + rec.unlockStage + '지구 해금')}</div>
           </div>
-          <button class="cook-row-btn" ${(!unlocked || !canAfford || !canSlot) ? 'disabled' : ''} tabindex="-1">
-            <span class="pixel-font">${rem > 0 ? '⏱연장' : '🍳조리'}</span>
-            <span style="font-size:7.8px;color:${canAfford ? '#fef08a' : '#94a3b8'};">🥬${rec.cost}</span>
+          <button class="cook-row-btn${willSwap ? ' swap-btn' : ''}" ${(!unlocked || !canAfford) ? 'disabled' : ''} tabindex="-1">
+            <span class="pixel-font">${rem > 0 ? '⏱연장' : (willSwap ? '🔄교체' : '🍳조리')}</span>
+            <span style="font-size:7.6px;color:${canAfford ? (willSwap ? '#e0f2fe' : '#fef08a') : '#94a3b8'};">🥬${rec.cost}</span>
           </button>
         `;
         row.querySelector('button').addEventListener('click', () => {
@@ -3409,122 +3458,59 @@
       panel.appendChild(inspBox);
 
     } else if (renderMode === 'realestate') {
-      if (!S.estateMapEra) S.estateMapEra = S.maxStage >= 3601 ? 'cosmos' : (S.maxStage >= 1601 ? 'world' : 'korea');
       const vaultCash = Math.max(30, Math.floor(st.cashPerSec * Math.max(8, S.estateVaultSec || 0)));
 
       if ((S.rentFeverTimer || 0) > 0) {
         const fb = document.createElement('div');
         fb.className = 'rent-fever-banner pixel-font';
-        fb.innerHTML = `<span>🔥 입주 축하 열일 피버! 월세 ×2.5배 폭주 중</span><strong>${Math.ceil(S.rentFeverTimer)}초</strong>`;
+        fb.style.cssText = 'padding:3px 7px;font-size:9px;margin-bottom:0;';
+        fb.innerHTML = `<span>🔥 열일 피버 월세 ×2.5배 폭주!</span><strong>${Math.ceil(S.rentFeverTimer)}s</strong>`;
         topTarget.appendChild(fb);
       }
 
-      topTarget.appendChild(makeInlineMultBar('🏢 부동산 포트폴리오 (매입 시 25초 피버)'));
-
-      // 3-Era Illustrated Interactive Collection Map (Korea -> Global GDP -> Cosmos!)
-      const mapCfg = {
-        korea: {
-          img: 'public/assets/ui/realestate_map_bg.jpg',
-          pins: [
-            { reId: 're_1',  lbl: '미아·지방',  x: 18, y: 42 },
-            { reId: 're_3',  lbl: '동탄 GTX',   x: 42, y: 78 },
-            { reId: 're_5',  lbl: '광교 호수',  x: 52, y: 58 },
-            { reId: 're_6',  lbl: '판교 IT',    x: 64, y: 50 },
-            { reId: 're_8',  lbl: '강남 빌딩',  x: 78, y: 36 },
-            { reId: 're_10', lbl: '반포 펜트',  x: 84, y: 24 }
-          ]
-        },
-        world: {
-          img: 'public/assets/bg_biome_7_manhattan.jpg',
-          pins: [
-            { reId: 're_11', lbl: '🌏 도쿄·홍콩·싱가포르', x: 26, y: 34 },
-            { reId: 're_12', lbl: '🌍 두바이·파리·뉴욕', x: 74, y: 38 },
-            { reId: 're_10', lbl: '🇰🇷 서울 반포 본부', x: 50, y: 72 }
-          ]
-        },
-        cosmos: {
-          img: 'public/assets/bg_biome_10_galaxy_citadel.jpg',
-          pins: [
-            { reId: 're_13', lbl: '🌕 달·화성·토성 돔', x: 32, y: 44 },
-            { reId: 're_14', lbl: '🕳️ M87* 블랙홀 시타델', x: 72, y: 36 }
-          ]
-        }
-      }[S.estateMapEra] || {};
-
-      const mapCard = document.createElement('div');
-      mapCard.className = 'estate-map-card';
-
-      const eraBar = document.createElement('div');
-      eraBar.className = 'estate-era-strip';
-      eraBar.innerHTML = `
-        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'korea' ? 'active' : ''}" data-era="korea">🇰🇷 대한민국 지도</button>
-        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'world' ? 'active' : ''}" data-era="world">🌍 세계 GDP 지도</button>
-        <button class="drawer-subtab-btn pixel-font ${S.estateMapEra === 'cosmos' ? 'active' : ''}" data-era="cosmos">🚀 우주 성도</button>
-      `;
-      eraBar.querySelectorAll('[data-era]').forEach(b => b.addEventListener('click', () => {
-        S.estateMapEra = b.dataset.era;
-        renderActiveTab();
-      }));
-      mapCard.appendChild(eraBar);
-
-      const mapWrap = document.createElement('div');
-      mapWrap.className = 'estate-map-box';
-      const pinsHtml = (mapCfg.pins || []).map(pin => {
-        const reObj = D.REAL_ESTATES.find(r => r.id === pin.reId);
-        if (!reObj) return '';
-        const lv = S.realEstates[reObj.id] || 0;
-        const ok = S.maxStage >= reObj.unlockStage;
-        const cls = !ok ? 'pin-locked' : ((S.rentFeverTimer || 0) > 0 && lv > 0 ? 'pin-fever' : '');
-        return `<button class="estate-map-pin ${cls}" data-pin-re="${reObj.id}" style="left:${pin.x}%;top:${pin.y}%;" tabindex="-1">
-          <div>${ok ? (lv > 0 ? '🪙 ' : '🏗️ ') : '🔒 '}${pin.lbl}</div>
-          <div style="font-size:7.6px;color:${ok ? '#fde047' : '#94a3b8'};">${ok ? ('Lv.' + lv) : (reObj.unlockStage + '지구')}</div>
-        </button>`;
-      }).join('');
-      mapWrap.innerHTML = `
-        <img src="${mapCfg.img}" alt="신도시 수금 지도" class="estate-map-img" />
-        ${pinsHtml}
-        <button class="btn-enhance evolve-ready" id="btn-map-collect-all" style="position:absolute;right:6px;bottom:6px;padding:4px 8px;font-size:9.5px;width:auto;" tabindex="-1">
-          <span class="pixel-font">💰 일괄 수금 +${fmtKR(vaultCash)}</span>
-        </button>
-      `;
-      const collectVault = () => {
+      // Slim Top Bar: Quick Rent Collect Button + x1/x10/MAX (Map removed for maximum density!)
+      const estateTopBar = makeInlineMultBar('🏢 부동산 포트폴리오');
+      const collectBtn = document.createElement('button');
+      collectBtn.className = 'mini-btn active-toggle';
+      collectBtn.style.cssText = 'padding:2px 6px;font-size:8.4px;margin-right:4px;border-color:#c084fc;background:#4c1d95;color:#f5d0fe;white-space:nowrap;';
+      collectBtn.textContent = `💰수금 +${fmtKR(vaultCash)}`;
+      collectBtn.addEventListener('click', () => {
         S.cash += vaultCash;
         S.estateVaultSec = 0;
         sound.playSfx('coin_drop');
-        showToast(`💰 신도시·우주 월세 일괄 수금! 🪙+${fmtKR(vaultCash)}`);
+        showToast(`💰 월세 일괄 수금! 🪙+${fmtKR(vaultCash)}`);
         updateHUD(); renderActiveTab();
-      };
-      mapWrap.querySelector('#btn-map-collect-all').addEventListener('click', collectVault);
-      mapWrap.querySelectorAll('.estate-map-pin').forEach(pBtn => {
-        pBtn.addEventListener('click', () => {
-          const reObj = D.REAL_ESTATES.find(r => r.id === pBtn.dataset.pinRe);
-          if (!reObj) return;
-          if (S.maxStage < reObj.unlockStage) { showToast(`🔒 제 ${reObj.unlockStage}지구 돌파 시 [${reObj.name}] 해금!`); return; }
-          collectVault();
-        });
       });
-      mapCard.appendChild(mapWrap);
-      panel.appendChild(mapCard);
+      estateTopBar.insertBefore(collectBtn, estateTopBar.querySelector('.mult-group'));
+      topTarget.appendChild(estateTopBar);
 
+      // 2-Column Compact Real Estate Grid (14 properties = 7 tight rows, instant rapid-tap buying!)
+      const reGrid = document.createElement('div');
+      reGrid.className = 'dual-unit-grid';
       D.REAL_ESTATES.forEach(re => {
         const lv = S.realEstates[re.id] || 0;
         const unlocked = S.maxStage >= re.unlockStage;
         const bulk = calcBulkCost(re.baseCost, re.costMult, lv, st.costDiscount, S.buyMult, S.cash);
         const card = document.createElement('div');
-        card.className = 'item-card' + (unlocked ? '' : ' locked');
+        card.className = 'dual-unit-card' + (unlocked ? '' : ' locked');
         card.innerHTML = `
-          <div class="item-icon-box"><canvas class="main-ico gfx-adaptive" width="38" height="38"></canvas></div>
-          <div class="item-body">
-            <div class="item-head"><span class="item-title pixel-font">${re.name}</span><span class="item-lv">Lv.${lv}</span></div>
-            <div class="item-yield">${unlocked ? `월세 +${fmtKR(re.cashPerSec * st.capitalMult)}/초 · 💎 +${fmtNum(re.stonePerSec * st.stoneMult)}/초` : `🔒 제 ${re.unlockStage}지구 돌파 시 해금`}</div>
+          <div class="du-top">
+            <div class="du-ico"><canvas class="main-ico gfx-adaptive" width="32" height="32"></canvas></div>
+            <div class="du-info">
+              <div class="du-head">
+                <span class="du-name pixel-font">${re.name}</span>
+                <span class="item-lv">Lv.${lv}</span>
+              </div>
+              <div class="du-stat">${unlocked ? `🪙+${fmtKR(re.cashPerSec * st.capitalMult)}/s · 💎+${fmtNum(re.stonePerSec * st.stoneMult)}` : `🔒 제${re.unlockStage}지구 해금`}</div>
+            </div>
           </div>
-          <button class="buy-btn" ${(!unlocked || !bulk.canBuy) ? 'disabled' : ''}>
-            <div class="buy-btn-top pixel-font">매입 +${bulk.count}</div>
-            <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
+          <button class="du-btn-full" ${(!unlocked || !bulk.canBuy) ? 'disabled' : ''} tabindex="-1">
+            <span class="pixel-font">매입 +${bulk.count}</span>
+            <span style="color:#fde68a;">${fmtKR(bulk.cost)}</span>
           </button>
         `;
         P.paintToCanvas(card.querySelector('canvas'), P.getIconSprite(re.icon));
-        card.querySelector('.buy-btn').addEventListener('click', () => {
+        card.querySelector('.du-btn-full').addEventListener('click', () => {
           const b = calcBulkCost(re.baseCost, re.costMult, S.realEstates[re.id] || 0, getStats().costDiscount, S.buyMult, S.cash);
           if (!b.canBuy) return;
           S.cash -= b.cost;
@@ -3533,8 +3519,9 @@
           triggerRentFever(re.name);
           updateHUD(); renderActiveTab();
         });
-        panel.appendChild(card);
+        reGrid.appendChild(card);
       });
+      panel.appendChild(reGrid);
 
     } else if (renderMode === 'companions') {
       const subBar = document.createElement('div');
@@ -3550,12 +3537,22 @@
       }));
       topTarget.appendChild(subBar);
 
+      const PET_BUFF_TAGS = {
+        cashPct: '🪙월세', atkPct: '⚔️공격', stonePct: '💎강화석', critChance: '🎯치명확률',
+        critDmg: '💥치명피해', atkSpeed: '⚡공속', bossDmg: '👑보스딜', boxDrop: '📦상자드랍',
+        allCashStone: '🪙💎수익', allAtkMult: '⚔️💥화력'
+      };
+      const COMP_SHORT_BUFF = {
+        al_1: '📦상자+1.5%/Lv', al_2: '👆터치수당↑', al_3: '🪙월세+8%/Lv', al_4: '👑보스+12%/Lv', al_5: '💎강화석+7%/Lv',
+        al_6: '🛡️갑주공+10%/Lv', al_7: '🎯치명+1.5%/Lv', al_8: '💥치명딜+24%/Lv', al_9: '📊신용+14/Lv', al_10: '⚔️최종공+16%/Lv'
+      };
+
       if (curSub === 'pets') {
         const petCtrlBar = makeInlineMultBar(`🌟각성 ${st.totalPetAw || 0}차 (공×${fmtNum(st.petAwakAtkMult || 1)})`);
         const petAwBtn = document.createElement('button');
         petAwBtn.className = 'mini-btn active-toggle';
         petAwBtn.id = 'btn-awaken-all-pets';
-        petAwBtn.style.cssText = 'padding:2px 6px;font-size:8.6px;margin-right:4px;';
+        petAwBtn.style.cssText = 'padding:2px 6px;font-size:8.4px;margin-right:4px;';
         petAwBtn.textContent = '🌟일괄각성';
         petAwBtn.addEventListener('click', () => {
           const r = awakenAllEligible('pets', false);
@@ -3565,36 +3562,40 @@
         petCtrlBar.insertBefore(petAwBtn, petCtrlBar.querySelector('.mult-group'));
         topTarget.appendChild(petCtrlBar);
 
-        (D.PETS || []).forEach((pet, idx) => {
+        const pGrid = document.createElement('div');
+        pGrid.className = 'dual-unit-grid';
+        (D.PETS || []).forEach((pet) => {
           const lv = (S.pets && S.pets[pet.id]) || 0;
           const curAw = (S.petAwaken && S.petAwaken[pet.id]) || 0;
           const maxAw = getPetMaxAwaken(lv);
           const awCost = getPetAwakenCost(curAw);
           const canAw = curAw < maxAw && (S.relicPts || 0) >= awCost;
           const bulk = calcBulkCost(pet.baseCost, pet.costMult, lv, 1, S.buyMult, S.cash);
+          const buffTag = PET_BUFF_TAGS[pet.buffType] || '✨버프';
+          const curVal = Number((lv * pet.perLv * (1 + curAw)).toFixed(1));
           const card = document.createElement('div');
-          card.className = 'item-card';
+          card.className = 'dual-unit-card';
           card.style.borderColor = curAw > 0 ? '#38bdf8' : (lv > 0 ? pet.color : '#3a4761');
           card.innerHTML = `
-            <div class="item-icon-box">
-              <canvas class="main-ico gfx-adaptive" width="40" height="40"></canvas>
-            </div>
-            <div class="item-body">
-              <div class="item-head">
-                <span class="item-title pixel-font" style="color:${lv > 0 ? '#fde68a' : '#f8fafc'};">${pet.name}</span>
-                <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미보유'}</span>
-                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차</span>` : ''}
+            <div class="du-top">
+              <div class="du-ico"><canvas class="main-ico gfx-adaptive" width="34" height="34"></canvas></div>
+              <div class="du-info">
+                <div class="du-head">
+                  <span class="du-name pixel-font" style="color:${lv > 0 ? '#fde68a' : '#f8fafc'};">${pet.name}</span>
+                  <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미보유'}</span>
+                  ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}</span>` : ''}
+                </div>
+                <div class="du-stat">${buffTag} <strong style="color:#34d399;">+${lv > 0 ? fmtNum(curVal) : pet.perLv}%</strong>${lv === 0 ? '/Lv' : ''}</div>
               </div>
-              <div class="item-yield">패시브 <strong style="color:#34d399;">+${fmtNum(Number((lv * pet.perLv * (1 + curAw)).toFixed(1)))}%</strong> · ${curAw < maxAw ? `<span style="color:#fde047;">✨각성가능</span>` : `<span style="color:#94a3b8;">다음 Lv.${(curAw + 1) * 25}</span>`}</div>
             </div>
-            <div class="buy-btn-pair">
-              <button class="buy-btn buy-btn-one" ${!bulk.canBuy ? 'disabled' : ''}>
-                <div class="buy-btn-top pixel-font">${lv === 0 ? '입양' : '훈련'} +${bulk.count}</div>
-                <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
+            <div class="du-btn-row">
+              <button class="du-btn du-btn-main buy-btn-one" ${!bulk.canBuy ? 'disabled' : ''} tabindex="-1">
+                <span class="pixel-font">${lv === 0 ? '입양' : '훈련'}+${bulk.count}</span>
+                <span style="color:#fde68a;">${fmtKR(bulk.cost)}</span>
               </button>
-              <button class="buy-btn buy-btn-max btn-pet-awak" ${!canAw ? 'disabled' : ''}>
-                <div class="buy-btn-top pixel-font">🌟각성</div>
-                <div class="buy-btn-cost">${curAw < maxAw ? ('🏅 ' + fmtNum(awCost)) : ('Lv.' + ((curAw + 1) * 25))}</div>
+              <button class="du-btn du-btn-aw btn-pet-awak" ${!canAw ? 'disabled' : ''} tabindex="-1">
+                <span class="pixel-font">🌟각성</span>
+                <span>${curAw < maxAw ? ('🏅' + fmtNum(awCost)) : ('Lv.' + ((curAw + 1) * 25))}</span>
               </button>
             </div>
           `;
@@ -3606,7 +3607,7 @@
             if (!S.pets) S.pets = {};
             S.pets[pet.id] = (S.pets[pet.id] || 0) + b.count;
             sound.playSfx('goblin_catch');
-            showToast(`🐾 ${pet.name} Lv.${S.pets[pet.id]}! 주인공 패시브 적용 완료!`);
+            showToast(`🐾 ${pet.name} Lv.${S.pets[pet.id]}! ${buffTag} 패시브 강화!`);
             updateHUD(); renderActiveTab();
           });
           card.querySelector('.btn-pet-awak').addEventListener('click', () => {
@@ -3619,14 +3620,15 @@
             showToast(`🌟 ${pet.name} [${curAw + 1}차 각성] 달성! 패시브 증폭 & 최종 공격력 ×1.25!`);
             updateHUD(); renderActiveTab();
           });
-          panel.appendChild(card);
+          pGrid.appendChild(card);
         });
+        panel.appendChild(pGrid);
       } else {
         const compCtrlBar = makeInlineMultBar(`🌟각성 ${st.totalCompAw || 0}차 (공×${fmtNum(st.compAwakAtkMult || 1)})`);
         const compAwBtn = document.createElement('button');
         compAwBtn.className = 'mini-btn active-toggle';
         compAwBtn.id = 'btn-awaken-all-comps';
-        compAwBtn.style.cssText = 'padding:2px 6px;font-size:8.6px;margin-right:4px;';
+        compAwBtn.style.cssText = 'padding:2px 6px;font-size:8.4px;margin-right:4px;';
         compAwBtn.textContent = '🌟일괄각성';
         compAwBtn.addEventListener('click', () => {
           const r = awakenAllEligible('companions', false);
@@ -3636,6 +3638,8 @@
         compCtrlBar.insertBefore(compAwBtn, compCtrlBar.querySelector('.mult-group'));
         topTarget.appendChild(compCtrlBar);
 
+        const cGrid = document.createElement('div');
+        cGrid.className = 'dual-unit-grid';
         D.COMPANIONS.forEach((comp, idx) => {
           const lv = S.companions[comp.id] || 0;
           const curAw = (S.companionAwaken && S.companionAwaken[comp.id]) || 0;
@@ -3647,37 +3651,40 @@
           const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
           const curEvo = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
           const tierName = (comp.tiers && comp.tiers[curEvo]) || '기본 코스튬';
+          const shortBuff = COMP_SHORT_BUFF[comp.id] || ('화력 ' + Math.round(comp.dpsRatio * 100) + '%');
           const card = document.createElement('div');
-          card.className = 'item-card';
+          card.className = 'dual-unit-card';
           if (curAw > 0) card.style.borderColor = '#38bdf8';
           const skinBtnsHtml = lv > 0 ? `
-            <div style="display:flex;gap:3px;margin-top:2px;">
-              <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" style="padding:1.5px 5px;font-size:8px;" tabindex="-1">🏖️1</button>
-              <button class="mini-btn comp-skin-pill ${curEvo === 1 ? 'active-toggle' : ''}" data-cstage="1" style="padding:1.5px 5px;font-size:8px;${maxEvo < 1 ? 'opacity:0.45;' : ''}" tabindex="-1">${maxEvo >= 1 ? '🎀2' : '🔒15'}</button>
-              <button class="mini-btn comp-skin-pill ${curEvo === 2 ? 'active-toggle' : ''}" data-cstage="2" style="padding:1.5px 5px;font-size:8px;${maxEvo < 2 ? 'opacity:0.45;' : ''}" tabindex="-1">${maxEvo >= 2 ? '👑3' : '🔒35'}</button>
+            <div class="du-skin-row">
+              <button class="mini-btn comp-skin-pill ${curEvo === 0 ? 'active-toggle' : ''}" data-cstage="0" tabindex="-1">🏖️1</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 1 ? 'active-toggle' : ''}" data-cstage="1" style="${maxEvo < 1 ? 'opacity:0.42;' : ''}" tabindex="-1">${maxEvo >= 1 ? '🎀2' : '🔒15'}</button>
+              <button class="mini-btn comp-skin-pill ${curEvo === 2 ? 'active-toggle' : ''}" data-cstage="2" style="${maxEvo < 2 ? 'opacity:0.42;' : ''}" tabindex="-1">${maxEvo >= 2 ? '👑3' : '🔒35'}</button>
             </div>` : '';
           card.innerHTML = `
-            <div class="item-icon-box" title="클릭하여 용병 액션 보기">
-              <canvas class="main-ico gfx-adaptive" width="38" height="38"></canvas>
-              <div class="mini-dot-pip"><canvas class="pip-dot" width="16" height="16"></canvas></div>
-            </div>
-            <div class="item-body">
-              <div class="item-head">
-                <span class="item-title pixel-font">${comp.name}</span>
-                <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미고용'}</span>
-                ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}차</span>` : ''}
+            <div class="du-top">
+              <div class="du-ico item-icon-box" title="클릭하여 용병 액션 보기">
+                <canvas class="main-ico gfx-adaptive" width="32" height="32"></canvas>
+                <div class="mini-dot-pip" style="display:none;"><canvas class="pip-dot" width="14" height="14"></canvas></div>
               </div>
-              <div class="item-yield">화력 ${Math.round(comp.dpsRatio * 100)}% · ${curAw < maxAw ? `<span style="color:#fde047;">✨각성가능</span>` : `<span style="color:#94a3b8;">다음 Lv.${(curAw + 1) * 50}</span>`}</div>
-              ${skinBtnsHtml}
+              <div class="du-info">
+                <div class="du-head">
+                  <span class="du-name pixel-font">${comp.name}</span>
+                  <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미고용'}</span>
+                  ${curAw > 0 ? `<span class="item-lv" style="color:#7dd3fc;background:rgba(56,189,248,0.22);">🌟${curAw}</span>` : ''}
+                </div>
+                <div class="du-stat">${shortBuff} · 딜${Math.round(comp.dpsRatio * 100)}%</div>
+                ${skinBtnsHtml}
+              </div>
             </div>
-            <div class="buy-btn-pair">
-              <button class="buy-btn buy-btn-one" ${!bulk.canBuy ? 'disabled' : ''}>
-                <div class="buy-btn-top pixel-font">${lv === 0 ? '영입' : '승급'} +${bulk.count}</div>
-                <div class="buy-btn-cost">${fmtKR(bulk.cost)}</div>
+            <div class="du-btn-row">
+              <button class="du-btn du-btn-main buy-btn-one" ${!bulk.canBuy ? 'disabled' : ''} tabindex="-1">
+                <span class="pixel-font">${lv === 0 ? '영입' : '승급'}+${bulk.count}</span>
+                <span style="color:#fde68a;">${fmtKR(bulk.cost)}</span>
               </button>
-              <button class="buy-btn buy-btn-max btn-comp-awak" ${!canAw ? 'disabled' : ''}>
-                <div class="buy-btn-top pixel-font">🌟각성</div>
-                <div class="buy-btn-cost">${curAw < maxAw ? ('🏅 ' + fmtNum(awCost)) : ('Lv.' + ((curAw + 1) * 50))}</div>
+              <button class="du-btn du-btn-aw btn-comp-awak" ${!canAw ? 'disabled' : ''} tabindex="-1">
+                <span class="pixel-font">🌟각성</span>
+                <span>${curAw < maxAw ? ('🏅' + fmtNum(awCost)) : ('Lv.' + ((curAw + 1) * 50))}</span>
               </button>
             </div>
           `;
@@ -3694,14 +3701,14 @@
               const targetStage = Number(btn.dataset.cstage) || 0;
               if (targetStage > maxEvo) {
                 const reqLv = targetStage === 1 ? 15 : 35;
-                showToast(`🔒 ${comp.name} Lv.${reqLv} 달성 시 ${targetStage + 1}단계 코스튬 해금! (현재 Lv.${lv})`);
+                showToast(`🔒 ${comp.name} Lv.${reqLv} 달성 시 ${targetStage + 1}단계 코스튬 해금!`);
                 return;
               }
               if (!S.companionSkins) S.companionSkins = {};
               S.companionSkins[comp.id] = targetStage;
               saveStateNow();
               sound.playSfx('box_open');
-              showToast(`👗 ${comp.name} 스킨 적용: [${comp.tiers[targetStage]}] (파밍 능력치 100% 유지!)`);
+              showToast(`👗 ${comp.name} 스킨 적용: [${comp.tiers[targetStage]}]`);
               renderActiveTab();
             });
           });
@@ -3731,11 +3738,12 @@
             S.companionAwaken[comp.id] = curAw + 1;
             saveStateNow();
             sound.playSfx('anvil_god3');
-            showToast(`🌟 ${comp.name} [${curAw + 1}차 초월 각성] 달성! 용병 화력 +65% & 주인공 최종 공격력 +22%!`);
+            showToast(`🌟 ${comp.name} [${curAw + 1}차 초월 각성] 달성! 용병 화력 +65% & 공격력 +22%!`);
             updateHUD(); renderActiveTab();
           });
-          panel.appendChild(card);
+          cGrid.appendChild(card);
         });
+        panel.appendChild(cGrid);
       }
 
     } else if (renderMode === 'dungeon') {
@@ -3744,60 +3752,55 @@
       const nextTowerReq = Math.floor(180 * Math.pow(1.38, S.towerFloor || 0));
       const canBeatTower = st.atk >= nextTowerReq;
 
-      // Slim 1-Row Top Mode Bar + AI Toggle + Tickets (No overlap with cards!)
-      const topBar = document.createElement('div');
-      topBar.className = 'dungeon-top-strip';
-      topBar.innerHTML = `
-        <div class="drawer-subtabs" style="flex:1;min-width:0;">
-          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'mine' ? 'active' : ''}" data-rmode="mine">⛏️ 광산</button>
-          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'vault' ? 'active' : ''}" data-rmode="vault">💼 금고</button>
-          <button class="drawer-subtab-btn pixel-font ${S.raidMode === 'tower' ? 'active' : ''}" data-rmode="tower">🗼 탑</button>
-        </div>
-        <button id="btn-dungeon-ai-quick" class="mini-btn ${S.autoDungeonAI ? 'active-toggle' : ''}" style="padding:3px 6px;font-size:8.6px;white-space:nowrap;" tabindex="-1">🤖AI ${S.autoDungeonAI ? 'ON' : 'OFF'}</button>
-        <span class="pixel-font" style="color:#fb923c;font-size:9.2px;white-space:nowrap;">🎫${Math.floor(S.tickets)}/12</span>
-      `;
-      topTarget.appendChild(topBar);
-      topBar.querySelectorAll('[data-rmode]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          S.raidMode = btn.dataset.rmode;
-          pRaid.hp = pRaid.maxHp; pRaid.timer = 18;
-          renderActiveTab();
-        });
-      });
-      topBar.querySelector('#btn-dungeon-ai-quick').addEventListener('click', () => {
-        S.autoDungeonAI = !S.autoDungeonAI;
-        saveStateNow();
-        syncAutoModalUI();
-        if (S.autoDungeonAI) primeAndRunAutoSystems();
-        showToast(`🤖 AI 자동 토벌: ${S.autoDungeonAI ? 'ON (무한의 탑·광산·금고 자동)' : 'OFF'}`);
-        updateHUD(); renderActiveTab();
-      });
-
-      // Compact Live Parallel Raid Window (Fits cleanly with all 3 Raid Controls below — ZERO scroll!)
+      // Single Zero-Scroll Live Parallel Raid Window (AI toggle + Tickets integrated into header — NO redundant top tab bar!)
       const raidBox = document.createElement('div');
       raidBox.className = 'parallel-raid-wrap compact-raid';
       raidBox.innerHTML = `
         <div class="parallel-raid-bar pixel-font">
-          <span class="parallel-live-pill">🟢 제${S.stage}지구 동시 사냥 중</span>
-          <span>실시간 병렬 토벌 보상 누적</span>
+          <span class="parallel-live-pill">🟢 제${S.stage}지구 동시 사냥</span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button id="btn-dungeon-ai-quick" class="mini-btn ${S.autoDungeonAI ? 'active-toggle' : ''}" style="padding:1.5px 6px;font-size:8.2px;" tabindex="-1">🤖AI ${S.autoDungeonAI ? 'ON' : 'OFF'}</button>
+            <span style="color:#fb923c;font-size:9px;">🎫${Math.floor(S.tickets)}/12</span>
+          </div>
         </div>
-        <canvas id="parallel-raid-canvas" width="420" height="128"></canvas>
+        <canvas id="parallel-raid-canvas" width="380" height="92"></canvas>
       `;
+      raidBox.querySelector('#btn-dungeon-ai-quick').addEventListener('click', () => {
+        S.autoDungeonAI = !S.autoDungeonAI;
+        saveStateNow();
+        syncAutoModalUI();
+        if (S.autoDungeonAI) primeAndRunAutoSystems();
+        showToast(`🤖 AI 자동 토벌: ${S.autoDungeonAI ? 'ON' : 'OFF'}`);
+        updateHUD(); renderActiveTab();
+      });
       panel.appendChild(raidBox);
 
+      const switchRaidView = (mode) => {
+        if (S.raidMode !== mode) {
+          S.raidMode = mode;
+          pRaid.hp = pRaid.maxHp;
+          pRaid.timer = 18;
+          renderActiveTab();
+        }
+      };
+
+      // Tap any of the 3 Raid Cards below to immediately switch the mini battle scene above!
       const d1 = document.createElement('div');
-      d1.className = 'raid-compact-row';
+      d1.className = 'raid-compact-row' + (S.raidMode === 'mine' ? ' raid-selected' : '');
       d1.innerHTML = `
         <div class="raid-c-info">
-          <div class="raid-c-title pixel-font">⛏️ 폭주 광산 골렘 <span class="item-lv">${S.mineLv}층</span></div>
+          <div class="raid-c-title pixel-font">⛏️ 폭주 광산 골렘 <span class="item-lv">${S.mineLv}층</span>${S.raidMode === 'mine' ? '<span style="font-size:7.6px;color:#fde047;">▶전투중</span>' : ''}</div>
           <div class="raid-c-sub">즉시 강탈: <strong style="color:#7dd3fc;">💎 +${fmtNum(mineReward)}개</strong></div>
         </div>
         <button class="buy-btn raid-c-btn" id="btn-raid-mine" ${S.tickets < 1 ? 'disabled' : ''}>
           <div class="buy-btn-top pixel-font">즉시 토벌</div><div class="buy-btn-cost">🎫 1장</div>
         </button>
       `;
-      d1.querySelector('#btn-raid-mine').addEventListener('click', () => {
+      d1.addEventListener('click', () => switchRaidView('mine'));
+      d1.querySelector('#btn-raid-mine').addEventListener('click', (e) => {
+        e.stopPropagation();
         if (S.tickets < 1) return;
+        S.raidMode = 'mine';
         S.tickets -= 1; S.stones += mineReward; S.mineLv++;
         sound.playSfx('anvil_god3'); shakeAmount = 7;
         showToast(`⛏️ 광산 골렘 분쇄! 💎 강화석 +${fmtNum(mineReward)}개 획득!`);
@@ -3806,18 +3809,21 @@
       panel.appendChild(d1);
 
       const d2 = document.createElement('div');
-      d2.className = 'raid-compact-row';
+      d2.className = 'raid-compact-row' + (S.raidMode === 'vault' ? ' raid-selected' : '');
       d2.innerHTML = `
         <div class="raid-c-info">
-          <div class="raid-c-title pixel-font">💼 전세사기 비밀금고 <span class="item-lv">Lv.${S.vaultLv}</span></div>
+          <div class="raid-c-title pixel-font">💼 전세사기 비밀금고 <span class="item-lv">Lv.${S.vaultLv}</span>${S.raidMode === 'vault' ? '<span style="font-size:7.6px;color:#fde047;">▶전투중</span>' : ''}</div>
           <div class="raid-c-sub">압류 보상: <strong style="color:#fde68a;">📦 +${vaultBoxes}상자 & 💰비상금</strong></div>
         </div>
         <button class="buy-btn raid-c-btn" id="btn-raid-vault" ${S.tickets < 1 ? 'disabled' : ''}>
           <div class="buy-btn-top pixel-font">금고 압류</div><div class="buy-btn-cost">🎫 1장</div>
         </button>
       `;
-      d2.querySelector('#btn-raid-vault').addEventListener('click', () => {
+      d2.addEventListener('click', () => switchRaidView('vault'));
+      d2.querySelector('#btn-raid-vault').addEventListener('click', (e) => {
+        e.stopPropagation();
         if (S.tickets < 1) return;
+        S.raidMode = 'vault';
         S.tickets -= 1; S.boxes += vaultBoxes; S.cash += Math.floor(st.cashPerSec * 120 + 500); S.vaultLv++;
         sound.playSfx('goblin_catch'); shakeAmount = 7;
         showToast(`💼 비밀금고 압류 완료! 📦 택배상자 +${vaultBoxes}개 획득!`);
@@ -3833,17 +3839,20 @@
       }
       const towerPts = 2 + Math.floor((S.towerFloor + 1) / 5);
       const d3 = document.createElement('div');
-      d3.className = 'raid-compact-row';
+      d3.className = 'raid-compact-row' + (S.raidMode === 'tower' ? ' raid-selected' : '');
       d3.innerHTML = `
         <div class="raid-c-info">
-          <div class="raid-c-title pixel-font">🗼 청약 가점 무한의 탑 <span class="item-lv">${S.towerFloor}F</span></div>
+          <div class="raid-c-title pixel-font">🗼 청약 가점 무한의 탑 <span class="item-lv">${S.towerFloor}F</span>${S.raidMode === 'tower' ? '<span style="font-size:7.6px;color:#fde047;">▶전투중</span>' : ''}</div>
           <div class="raid-c-sub">요구 <strong style="color:${canBeatTower ? '#34d399' : '#f43f5e'};">${fmtNum(nextTowerReq)}</strong> · <strong style="color:#f9a8d4;">🏅+${maxClimbable > 1 ? fmtNum(simPts) : towerPts}점</strong></div>
         </div>
         <button class="buy-btn raid-c-btn" id="btn-climb-tower" ${!canBeatTower ? 'disabled' : ''}>
           <div class="buy-btn-top pixel-font">${maxClimbable > 1 ? ('+' + maxClimbable + '층 등반') : ((S.towerFloor + 1) + 'F 도전')}</div><div class="buy-btn-cost">무료</div>
         </button>
       `;
-      d3.querySelector('#btn-climb-tower').addEventListener('click', () => {
+      d3.addEventListener('click', () => switchRaidView('tower'));
+      d3.querySelector('#btn-climb-tower').addEventListener('click', (e) => {
+        e.stopPropagation();
+        S.raidMode = 'tower';
         let climbed = 0, gained = 0;
         while (climbed < 25) {
           const reqF = Math.floor(180 * Math.pow(1.38, S.towerFloor || 0));
@@ -3863,162 +3872,149 @@
     } else if (renderMode === 'enchant') {
       const curSub = S.subTabEnchant || 'enchant';
       if (curSub === 'skins') {
-        const heroBox = document.createElement('div');
-        heroBox.className = 'section-box';
-        heroBox.innerHTML = `
-          <div class="section-title pixel-font">
-            <span>👕 주인공 SD 코스튬 스킨 (48종 · 성능 100% 유지)</span>
-            <button class="mini-btn ${S.selectedHeroSkin === null ? 'active-toggle' : ''}" id="btn-hero-skin-auto">자동 연동</button>
-          </div>
-          <div class="skin-grid" id="hero-skin-grid"></div>
-        `;
-        heroBox.querySelector('#btn-hero-skin-auto').addEventListener('click', () => {
-          S.selectedHeroSkin = null;
-          saveStateNow();
-          showToast('👕 주인공 코스튬이 현재 계급에 맞춰 자동 변경됩니다.');
-          renderActiveTab();
-        });
-        const hGrid = heroBox.querySelector('#hero-skin-grid');
-        (D.HERO_SKINS || []).forEach(sk => {
-          const unlocked = (S.rankIdx >= sk.unlockRank) || (S.rankTranscend > 0);
-          const isSel = S.selectedHeroSkin === sk.id || (S.selectedHeroSkin === null && st.activeHeroSkin === sk.id);
-          const card = document.createElement('div');
-          card.className = 'skin-card' + (isSel ? ' selected' : '') + (!unlocked ? ' locked' : '');
-          card.innerHTML = `
-            <canvas width="48" height="48"></canvas>
-            <div class="skin-name pixel-font">${sk.name}</div>
-            <div class="skin-tag">${unlocked ? (S.selectedHeroSkin === sk.id ? '✅장착중' : sk.tag) : ('🔒' + sk.tag)}</div>
-          `;
-          if (P.getSdHeroSprite) P.paintToCanvas(card.querySelector('canvas'), P.getSdHeroSprite(sk.id));
-          card.addEventListener('click', () => {
-            if (!unlocked) { showToast(`🔒 계급 ${sk.unlockRank + 1} 달성 시 [${sk.name}] 해금!`); return; }
-            S.selectedHeroSkin = sk.id;
-            saveStateNow();
-            sound.playSfx('box_open');
-            showToast(`👕 코스튬 변경: [${sk.name}] (최고 전투력 100% 유지!)`);
-            renderActiveTab();
-          });
-          hGrid.appendChild(card);
-        });
-        panel.appendChild(heroBox);
+        if (!S.subTabSkin) S.subTabSkin = 'hero';
+        const unlockedList = [...new Set(S.unlockedSwords || [0])].sort((a, b) => a - b);
 
-        // Female Companions Costume Skin Gallery (All 10 Heroines x 3 Stages right inside Skins Tab!)
-        const compSkinBox = document.createElement('div');
-        compSkinBox.className = 'section-box';
-        compSkinBox.innerHTML = `
-          <div class="section-title pixel-font" style="flex-wrap:wrap;gap:4px;">
-            <span>💃 여성 용병단 코스튬 스킨 (능력치 100% 유지)</span>
-            <div style="display:flex;gap:3px;">
-              <button class="mini-btn" data-all-cstage="0" style="padding:2px 5px;font-size:8.4px;">전체 🏖️1단계</button>
-              <button class="mini-btn" data-all-cstage="1" style="padding:2px 5px;font-size:8.4px;">전체 🎀2단계</button>
-              <button class="mini-btn" data-all-cstage="2" style="padding:2px 5px;font-size:8.4px;">전체 👑3단계</button>
-              <button class="mini-btn" data-all-cstage="auto" style="padding:2px 5px;font-size:8.4px;">자동</button>
-            </div>
+        // 3-Way Sub-Category Selector Bar (주인공 | 용병단 | 무기 외형) + Auto Sync right in sticky header!
+        const skinCatBar = document.createElement('div');
+        skinCatBar.className = 'dungeon-top-strip';
+        skinCatBar.innerHTML = `
+          <div class="drawer-subtabs" style="flex:1;min-width:0;">
+            <button class="drawer-subtab-btn pixel-font ${S.subTabSkin === 'hero' ? 'active' : ''}" data-skcat="hero">👕 주인공(48)</button>
+            <button class="drawer-subtab-btn pixel-font ${S.subTabSkin === 'comp' ? 'active' : ''}" data-skcat="comp">💃 용병단(10)</button>
+            <button class="drawer-subtab-btn pixel-font ${S.subTabSkin === 'weapon' ? 'active' : ''}" data-skcat="weapon">⚔️ 무기(${unlockedList.length})</button>
           </div>
-          <div id="comp-skin-list" style="display:flex;flex-direction:column;gap:5px;margin-top:4px;"></div>
+          <button class="mini-btn ${(S.subTabSkin === 'hero' && S.selectedHeroSkin === null) || (S.subTabSkin === 'weapon' && S.selectedWeaponSkin === null) ? 'active-toggle' : ''}" id="btn-skin-cat-auto" style="padding:3px 6px;font-size:8.4px;white-space:nowrap;">자동</button>
         `;
-        compSkinBox.querySelectorAll('[data-all-cstage]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const val = btn.dataset.allCstage;
-            if (!S.companionSkins) S.companionSkins = {};
-            if (val === 'auto') {
-              S.companionSkins = {};
-              showToast('💃 모든 여성 용병 의상이 최고 해금 단계로 자동 연동됩니다.');
-            } else {
-              const tgt = Number(val) || 0;
+        skinCatBar.querySelectorAll('[data-skcat]').forEach(b => b.addEventListener('click', () => {
+          S.subTabSkin = b.dataset.skcat;
+          renderActiveTab();
+        }));
+        skinCatBar.querySelector('#btn-skin-cat-auto').addEventListener('click', () => {
+          if (S.subTabSkin === 'hero') { S.selectedHeroSkin = null; showToast('👕 주인공 코스튬 계급 자동 연동'); }
+          else if (S.subTabSkin === 'comp') { S.companionSkins = {}; showToast('💃 용병단 의상 최고 단계 자동 연동'); }
+          else { S.selectedWeaponSkin = null; showToast('⚔️ 무기 외형 현재 티어 자동 연동'); }
+          saveStateNow(); renderActiveTab();
+        });
+        topTarget.appendChild(skinCatBar);
+
+        if (S.subTabSkin === 'hero') {
+          const hGrid = document.createElement('div');
+          hGrid.className = 'skin-grid skin-grid-5';
+          (D.HERO_SKINS || []).forEach(sk => {
+            const unlocked = (S.rankIdx >= sk.unlockRank) || (S.rankTranscend > 0);
+            const isSel = S.selectedHeroSkin === sk.id || (S.selectedHeroSkin === null && st.activeHeroSkin === sk.id);
+            const card = document.createElement('div');
+            card.className = 'skin-card compact-skin' + (isSel ? ' selected' : '') + (!unlocked ? ' locked' : '');
+            card.innerHTML = `
+              <canvas width="40" height="40"></canvas>
+              <div class="skin-name pixel-font">${sk.name}</div>
+              <div class="skin-tag">${unlocked ? (S.selectedHeroSkin === sk.id ? '✅장착' : sk.tag) : ('🔒' + sk.tag)}</div>
+            `;
+            if (P.getSdHeroSprite) P.paintToCanvas(card.querySelector('canvas'), P.getSdHeroSprite(sk.id));
+            card.addEventListener('click', () => {
+              if (!unlocked) { showToast(`🔒 계급 ${sk.unlockRank + 1} 달성 시 [${sk.name}] 해금!`); return; }
+              S.selectedHeroSkin = sk.id;
+              saveStateNow(); sound.playSfx('box_open');
+              showToast(`👕 코스튬 변경: [${sk.name}]`);
+              renderActiveTab();
+            });
+            hGrid.appendChild(card);
+          });
+          panel.appendChild(hGrid);
+        } else if (S.subTabSkin === 'comp') {
+          const bulkRow = document.createElement('div');
+          bulkRow.className = 'inline-mult-bar';
+          bulkRow.innerHTML = `
+            <span class="pixel-font" style="color:#f9a8d4;font-size:9px;">💃 용병 일괄 변경</span>
+            <div style="display:flex;gap:3px;">
+              <button class="mini-btn" data-all-cstage="0" style="padding:1.5px 5px;font-size:8.2px;">🏖️1단계</button>
+              <button class="mini-btn" data-all-cstage="1" style="padding:1.5px 5px;font-size:8.2px;">🎀2단계</button>
+              <button class="mini-btn" data-all-cstage="2" style="padding:1.5px 5px;font-size:8.2px;">👑3단계</button>
+            </div>
+          `;
+          bulkRow.querySelectorAll('[data-all-cstage]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const tgt = Number(btn.dataset.allCstage) || 0;
+              if (!S.companionSkins) S.companionSkins = {};
               let applied = 0;
               D.COMPANIONS.forEach(c => {
                 const lv = S.companions[c.id] || 0;
                 const maxE = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
                 if (lv > 0 && tgt <= maxE) { S.companionSkins[c.id] = tgt; applied++; }
               });
-              showToast(applied > 0 ? `👗 해금된 용병 ${applied}명 일괄 ${tgt + 1}단계 스킨 적용!` : `🔒 해당 단계를 해금한 용병이 아직 없습니다! (Lv.15/Lv.35 해금)`);
-            }
-            saveStateNow();
-            renderActiveTab();
-          });
-        });
-        const csList = compSkinBox.querySelector('#comp-skin-list');
-        D.COMPANIONS.forEach((comp, idx) => {
-          const lv = S.companions[comp.id] || 0;
-          const maxEvo = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
-          const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
-          const curEvo = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
-          const row = document.createElement('div');
-          row.style.cssText = 'background:#0c111e;border:1px solid #32405c;border-radius:6px;padding:5px 6px;';
-          row.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-              <span class="pixel-font" style="font-size:10px;color:#fde68a;">${comp.name} <span style="color:#94a3b8;">(${lv > 0 ? 'Lv.' + lv : '미고용'})</span></span>
-              <span style="font-size:8.6px;color:#f9a8d4;">${lv > 0 ? comp.tiers[curEvo] : '용병 영입 필요'}</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
-              ${[0, 1, 2].map(stg => {
-                const unl = lv > 0 && stg <= maxEvo;
-                const sel = lv > 0 && curEvo === stg;
-                const lbl = stg === 0 ? '🏖️ 1단계 비키니' : (stg === 1 ? (unl ? '🎀 2단계 프로' : '🔒 Lv.15') : (unl ? '👑 3단계 여신' : '🔒 Lv.35'));
-                return `<div class="skin-card ${sel ? 'selected' : ''} ${!unl ? 'locked' : ''}" data-cs-stg="${stg}" style="padding:4px 2px;">
-                  <canvas width="44" height="44" style="width:40px;height:40px;"></canvas>
-                  <div class="skin-tag pixel-font">${sel ? '✅' : ''}${lbl}</div>
-                </div>`;
-              }).join('')}
-            </div>
-          `;
-          row.querySelectorAll('[data-cs-stg]').forEach(sc => {
-            const stg = Number(sc.dataset.csStg) || 0;
-            P.paintToCanvas(sc.querySelector('canvas'), P.getCompanionSprite(idx, null, stg));
-            sc.addEventListener('click', () => {
-              if (lv <= 0) { showToast(`🔒 먼저 [용병·펫] 탭에서 ${comp.name}을(를) 영입하세요!`); return; }
-              if (stg > maxEvo) { showToast(`🔒 ${comp.name} Lv.${stg === 1 ? 15 : 35} 달성 시 해금! (현재 Lv.${lv})`); return; }
-              if (!S.companionSkins) S.companionSkins = {};
-              S.companionSkins[comp.id] = stg;
-              saveStateNow();
-              sound.playSfx('box_open');
-              showToast(`👗 ${comp.name} 스킨 변경: [${comp.tiers[stg]}] (능력치 100% 유지!)`);
-              renderActiveTab();
+              showToast(applied > 0 ? `👗 용병 ${applied}명 ${tgt + 1}단계 일괄 적용!` : `🔒 해금된 용병 없음 (Lv.15/35)`);
+              saveStateNow(); renderActiveTab();
             });
           });
-          csList.appendChild(row);
-        });
-        panel.appendChild(compSkinBox);
+          panel.appendChild(bulkRow);
 
-        const wpnBox = document.createElement('div');
-        wpnBox.className = 'section-box';
-        const unlockedList = [...new Set(S.unlockedSwords || [0])].sort((a, b) => a - b);
-        wpnBox.innerHTML = `
-          <div class="section-title pixel-font">
-            <span>⚔️ 무기 외형 스킨 (${unlockedList.length}/96+ 해금 · 성능 100% 유지)</span>
-            <button class="mini-btn ${S.selectedWeaponSkin === null ? 'active-toggle' : ''}" id="btn-wpn-skin-auto">자동 연동</button>
-          </div>
-          <div class="skin-grid" id="wpn-skin-grid"></div>
-        `;
-        wpnBox.querySelector('#btn-wpn-skin-auto').addEventListener('click', () => {
-          S.selectedWeaponSkin = null;
-          saveStateNow();
-          showToast('⚔️ 무기 외형이 현재 장착 티어에 맞춰 자동 변경됩니다.');
-          renderActiveTab();
-        });
-        const wGrid = wpnBox.querySelector('#wpn-skin-grid');
-        unlockedList.forEach(wid => {
-          const wd = D.getWeaponData(wid);
-          const isSel = S.selectedWeaponSkin === wid || (S.selectedWeaponSkin === null && S.weaponTier === wid);
-          const card = document.createElement('div');
-          card.className = 'skin-card' + (isSel ? ' selected' : '');
-          card.innerHTML = `
-            <canvas width="48" height="48"></canvas>
-            <div class="skin-name pixel-font">T${wid + 1} ${wd.baseName || wd.name}</div>
-            <div class="skin-tag">${S.selectedWeaponSkin === wid ? '✅스킨중' : '선택'}</div>
-          `;
-          P.paintToCanvas(card.querySelector('canvas'), P.getWeaponSprite(wid));
-          card.addEventListener('click', () => {
-            S.selectedWeaponSkin = wid;
-            saveStateNow();
-            sound.playSfx('anvil_hit');
-            showToast(`⚔️ 무기 외형 변경: [T${wid + 1} ${wd.baseName || wd.name}] (최고 공격력 유지!)`);
-            renderActiveTab();
+          const csGrid = document.createElement('div');
+          csGrid.className = 'dual-unit-grid';
+          D.COMPANIONS.forEach((comp, idx) => {
+            const lv = S.companions[comp.id] || 0;
+            const maxEvo = lv >= 35 ? 2 : (lv >= 15 ? 1 : 0);
+            const userPick = S.companionSkins && typeof S.companionSkins[comp.id] === 'number' ? S.companionSkins[comp.id] : null;
+            const curEvo = (userPick !== null && userPick <= maxEvo) ? userPick : maxEvo;
+            const row = document.createElement('div');
+            row.className = 'dual-unit-card';
+            row.innerHTML = `
+              <div class="du-head" style="margin-bottom:2px;">
+                <span class="du-name pixel-font" style="color:#fde68a;">${comp.name}</span>
+                <span class="item-lv">${lv > 0 ? 'Lv.' + lv : '미고용'}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;">
+                ${[0, 1, 2].map(stg => {
+                  const unl = lv > 0 && stg <= maxEvo;
+                  const sel = lv > 0 && curEvo === stg;
+                  const lbl = stg === 0 ? '🏖️1' : (stg === 1 ? (unl ? '🎀2' : '🔒15') : (unl ? '👑3' : '🔒35'));
+                  return `<div class="skin-card compact-skin ${sel ? 'selected' : ''} ${!unl ? 'locked' : ''}" data-cs-stg="${stg}" style="padding:2px 1px;">
+                    <canvas width="34" height="34" style="width:30px;height:30px;"></canvas>
+                    <div class="skin-tag pixel-font">${sel ? '✅' : ''}${lbl}</div>
+                  </div>`;
+                }).join('')}
+              </div>
+            `;
+            row.querySelectorAll('[data-cs-stg]').forEach(sc => {
+              const stg = Number(sc.dataset.csStg) || 0;
+              P.paintToCanvas(sc.querySelector('canvas'), P.getCompanionSprite(idx, null, stg));
+              sc.addEventListener('click', () => {
+                if (lv <= 0) { showToast(`🔒 먼저 [동료·펫]에서 ${comp.name} 영입 필요!`); return; }
+                if (stg > maxEvo) { showToast(`🔒 ${comp.name} Lv.${stg === 1 ? 15 : 35} 달성 시 해금!`); return; }
+                if (!S.companionSkins) S.companionSkins = {};
+                S.companionSkins[comp.id] = stg;
+                saveStateNow(); sound.playSfx('box_open');
+                showToast(`👗 ${comp.name} 스킨: [${comp.tiers[stg]}]`);
+                renderActiveTab();
+              });
+            });
+            csGrid.appendChild(row);
           });
-          wGrid.appendChild(card);
-        });
-        panel.appendChild(wpnBox);
+          panel.appendChild(csGrid);
+        } else {
+          const wGrid = document.createElement('div');
+          wGrid.className = 'skin-grid skin-grid-5';
+          unlockedList.forEach(wid => {
+            const wd = D.getWeaponData(wid);
+            const isSel = S.selectedWeaponSkin === wid || (S.selectedWeaponSkin === null && S.weaponTier === wid);
+            const card = document.createElement('div');
+            card.className = 'skin-card compact-skin' + (isSel ? ' selected' : '');
+            card.innerHTML = `
+              <canvas width="38" height="38"></canvas>
+              <div class="skin-name pixel-font">T${wid + 1} ${wd.baseName || wd.name}</div>
+              <div class="skin-tag">${S.selectedWeaponSkin === wid ? '✅장착' : 'T' + (wid + 1)}</div>
+            `;
+            P.paintToCanvas(card.querySelector('canvas'), P.getWeaponSprite(wid));
+            card.addEventListener('click', () => {
+              S.selectedWeaponSkin = wid;
+              saveStateNow(); sound.playSfx('anvil_hit');
+              showToast(`⚔️ 무기 외형 변경: [T${wid + 1} ${wd.baseName || wd.name}]`);
+              renderActiveTab();
+            });
+            wGrid.appendChild(card);
+          });
+          panel.appendChild(wGrid);
+        }
       } else {
         const lockedCount = S.enchants.filter(e => e.locked).length;
         const rerollCost = 5 + lockedCount * 10;
@@ -4084,25 +4080,21 @@
       }
 
     } else if (renderMode === 'quests') {
-      const zInfo = D.getZoneInfo(S.stage);
-      const astroBox = document.createElement('div');
-      astroBox.className = 'astro-fact-banner';
-      astroBox.style.cssText = 'padding:3.5px 7px;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-      astroBox.innerHTML = `<span class="pixel-font" style="color:#fde047;">${zInfo.name} (제${S.stage}지구)</span>`;
-      topTarget.appendChild(astroBox);
-
-      // Main Milestone Card (Bulk auto-claim is cleanly managed inside 🤖 자동 편의 컨트롤!)
+      // Zero-Scroll Quest View: Slim 1-Line Main Milestone + 2x3 Compact Repeat Quest Grid!
       const mq = getCurrentQuest();
       const mqReady = mq.cur >= mq.max;
       const mCard = document.createElement('div');
       mCard.className = 'quest-row-card' + (mqReady ? ' ready' : '');
+      mCard.style.cssText = 'padding:4px 7px;';
       mCard.innerHTML = `
         <div style="flex:1;min-width:0;">
-          <div class="pixel-font" style="font-size:11px;color:#fde047;">📌 [메인 마일스톤] ${mq.title}</div>
-          <div style="font-size:9.3px;color:#cbd5e1;margin-top:2px;">보상: <strong style="color:#34d399;">${mq.rewardTxt}</strong> (${Math.min(mq.cur, mq.max)}/${mq.max})</div>
-          <div class="quest-prog-bar"><div class="quest-prog-fill" style="width:${Math.min(100, (mq.cur / Math.max(1, mq.max)) * 100)}%;"></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+            <span class="pixel-font" style="font-size:9.8px;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📌 ${mq.title}</span>
+            <span style="font-size:8.2px;color:#34d399;white-space:nowrap;">${mq.rewardTxt} (${Math.min(mq.cur, mq.max)}/${mq.max})</span>
+          </div>
+          <div class="quest-prog-bar" style="height:4px;margin-top:3px;"><div class="quest-prog-fill" style="width:${Math.min(100, (mq.cur / Math.max(1, mq.max)) * 100)}%;"></div></div>
         </div>
-        <button class="buy-btn" id="btn-claim-main-q" ${!mqReady ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${mqReady ? '보상 수령' : '진행 중'}</div></button>
+        <button class="buy-btn" id="btn-claim-main-q" style="min-width:56px;padding:3px 6px;" ${!mqReady ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${mqReady ? '수령' : '진행'}</div></button>
       `;
       mCard.querySelector('#btn-claim-main-q').addEventListener('click', () => {
         if (!mqReady) return;
@@ -4113,7 +4105,9 @@
       });
       panel.appendChild(mCard);
 
-      // 6 Repeatable Rich Reward Quests
+      // 2-Column x 3-Row Grid for all 6 Repeatable Quests (Fits 100% on one screen!)
+      const qGrid = document.createElement('div');
+      qGrid.className = 'quest-grid-2col';
       (D.REPEAT_QUESTS || []).forEach(rq => {
         const curLv = (S.repeatQuestLv && S.repeatQuestLv[rq.id]) || 0;
         const goal = Math.max(1, Math.floor(rq.baseGoal * Math.pow(rq.goalMult, curLv)));
@@ -4122,15 +4116,20 @@
         const rCash = Math.max(250, Math.floor(st.cashPerSec * rq.cashSec * (1 + curLv * 0.25)));
         const rStone = Math.max(15, Math.floor(st.stonePerSec * rq.stoneSec * (1 + curLv * 0.25)));
         const card = document.createElement('div');
-        card.className = 'quest-row-card' + (ready ? ' ready' : '');
+        card.className = 'quest-mini-card' + (ready ? ' ready' : '');
         card.innerHTML = `
-          <div style="flex:1;min-width:0;">
-            <div class="pixel-font" style="font-size:10.8px;color:#f8fafc;">${rq.icon} ${rq.title} <span class="item-lv">Lv.${curLv + 1}</span></div>
-            <div style="font-size:9px;color:#34d399;margin-top:2px;">🪙+${fmtKR(rCash)} · 💎+${fmtNum(rStone)} · 📦+${rq.boxes} · 🏅+${rq.relicPts}</div>
-            <div style="font-size:8.6px;color:#94a3b8;margin-top:1px;">진행: ${fmtNum(Math.min(curVal, goal))} / ${fmtNum(goal)}</div>
-            <div class="quest-prog-bar"><div class="quest-prog-fill" style="width:${Math.min(100, (curVal / Math.max(1, goal)) * 100)}%;"></div></div>
+          <div class="qm-head">
+            <span class="pixel-font qm-title">${rq.icon} ${rq.title}</span>
+            <span class="item-lv">Lv.${curLv + 1}</span>
           </div>
-          <button class="buy-btn" ${!ready ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${ready ? '수령하기' : '진행 중'}</div></button>
+          <div class="qm-rew">🪙${fmtKR(rCash)} · 💎${fmtNum(rStone)} · 📦${rq.boxes}</div>
+          <div class="qm-foot">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:7.6px;color:#94a3b8;">${fmtNum(Math.min(curVal, goal))}/${fmtNum(goal)}</div>
+              <div class="quest-prog-bar" style="height:4px;margin-top:1.5px;"><div class="quest-prog-fill" style="width:${Math.min(100, (curVal / Math.max(1, goal)) * 100)}%;"></div></div>
+            </div>
+            <button class="buy-btn qm-btn" ${!ready ? 'disabled' : ''}><div class="buy-btn-top pixel-font">${ready ? '수령' : '진행'}</div></button>
+          </div>
         `;
         card.querySelector('.buy-btn').addEventListener('click', () => {
           if (!ready) return;
@@ -4141,8 +4140,9 @@
           showToast(`🎁 [${rq.title}] 보상 수령! 🪙+${fmtKR(rCash)} · 💎+${fmtNum(rStone)}`);
           updateHUD(); renderActiveTab();
         });
-        panel.appendChild(card);
+        qGrid.appendChild(card);
       });
+      panel.appendChild(qGrid);
 
     } else if (renderMode === 'rebirth') {
       const earnedLots = Math.floor(S.maxStage / 10);
@@ -4153,32 +4153,6 @@
       for (let i = 1; i <= availLots; i++) {
         totalClaimPts += Math.floor(15 + Math.pow(claimedLots + i, 1.25) * 12);
       }
-      const nextTotalSub = st.totalSubCount + Math.max(1, availLots);
-      const nextSubAtk = 1 + nextTotalSub * 0.16 + Math.pow(nextTotalSub, 1.12) * 0.04;
-
-      const rebBox = document.createElement('div');
-      rebBox.className = 'section-box';
-      rebBox.style.padding = '5px 8px';
-      rebBox.innerHTML = `
-        <div class="section-title pixel-font" style="margin-bottom:4px;font-size:10px;">
-          <span>👑 청약 누적 ${st.totalSubCount}차 · 무초기화</span>
-          <span style="color:#34d399;">공격 ×${fmtNum(st.subAtkMult)}배 · 🏅${fmtNum(S.relicPts)}점</span>
-        </div>
-        <button id="btn-do-rebirth" class="btn-enhance evolve-ready" style="width:100%;padding:5px 8px;font-size:10px;" ${availLots <= 0 ? 'disabled' : ''}>
-          <span class="pixel-font">${availLots > 0 ? `👑 ${availLots}개 단지 청약 수령 (+🏅${fmtNum(totalClaimPts)} · 공×${fmtNum(nextSubAtk)}배)` : `🔒 제 ${nextLotStage}지구 청약 오픈 (${S.maxStage}/${nextLotStage})`}</span>
-          <span>${availLots > 0 ? `🎫+${Math.min(12, availLots * 2)}` : '10지구마다'}</span>
-        </button>
-      `;
-      topTarget.appendChild(rebBox);
-      rebBox.querySelector('#btn-do-rebirth').addEventListener('click', () => {
-        if (availLots <= 0) return;
-        S.claimedDistrictLots = claimedLots + availLots;
-        S.relicPts = (S.relicPts || 0) + totalClaimPts;
-        S.tickets = Math.min(12, (S.tickets || 0) + Math.min(12, availLots * 2));
-        sound.playSfx('fever_start');
-        showToast(`👑 신도시 ${availLots}개 단지 청약 당첨! 🏅+${fmtNum(totalClaimPts)}점 & 영구 곱연산 상승 (초기화 없음!)`);
-        updateHUD(); renderActiveTab();
-      });
 
       const calcLinearMedalBulk = (baseCost, step, curLv, maxLv, budget) => {
         const first = baseCost + curLv * step;
@@ -4197,12 +4171,33 @@
         return { count: n, totalCost: n > 0 ? sumCost(n) : first };
       };
 
+      // Integrated Header Row: Landmark Title + Inline 청약 수령 Button + Medal Count (Saves ~60px!)
       const lmHeader = document.createElement('div');
-      lmHeader.className = 'section-title pixel-font';
-      lmHeader.style.cssText = 'margin:6px 2px 4px;color:#ffd166;';
-      lmHeader.innerHTML = `<span>🏙️ 신도시 랜드마크 건설 (무제한 곱연산 · 고인물 핵심)</span><span style="color:#f472b6;">보유 🏅${fmtNum(S.relicPts)}점</span>`;
-      panel.appendChild(lmHeader);
+      lmHeader.className = 'rebirth-inline-bar';
+      lmHeader.innerHTML = `
+        <span class="pixel-font" style="color:#ffd166;font-size:9.6px;white-space:nowrap;">🏙️ 랜드마크 <span style="color:#34d399;">(공×${fmtNum(st.subAtkMult)})</span></span>
+        <button id="btn-do-rebirth" class="btn-enhance evolve-ready" style="padding:3px 8px;font-size:8.8px;width:auto;" ${availLots <= 0 ? 'disabled' : ''}>
+          <span class="pixel-font">${availLots > 0 ? `👑 청약+${availLots} (🏅+${fmtNum(totalClaimPts)})` : `🔒 ${nextLotStage}지구 청약`}</span>
+        </button>
+        <span class="pixel-font" style="color:#f472b6;font-size:9.2px;white-space:nowrap;">🏅${fmtNum(S.relicPts)}</span>
+      `;
+      lmHeader.querySelector('#btn-do-rebirth').addEventListener('click', () => {
+        if (availLots <= 0) return;
+        S.claimedDistrictLots = claimedLots + availLots;
+        S.relicPts = (S.relicPts || 0) + totalClaimPts;
+        S.tickets = Math.min(12, (S.tickets || 0) + Math.min(12, availLots * 2));
+        sound.playSfx('fever_start');
+        showToast(`👑 신도시 ${availLots}개 단지 청약 당첨! 🏅+${fmtNum(totalClaimPts)}점 & 영구 곱연산 상승!`);
+        updateHUD(); renderActiveTab();
+      });
+      topTarget.appendChild(lmHeader);
 
+      const LM_SHORT = {
+        lm_skip: '행군+20% · 공+15%/Lv · 공속+5%/Lv',
+        lm_skyline: '최종공+22%/Lv · 보스딜+25%/Lv',
+        lm_finance: '월세+18%/Lv · 강화석+16%/Lv',
+        lm_forge: '비용-8%/Lv · 강화석+18%/Lv · 피버+1.5s'
+      };
       (D.LANDMARKS || []).forEach(lm => {
         const lv = (S.landmarks && S.landmarks[lm.id]) || 0;
         const cost = lm.baseCost + lv * lm.costStep;
@@ -4211,19 +4206,19 @@
         card.className = 'item-card';
         card.style.borderColor = lv > 0 ? '#b78936' : '#35435c';
         card.innerHTML = `
-          <div class="item-icon-box"><canvas class="main-ico" width="38" height="38"></canvas></div>
+          <div class="item-icon-box"><canvas class="main-ico" width="32" height="32"></canvas></div>
           <div class="item-body">
             <div class="item-head"><span class="item-title pixel-font" style="color:#fde68a;">${lm.name}</span><span class="item-lv">Lv.${lv}</span></div>
-            <div class="item-desc" style="white-space:normal;line-height:1.3;">${lm.desc}</div>
+            <div class="item-yield">${LM_SHORT[lm.id] || lm.desc}</div>
           </div>
           <div class="buy-btn-pair">
             <button class="buy-btn buy-btn-one" ${S.relicPts < cost ? 'disabled' : ''}>
-              <div class="buy-btn-top pixel-font">${lv === 0 ? '건설 +1' : '증축 +1'}</div>
-              <div class="buy-btn-cost">🏅 ${fmtNum(cost)}</div>
+              <div class="buy-btn-top pixel-font">+1</div>
+              <div class="buy-btn-cost">🏅${fmtNum(cost)}</div>
             </button>
             <button class="buy-btn buy-btn-max" ${maxBulk.count <= 0 ? 'disabled' : ''}>
-              <div class="buy-btn-top pixel-font">${maxBulk.count > 0 ? ('MAX +' + fmtNum(maxBulk.count)) : 'MAX'}</div>
-              <div class="buy-btn-cost">🏅 ${fmtNum(maxBulk.totalCost)}</div>
+              <div class="buy-btn-top pixel-font">${maxBulk.count > 0 ? ('+' + fmtNum(maxBulk.count)) : 'MAX'}</div>
+              <div class="buy-btn-cost">🏅${fmtNum(maxBulk.totalCost)}</div>
             </button>
           </div>
         `;
@@ -4235,7 +4230,7 @@
           S.landmarks[lm.id] = (S.landmarks[lm.id] || 0) + 1;
           saveStateNow();
           sound.playSfx('anvil_god3');
-          showToast(`🏙️ ${lm.name} Lv.${S.landmarks[lm.id]} 완공! 영구 곱연산 적용!`);
+          showToast(`🏙️ ${lm.name} Lv.${S.landmarks[lm.id]} 완공!`);
           updateHUD(); renderActiveTab();
         });
         card.querySelector('.buy-btn-max').addEventListener('click', () => {
@@ -4245,7 +4240,7 @@
           S.landmarks[lm.id] = (S.landmarks[lm.id] || 0) + maxBulk.count;
           saveStateNow();
           sound.playSfx('anvil_god3');
-          showToast(`🏙️ ${lm.name} +${fmtNum(maxBulk.count)}레벨 일괄 증축! (Lv.${S.landmarks[lm.id]} · 🏅-${fmtNum(maxBulk.totalCost)})`);
+          showToast(`🏙️ ${lm.name} +${fmtNum(maxBulk.count)} 증축! (Lv.${S.landmarks[lm.id]})`);
           updateHUD(); renderActiveTab();
         });
         panel.appendChild(card);
@@ -4253,8 +4248,8 @@
 
       const relHeader = document.createElement('div');
       relHeader.className = 'section-title pixel-font';
-      relHeader.style.cssText = 'margin:8px 2px 4px;color:#7dd3fc;';
-      relHeader.innerHTML = `<span>📜 기본 영구 유물 (가점석 강화 · 8종)</span><span style="color:#f472b6;">보유 🏅${fmtNum(S.relicPts)}점</span>`;
+      relHeader.style.cssText = 'margin:3px 2px 1px;color:#7dd3fc;font-size:9.8px;';
+      relHeader.innerHTML = `<span>📜 영구 유물 (8종)</span><span style="color:#f472b6;">🏅${fmtNum(S.relicPts)}점</span>`;
       panel.appendChild(relHeader);
 
       D.RELICS.forEach(rel => {
@@ -4306,6 +4301,7 @@
         panel.appendChild(card);
       });
     }
+    panel.scrollTop = keepScroll ? savedScrollTop : 0;
   }
 
   // ============================================================================
@@ -4688,7 +4684,7 @@
     myroom: '🏠 민준의 보금자리',
     forge: '⚔️ 집행검 대장간 · 갑주 · 각인 · 스킨',
     cooking: '🍜 세계관 미식 밥상 (3슬롯 만찬)',
-    realestate: '🏢 부동산 수금 지도 · 청약 · 퀘스트',
+    realestate: '🏢 부동산 · 청약 · 퀘스트',
     companions: '💃 여성 용병단 10인 & 🐾 펫 10종',
     dungeon: '🗝️ 지하감옥: 상·하단 병렬 특수 토벌'
   };

@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.1.0';
+  const APP_VERSION = '11.1.1';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1110';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1111';
   const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -2743,7 +2743,7 @@
     if (resBadge) resBadge.textContent = rk.shortTitle || rk.title;
     const stepPct = Math.min(100, (S.rankStep / 10) * 100);
     const stepTxt = document.getElementById('rank-step-txt');
-    if (stepTxt) stepTxt.textContent = `${stepPct.toFixed(0)}% (${S.rankStep}/10호봉)`;
+    if (stepTxt) stepTxt.textContent = `${S.rankStep}/10호봉 (${stepPct.toFixed(0)}%)`;
     const expFill = document.getElementById('rank-exp-fill');
     if (expFill) expFill.style.width = `${stepPct}%`;
 

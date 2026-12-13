@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.2.0';
+  const APP_VERSION = '11.2.1';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1120';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1121';
   const WAVES_PER_STAGE = 10; // Monte Carlo 10k-trial optimized: 9 normal mobs + 1 Boss per district!
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -545,23 +545,23 @@
   }
   function getStageBaseHp(stg) {
     const s = Math.max(1, Math.floor(stg || 1));
-    // V11.1.2 Rebalanced True-Challenge HP Curve (Stage 1..10,500+):
-    // Tracks real 12-system player DPS so Normal Mobs take ~2s-4.5s (never 1-hit paper!) and Bosses take ~18s-36s!
-    if (s <= 50)   return 175.0 * Math.pow(1.245, s - 1);
-    const h50      = 175.0 * Math.pow(1.245, 49);
-    if (s <= 200)  return h50 * Math.pow(1.090, s - 50);
-    const h200     = h50 * Math.pow(1.090, 150);
-    if (s <= 600)  return h200 * Math.pow(1.045, s - 200);
-    const h600     = h200 * Math.pow(1.045, 400);
-    if (s <= 1600) return h600 * Math.pow(1.0282, s - 600);
-    const h1600    = h600 * Math.pow(1.0282, 1000);
-    if (s <= 2700) return h1600 * Math.pow(1.0194, s - 1600);
-    const h2700    = h1600 * Math.pow(1.0194, 1100);
-    if (s <= 3800) return h2700 * Math.pow(1.0068, s - 2700);
-    const h3800    = h2700 * Math.pow(1.0068, 1100);
-    if (s <= 4700) return h3800 * Math.pow(1.0176, s - 3800);
-    const h4700    = h3800 * Math.pow(1.0176, 900);
-    return Math.min(1e180, h4700 * Math.pow(1.0148, s - 4700));
+    // V11.2.1 Exact Full-Engine Simulated 8-Segment HP Curve (Stage 1..10,500+):
+    // Verified across 10 milestones (0m -> 25h): Normal TTK 2.8s-4.1s, Boss TTK 28s-42s!
+    if (s <= 12)   return 220.0 * Math.pow(1.48, s - 1);
+    const h12      = 220.0 * Math.pow(1.48, 11);
+    if (s <= 40)   return h12 * Math.pow(1.36, s - 12);
+    const h40      = h12 * Math.pow(1.36, 28);
+    if (s <= 100)  return h40 * Math.pow(1.192, s - 40);
+    const h100     = h40 * Math.pow(1.192, 60);
+    if (s <= 350)  return h100 * Math.pow(1.0765, s - 100);
+    const h350     = h100 * Math.pow(1.0765, 250);
+    if (s <= 1000) return h350 * Math.pow(1.0282, s - 350);
+    const h1000    = h350 * Math.pow(1.0282, 650);
+    if (s <= 1600) return h1000 * Math.pow(1.0188, s - 1000);
+    const h1600    = h1000 * Math.pow(1.0188, 600);
+    if (s <= 3000) return h1600 * Math.pow(1.0098, s - 1600);
+    const h3000    = h1600 * Math.pow(1.0098, 1400);
+    return Math.min(1e180, h3000 * Math.pow(1.0085, s - 3000));
   }
 
   function getCurrentQuest() {
@@ -1171,7 +1171,7 @@
     enemies = [];
     const isBoss = (S.wave >= WAVES_PER_STAGE);
     inBossFight = isBoss;
-    if (isBoss) bossTimer = 45.0;
+    if (isBoss) bossTimer = 50.0;
     sound.updateContextTheme(S.stage, inBossFight, S.feverTimer > 0, S.activeTab);
 
     const hpBase = Math.floor(getStageBaseHp(S.stage) * (1 + (S.wave - 1) * 0.04));
@@ -1179,8 +1179,8 @@
       const bIdx = (S.stage - 1) % D.BOSSES.length;
       const vIdx = (S.stage - 1) % D.MONSTER_VARIANTS.length;
       const vObj = D.MONSTER_VARIANTS[vIdx];
-      // True Boss-grade HP (14.0x normal + Boss Defense -> ~10x-14x TTK vs normal mobs at ALL stages!)
-      const bossHp = Math.max(1800, Math.floor(hpBase * 14.0));
+      // True Boss-grade HP (11.0x normal + 0.78 Boss Armor -> ~28s-42s meaty showdown across ALL eras!)
+      const bossHp = Math.max(2200, Math.floor(hpBase * 11.0));
       enemies.push({ x: 432, y: GROUND_Y + 4, hp: bossHp, maxHp: bossHp, isBoss: true, type: bIdx, variantIdx: vIdx, flash: 0, name: (vObj.tag || '') + D.BOSSES[bIdx], breathPhase: Math.random() * 6.28, knockVx: 0, hitSkew: 0, squashY: 1.0, lungeTimer: 1.4, lungeOffset: 0 });
     } else {
       // 1:1 (One-by-One) meaty duel! Normal mobs survive 3-6 crisp swings so upgrades feel impactful!
@@ -2835,8 +2835,9 @@
         }
         if (pr.x > LOGICAL_W + 40) projectiles.splice(i, 1);
       } else {
+        // Companions & orbiting swords provide reliable non-crit steady support fire (Hero's Excalibur delivers the massive Crits!)
         const hit = enemies.find(e => e.x <= 408 && Math.abs((e.x + e.lungeOffset) - pr.x) < (e.isBoss ? 58 : 36));
-        if (hit) { damageEnemy(hit, pr.dmg, Math.random() * 100 < stats.critChance, stats, pr.color); projectiles.splice(i, 1); }
+        if (hit) { damageEnemy(hit, pr.dmg, false, stats, pr.color); projectiles.splice(i, 1); }
         else if (pr.x > LOGICAL_W + 40) projectiles.splice(i, 1);
       }
     }

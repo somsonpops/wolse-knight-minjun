@@ -318,9 +318,16 @@
     return { steps, cost: steps > 0 ? cost : unitCost(n), ptsGain: steps * 15, nextCost: unitCost(n) };
   }
   function getStageBaseHp(stg) {
-    const exp = stg <= 18 ? 1.245 : (1.245 + Math.min(0.115, (stg - 18) * 0.0014));
-    const wallMult = stg >= 20 ? Math.pow(1.06, Math.max(0, stg - 20)) : 1.0;
-    return 50.0 * Math.pow(exp, Math.max(0, stg - 1)) * wallMult;
+    const s = Math.max(1, Math.floor(stg || 1));
+    // Smooth piecewise scaling across 1..1400+ stages (Korea -> 7 World Cities -> Solar System -> Black Hole M87*)
+    // Eliminates the old 1.44^stage runaway wall so auto-play stays crisp, fast, and rewarding!
+    if (s <= 50) return 40.0 * Math.pow(1.22, s - 1);
+    const hp50 = 40.0 * Math.pow(1.22, 49);
+    if (s <= 220) return hp50 * Math.pow(1.19, s - 50);
+    const hp220 = hp50 * Math.pow(1.19, 170);
+    if (s <= 520) return hp220 * Math.pow(1.16, s - 220);
+    const hp520 = hp220 * Math.pow(1.16, 300);
+    return Math.min(1e290, hp520 * Math.pow(1.14, s - 520));
   }
 
   function getCurrentQuest() {
@@ -476,7 +483,7 @@
 
     const boxDropChance = Math.min(85, (16 + compLv('al_1') * 1.5 + relLv('rel_box') * 2.5 + petBoxDrop) * mkt.boxM);
     const autoAnvilSpeed = (1 + reLv('re_6') * 0.06) * (S.feverTimer > 0 ? 1.8 : 1.0);
-    const successRate = Math.min(100, Math.round(Math.max(18, 92 - S.weaponPlus * 6.0) + relLv('rel_anvil') * 2.2 + mkt.anvilAdd));
+    const successRate = Math.min(100, Math.round(Math.max(35, 96 - S.weaponPlus * 4.5) + relLv('rel_anvil') * 2.2 + mkt.anvilAdd));
 
     let rawStoneCost = (4 + S.weaponTier * 4 + S.weaponPlus * 3) * Math.pow(1.88, Math.min(55, S.weaponTier)) * Math.pow(1.55, Math.max(0, S.weaponTier - 55)) * qualMeta.costMult * lmCostDisc;
     if (S.weaponPlus >= 12) rawStoneCost *= 2.4;
@@ -948,9 +955,9 @@
       S.pity = 0;
     } else {
       S.anvilCombo = 0;
-      S.pity = Math.min(100, S.pity + 25);
+      S.pity = Math.min(100, S.pity + 35);
       sound.playSfx('anvil_bounce');
-      showToast(`🔨 강화 실패(무파괴) — 장인의 분노 +25% (${S.pity}%)`);
+      showToast(`🔨 강화 실패(무파괴) — 장인의 분노 +35% (${S.pity}%)`);
     }
     updateHUD();
   }
@@ -1459,10 +1466,17 @@
 
     if (S.autoAnvil) {
       try {
-        autoAnvilProg += stepDt * 0.75 * stats.autoAnvilSpeed;
+        autoAnvilProg += stepDt * 1.15 * stats.autoAnvilSpeed;
         if (autoAnvilProg >= 1) {
           autoAnvilProg = 0;
-          if (S.stones >= stats.enhanceStoneCost) tryEnhanceWeapon();
+          // Turbo Auto-Anvil: when sitting on surplus stones, forge multiple times per tick so weapon tier catches up fast!
+          const firstCost = stats.enhanceStoneCost;
+          const burstCap = S.stones >= firstCost * 500 ? 10 : (S.stones >= firstCost * 25 ? 4 : 1);
+          for (let b = 0; b < burstCap; b++) {
+            const stCur = getStats();
+            if (S.stones < stCur.enhanceStoneCost) break;
+            tryEnhanceWeapon();
+          }
         }
       } catch (_) {}
     }
@@ -1743,8 +1757,8 @@
     if (inBossFight) {
       bossTimer -= rawDt;
       if (bossTimer <= 0) {
-        S.autoBoss = false; S.wave = 4;
-        showToast('⏳ 보스 타임오버! 갑주 세트·모루 강화 후 재도전하세요.');
+        S.wave = 4;
+        showToast('⏳ 보스 타임오버! 자동 강화 후 다음 웨이브에서 재도전합니다.');
         spawnWave();
       }
     }

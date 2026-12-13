@@ -78,11 +78,23 @@
       false, false, false, false, false, false, false, false,
       false, false, false, false, false, false, false, false
     ],
+    // 4-tier creature size hierarchy (base normal=88px): Small (Goblin/Slime/Imp/Raccoon 0.76-0.82) < Humanoid (0.94-1.00) < Giant (Golem/Ogre/Chimera/Gargoyle 1.34-1.52)!
     MONSTER_SCALE_BY_ID: [
-      0.95, 0.92, 0.96, 1.05, 0.98, 1.04, 0.95, 1.06, 0.98, 0.96,
-      1.04, 1.06, 0.94, 0.92, 1.05, 1.08, 1.02, 0.95,
-      1.06, 1.06, 1.04, 1.08, 1.08, 1.06, 1.08, 1.06
+      1.04, 0.95, 0.76, 1.34, 1.00, 1.36, 0.82, 1.38, 0.94, 0.98,
+      1.36, 1.42, 0.76, 0.82, 1.52, 1.55, 1.38, 0.78,
+      0.96, 0.95, 0.80, 0.98, 0.98, 1.42, 0.98, 1.24
     ],
+    // Dedicated towering Boss scales (base boss=172px -> 175px~213px so every Boss visibly dominates the arena!)
+    BOSS_SCALE_BY_ID: {
+      15: 1.24, // 투기과열 레드드래곤 (213px)
+      11: 1.14, // 심연의 세무 리바이어던 (196px)
+      5:  1.12, // 종부세 아크데몬 (193px)
+      10: 1.08, // DSR 유리장벽 철인가디언 (186px)
+      25: 1.08, // 은하 지주 외계 대황제 (186px)
+      21: 1.02, // 매혹의 분양여왕 서큐버스 (175px)
+      22: 1.02, // 고위 세무징수 사모님 (175px)
+      24: 1.02  // 블러드 경매 뱀파이어 백작부인 (175px)
+    },
     // 5 colorful enemy chroma themes so 20 monsters look like 100 distinct enemies!
     MONSTER_VARIANTS: [
       { tag: '',        hue: 0,   sat: 1.00 },

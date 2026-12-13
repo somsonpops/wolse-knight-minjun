@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoBoss'];
-  const APP_VERSION = '7.3.5';
+  const APP_VERSION = '7.3.6';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=735';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=736';
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
   const isNewerVer = (remoteV, localV) => {
@@ -1003,6 +1003,18 @@
     goldenGoblin = null; shakeAmount = 0; updateHUD();
   }
 
+  function getEnemyVisualSize(en) {
+    const extIdx = en.isBoss
+      ? D.BOSS_MONSTER_SPRITE_IDS[en.type % D.BOSS_MONSTER_SPRITE_IDS.length]
+      : D.NORMAL_MONSTER_SPRITE_IDS[en.type % D.NORMAL_MONSTER_SPRITE_IDS.length];
+    if (en.isBoss) {
+      const bMul = (D.BOSS_SCALE_BY_ID && D.BOSS_SCALE_BY_ID[extIdx]) || 1.05;
+      return Math.round(172 * bMul);
+    }
+    const nMul = (D.MONSTER_SCALE_BY_ID && D.MONSTER_SCALE_BY_ID[extIdx]) || 1.0;
+    return Math.round(88 * nMul);
+  }
+
   function damageEnemy(enemy, rawDmg, isCrit, stats, colorOverride) {
     let dmg = rawDmg * (0.90 + Math.random() * 0.25);
     if (enemy.isBoss) {
@@ -1023,12 +1035,14 @@
     enemy.squashY = 1.0;
 
     sound.playSfx(isCrit ? 'hit_crit' : 'hit_normal');
-    // Zero screen shake & zero micro-hitstop stutter on hits so eyes stay 100% comfortable at silky 60fps!
-    addFloatText((enemy.x + enemy.lungeOffset) + (Math.random() * 8 - 4), enemy.y - (enemy.isBoss ? 156 : 106), (isCrit ? 'CRIT! ' : '') + fmtNum(dmg), colorOverride || (isCrit ? '#fde047' : '#ffffff'), isCrit, enemy);
-    spawnSparks(enemy.x, enemy.y - (enemy.isBoss ? 72 : 48), stats.wData.waveColor, isCrit ? 3 : 2);
+    // Place CRIT text dynamically right above each monster/boss's actual head height!
+    const enVisSz = getEnemyVisualSize(enemy);
+    const critY = Math.max(106, enemy.y - enVisSz - 16);
+    addFloatText((enemy.x + enemy.lungeOffset) + (Math.random() * 8 - 4), critY, (isCrit ? 'CRIT! ' : '') + fmtNum(dmg), colorOverride || (isCrit ? '#fde047' : '#ffffff'), isCrit, enemy);
+    spawnSparks(enemy.x, enemy.y - Math.round(enVisSz * 0.50), stats.wData.waveColor, isCrit ? 3 : 2);
 
     if (enemy.hp <= 0) {
-      deadCorpses.push({ x: enemy.x, y: enemy.y - (enemy.isBoss ? 68 : 40), vx: (enemy.isBoss ? 140 : 195) + Math.random() * 75, vy: -(enemy.isBoss ? 170 : 210) - Math.random() * 45, rot: 0, vRot: 7.5 + Math.random() * 5.5, type: enemy.type, isBoss: enemy.isBoss, sz: enemy.isBoss ? 150 : 86, life: 0.62, maxLife: 0.62 });
+      deadCorpses.push({ x: enemy.x, y: enemy.y - Math.round(enVisSz * 0.48), vx: (enemy.isBoss ? 140 : 195) + Math.random() * 75, vy: -(enemy.isBoss ? 170 : 210) - Math.random() * 45, rot: 0, vRot: 7.5 + Math.random() * 5.5, type: enemy.type, isBoss: enemy.isBoss, sz: enVisSz, life: 0.62, maxLife: 0.62 });
       sound.playSfx('coin_drop');
 
       S.qKills = (S.qKills || 0) + 1;
@@ -1556,21 +1570,20 @@
       bCtx.restore();
     }
 
-    // 100% SOLID, CRISP, UNDISTORTED SD ENEMIES & BOSSES (Zero hit squash, zero bright white flash!)
+    // 100% SOLID, CRISP, UNDISTORTED SD ENEMIES & BOSSES (4-tier true creature scale + towering Bosses!)
     enemies.forEach(en => {
       const extIdx = en.isBoss
         ? D.BOSS_MONSTER_SPRITE_IDS[en.type % D.BOSS_MONSTER_SPRITE_IDS.length]
         : D.NORMAL_MONSTER_SPRITE_IDS[en.type % D.NORMAL_MONSTER_SPRITE_IDS.length];
       const spr = P.getMonsterSprite(en.type, en.isBoss);
-      const scaleMul = (D.MONSTER_SCALE_BY_ID && D.MONSTER_SCALE_BY_ID[extIdx]) || 1.0;
-      const sz = Math.round((en.isBoss ? 136 : 86) * scaleMul);
+      const sz = getEnemyVisualSize(en);
       const flipDir = (D.MONSTER_FLIP_X && D.MONSTER_FLIP_X[extIdx]) ? -1 : 1;
       const idleBob = Math.sin(calmFloatTime * 2.2 + en.breathPhase) * 1.6;
       const footX = en.x + en.lungeOffset, footY = en.y;
       const vObj = (D.MONSTER_VARIANTS && D.MONSTER_VARIANTS[en.variantIdx || 0]) || { hue: 0, sat: 1 };
 
       bCtx.fillStyle = 'rgba(0,0,0,0.48)';
-      bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, sz * 0.34, en.isBoss ? 9 : 6, 0, 0, Math.PI * 2); bCtx.fill();
+      bCtx.beginPath(); bCtx.ellipse(footX, footY + 2, sz * 0.34, en.isBoss ? 10 : 6, 0, 0, Math.PI * 2); bCtx.fill();
 
       bCtx.save();
       bCtx.globalAlpha = 1.0;
@@ -1580,7 +1593,9 @@
       bCtx.drawImage(spr, -sz * 0.5, -sz, sz, sz);
       bCtx.restore();
 
-      const bw = en.isBoss ? 112 : 56, bx = footX - bw / 2, by = footY - sz - 8;
+      const bw = en.isBoss ? 124 : Math.min(82, Math.max(50, Math.round(sz * 0.65)));
+      const bx = footX - bw / 2;
+      const by = Math.max(114, footY - sz - 8);
       bCtx.fillStyle = 'rgba(6, 9, 16, 0.9)'; bCtx.fillRect(bx, by, bw, 6);
       bCtx.fillStyle = en.isBoss ? '#f43f5e' : '#ef4444';
       bCtx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (en.hp / en.maxHp)), 4);

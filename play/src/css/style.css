@@ -290,6 +290,8 @@ body.mode-retro-dot canvas.gfx-adaptive { image-rendering: pixelated; }
    ============================================================================ */
 .anvil-dock {
   position: relative; z-index: 10; flex-shrink: 0;
+  width: 100%;
+  container-type: inline-size;
   height: 186px;
   margin-top: 0;
   padding: 26px 10px 8px;
@@ -302,12 +304,16 @@ body.mode-retro-dot canvas.gfx-adaptive { image-rendering: pixelated; }
 
 .anvil-ribbon {
   position: absolute;
-  top: 12.6%; left: 50%; transform: translate(-50%, -50%);
-  display: inline-flex; align-items: center; justify-content: center;
+  top: 3.7%; left: 50%; transform: translateX(-50%);
+  width: 31.2%; height: 11.8%;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center;
+  padding: 0 2px;
+  overflow: hidden;
   color: #ffe27a;
-  font-size: 12.2px;
+  font-size: clamp(7.2px, 2.28cqw, 12px);
   font-weight: 800;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.35px;
   line-height: 1;
   white-space: nowrap;
   text-shadow: 0 1.5px 3px #000, 0 0 8px rgba(245, 158, 11, 0.55);
@@ -975,7 +981,6 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
 /* 3. Short-Height Portrait Phones (<= 740px height: 360x640, 375x667, 412x732) */
 @media (max-height: 740px) and (orientation: portrait) {
   .anvil-dock { height: 156px; margin-top: 0; padding: 22px 8px 7px; }
-  .anvil-ribbon { font-size: 11.4px; top: 12.9%; }
   .tube-gauge-col { margin-top: -6px; }
   .tube-frame, .tube-sprite { height: 96px; }
   .tube-liquid-mask { top: 33px; bottom: 15px; }
@@ -2737,11 +2742,21 @@ body[data-pip-pos="hidden"] .mini-dot-pip { display: none !important; }
   color: #fde68a;
 }
 .clean-anvil-dock .anvil-ribbon {
-  top: 12.9% !important;
+  top: 3.7% !important;
+  height: 11.8% !important;
   left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  font-size: 12px !important;
+  width: 31.2% !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 0 2px !important;
+  overflow: hidden !important;
+  font-size: clamp(7.2px, 2.28cqw, 12px) !important;
   font-weight: 800 !important;
+  letter-spacing: -0.35px !important;
+  line-height: 1 !important;
 }
 #myroom-living-canvas {
   width: 100%;

@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.3.3';
+  const APP_VERSION = '11.3.4';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1133';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1134';
   const WAVES_PER_STAGE = 25; // Rich 25-wave district progression (24 normal waves + 25/25 epic Boss showdown!)
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -2610,9 +2610,13 @@
       renderBattlefield(rawDt, stats);
       return;
     }
+    // Default Beggar-Clicker style always-on automatic rent & stone collection (zero manual collect needed!)
     if (stats.cashPerSec > 0) S.cash += stats.cashPerSec * rawDt;
     if (stats.stonePerSec > 0) S.stones += stats.stonePerSec * rawDt;
-    S.estateVaultSec = Math.min(600, (S.estateVaultSec || 0) + rawDt);
+    if ((S.estateVaultSec || 0) >= 1 && stats.cashPerSec > 0) {
+      S.cash += Math.floor(stats.cashPerSec * S.estateVaultSec);
+      S.estateVaultSec = 0;
+    }
     if ((S.rentFeverTimer || 0) > 0) S.rentFeverTimer = Math.max(0, S.rentFeverTimer - rawDt);
     if (S.cookingBuffs) {
       Object.keys(S.cookingBuffs).forEach(k => {
@@ -3090,8 +3094,8 @@
       const hasUnclaimedStory = (D.STORY_EPISODES || []).some(ep =>
         ((S.rankIdx || 0) >= ep.unlockRank || (S.maxStage || 1) >= ep.unlockStage) && !(S.claimedStories || []).includes(ep.id)
       );
-      myRoomDot.style.display = (hasUnclaimedStory || (S.estateVaultSec || 0) >= 60) ? 'inline-flex' : 'none';
-      myRoomDot.textContent = hasUnclaimedStory ? '!' : '💰';
+      myRoomDot.style.display = hasUnclaimedStory ? 'inline-flex' : 'none';
+      myRoomDot.textContent = '!';
     }
     const qbWrap = document.getElementById('battle-quick-buffs');
     if (qbWrap) {
@@ -3107,8 +3111,8 @@
     const ribbonEl = document.getElementById('anvil-ribbon-txt');
     if (ribbonEl) {
       ribbonEl.textContent = S.feverTimer > 0
-        ? `🔥 모루 피버 폭주 중! (${S.feverTimer.toFixed(1)}s) 🔥`
-        : (S.pity >= 100 ? '🔥 장인의 분노 MAX · 확정강화 🔥' : '⚒️ 집행검 모루 대장간');
+        ? `🔥 피버 폭주! (${S.feverTimer.toFixed(1)}s)`
+        : (S.pity >= 100 ? '🔥 분노 MAX · 확정강화' : '⚒️ 집행검 모루 대장간');
     }
 
     const starTxt = S.transcendStars > 0 ? (` · 초월★${S.transcendStars}`) : '';
@@ -3658,8 +3662,6 @@
       panel.appendChild(inspBox);
 
     } else if (renderMode === 'realestate') {
-      const vaultCash = Math.max(30, Math.floor(st.cashPerSec * Math.max(8, S.estateVaultSec || 0)));
-
       if ((S.rentFeverTimer || 0) > 0) {
         const fb = document.createElement('div');
         fb.className = 'rent-fever-banner pixel-font';
@@ -3668,20 +3670,13 @@
         topTarget.appendChild(fb);
       }
 
-      // Slim Top Bar: Quick Rent Collect Button + x1/x10/MAX (Map removed for maximum density!)
+      // Slim Top Bar: Always-On Auto-Collect Badge (Beggar-Clicker Base) + x1/x10/MAX
       const estateTopBar = makeInlineMultBar('🏢 부동산 포트폴리오');
-      const collectBtn = document.createElement('button');
-      collectBtn.className = 'mini-btn active-toggle';
-      collectBtn.style.cssText = 'padding:2px 6px;font-size:8.4px;margin-right:4px;border-color:#c084fc;background:#4c1d95;color:#f5d0fe;white-space:nowrap;';
-      collectBtn.textContent = `💰수금 +${fmtKR(vaultCash)}`;
-      collectBtn.addEventListener('click', () => {
-        S.cash += vaultCash;
-        S.estateVaultSec = 0;
-        sound.playSfx('coin_drop');
-        showToast(`💰 월세 일괄 수금! 🪙+${fmtKR(vaultCash)}`);
-        updateHUD(); renderActiveTab();
-      });
-      estateTopBar.insertBefore(collectBtn, estateTopBar.querySelector('.mult-group'));
+      const autoRentTag = document.createElement('span');
+      autoRentTag.className = 'pixel-font';
+      autoRentTag.style.cssText = 'padding:2px 6px;font-size:8.4px;margin-right:4px;border:1px solid #10b981;border-radius:5px;background:rgba(6,78,59,0.55);color:#6ee7b7;white-space:nowrap;';
+      autoRentTag.textContent = '🪙 자동수금 중';
+      estateTopBar.insertBefore(autoRentTag, estateTopBar.querySelector('.mult-group'));
       topTarget.appendChild(estateTopBar);
 
       // 2-Column Compact Real Estate Grid (14 properties = 7 tight rows, instant rapid-tap buying!)

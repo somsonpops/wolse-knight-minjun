@@ -14,9 +14,9 @@
   const LEGACY_SAVE_KEY = 'WOLSE_KNIGHT_MINJUN_V4_LETHAL';
   const AUTO_PREFS_KEY = 'WOLSE_KNIGHT_MINJUN_V6_AUTO';
   const AUTO_FLAG_KEYS = ['autoAnvil', 'autoArmorAI', 'autoDungeonAI', 'autoBox', 'autoPromote', 'autoQuest', 'autoRebirth', 'autoAwaken', 'autoCook', 'autoBoss'];
-  const APP_VERSION = '11.3.2';
+  const APP_VERSION = '11.3.3';
   const PROMO_URL = 'https://somsonpops.github.io/wolse-knight-minjun/';
-  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1132';
+  const PLAY_URL = 'https://somsonpops.github.io/wolse-knight-minjun/play/?v=1133';
   const WAVES_PER_STAGE = 25; // Rich 25-wave district progression (24 normal waves + 25/25 epic Boss showdown!)
   const KAKAO_JS_KEY = 'db6ad8e6c41a02d5897b62f425497cba';
 
@@ -3691,6 +3691,16 @@
         const lv = S.realEstates[re.id] || 0;
         const unlocked = S.maxStage >= re.unlockStage;
         const bulk = calcBulkCost(re.baseCost, re.costMult, lv, st.costDiscount, S.buyMult, S.cash);
+        const curCashSec = lv > 0 ? re.cashPerSec * lv * (1 + Math.floor(lv / 10) * 0.20) * st.capitalMult : re.cashPerSec * st.capitalMult;
+        const curStoneSec = lv > 0 ? re.stonePerSec * lv * (1 + Math.floor(lv / 10) * 0.18) * st.stoneMult : re.stonePerSec * st.stoneMult;
+        const statText = !unlocked
+          ? `🔒 제${re.unlockStage}지구 해금`
+          : (lv > 0
+              ? `🪙+${fmtKR(curCashSec)}/s · 💎+${fmtNum(curStoneSec)}/s`
+              : `Lv1 🪙+${fmtKR(curCashSec)}/s · 💎+${fmtNum(curStoneSec)}/s`);
+        const btnInner = unlocked
+          ? `<span class="pixel-font">매입 +${bulk.count}</span><span style="color:#fde68a;">${fmtKR(bulk.cost)}</span>`
+          : `<span class="pixel-font" style="color:#64748b;">🔒 제${re.unlockStage}지구 해금</span>`;
         const card = document.createElement('div');
         card.className = 'dual-unit-card' + (unlocked ? '' : ' locked');
         card.innerHTML = `
@@ -3701,12 +3711,11 @@
                 <span class="du-name pixel-font">${re.name}</span>
                 <span class="item-lv">Lv.${lv}</span>
               </div>
-              <div class="du-stat">${unlocked ? `🪙+${fmtKR(re.cashPerSec * st.capitalMult)}/s · 💎+${fmtNum(re.stonePerSec * st.stoneMult)}` : `🔒 제${re.unlockStage}지구 해금`}</div>
+              <div class="du-stat">${statText}</div>
             </div>
           </div>
           <button class="du-btn-full" ${(!unlocked || !bulk.canBuy) ? 'disabled' : ''} tabindex="-1">
-            <span class="pixel-font">매입 +${bulk.count}</span>
-            <span style="color:#fde68a;">${fmtKR(bulk.cost)}</span>
+            ${btnInner}
           </button>
         `;
         P.paintToCanvas(card.querySelector('canvas'), P.getIconSprite(re.icon));
